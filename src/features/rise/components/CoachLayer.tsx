@@ -1,7 +1,9 @@
 import { StyleSheet, View } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowRight, ArrowUp, Play } from "lucide-react-native";
 
+import type { RiseGame } from "@/entities/rise";
 import { space } from "@/theme";
 import { Button } from "@/ui/atoms/Button";
 import { Sticker } from "@/ui/atoms/Sticker";
@@ -15,38 +17,38 @@ import { GhostPaint } from "./GhostPaint";
 const STICKER_TILT = -4;
 
 export type CoachLayerProps = {
+  game: SharedValue<RiseGame>;
   step: CoachStep;
   copy: { title: string; detail: string; action: string | null } | null;
   pointer: CoachPointer | null;
-  width: number;
-  height: number;
   lineY: number;
-  balloonW: number;
   onContinue: () => void;
   onPlayDay: () => void;
+  onError: (where: string, message: string) => void;
 };
 
 /**
  * The practice coach over the board, the board left in full colour: its
- * words large in the sky (`CoachWords`); at the freeze, a "paint over the
- * wrong one" sticker under the wrong answer, pointing up at it, and a ghost
- * finger scribbling white paint over it (`GhostPaint`); on the save and at
+ * words large in the sky (`CoachWords`); at the freeze, a "draw any mark on
+ * the wrong one" sticker under the wrong answer, pointing up at it, and a
+ * ghost finger drawing a mark on it in the game's own paint (`GhostPaint`) —
+ * at the second, the same on the right answer, "mark this one, just this
+ * once", to show a wrong pick's splat; on the save, the splat and at
  * the end, a button at the foot. Nothing in it is in the way of painting.
  */
 export function CoachLayer({
+  game,
   step,
   copy,
   pointer,
-  width,
-  height,
   lineY,
-  balloonW,
   onContinue,
   onPlayDay,
+  onError,
 }: CoachLayerProps) {
   const insets = useSafeAreaInsets();
   const action =
-    copy?.action && (step === "saved" || step === "ready")
+    copy?.action && (step === "saved" || step === "splat" || step === "ready")
       ? {
           label: copy.action,
           icon: step === "ready" ? Play : ArrowRight,
@@ -58,7 +60,14 @@ export function CoachLayer({
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       {pointer && (
-        <GhostPaint scribble={pointer.scribble} balloonW={balloonW} width={width} height={height} />
+        <GhostPaint
+          game={game}
+          wrong={pointer.wrong}
+          paint={pointer.paint}
+          dabs={pointer.dabs}
+          path={pointer.path}
+          onError={onError}
+        />
       )}
       {pointer && (
         <View
@@ -70,7 +79,9 @@ export function CoachLayer({
         >
           <Sticker
             testID="rise-coach-sticker"
-            label={"PAINT OVER\nTHE WRONG ONE"}
+            label={
+              step === "pick" ? "MARK THIS ONE\nJUST THIS ONCE" : "DRAW ANY MARK\nON THE WRONG ONE"
+            }
             icon={ArrowUp}
             stacked
             tilt={STICKER_TILT}

@@ -27,6 +27,8 @@ export type RiseDrifterOptions = {
   size: { width: number; height: number } | null;
   /** Reduce Motion: no drift and no fling; it still goes where a finger puts it. */
   still: boolean;
+  /** The words on the page, [x, y, width, height] each, flat: a burst's big paint keeps off them. */
+  keepClear?: number[];
   /** The pager it's on: held, the balloon keeps the page from turning. */
   pager?: ReturnType<typeof Gesture.Native>;
   /** Told as it bursts, as a finger takes hold, and as a touch stops it dead: for their haptics. */
@@ -49,6 +51,7 @@ export function useRiseDrifter({
   note,
   size,
   still,
+  keepClear,
   pager,
   onBurst,
   onGrab,
@@ -70,6 +73,17 @@ export function useRiseDrifter({
     game.set(made);
     ms.set(0);
   }, [width, height, label, note, still, rose, game, ms, entry]);
+
+  // The words, as they're laid out: told to the page's board — after it's made, and each time
+  // it's made again — for its paint to keep off.
+  useEffect(() => {
+    if (!keepClear || width === 0 || height === 0) return;
+    game.modify((value) => {
+      "worklet";
+      if (value) value.stage.keepClear = keepClear;
+      return value;
+    });
+  }, [keepClear, game, width, height, label, note, still, rose, entry]);
 
   useFrameCallback((frame) => {
     if (!game.get()) return;

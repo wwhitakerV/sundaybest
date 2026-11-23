@@ -27,4 +27,13 @@ describe("riseCallouts", () => {
   it("asks the question in the sky on the side away from the rise callout", () => {
     expect(callouts.question.side).toBe(right.x < width / 2 ? "right" : "left");
   });
+
+  it("asks it at the art's top with no extra sky", () => {
+    expect(callouts.question.top).toBe(0);
+  });
+
+  it("asks it down in the extra sky, its top open, the saved resting below the room", () => {
+    const roomy = riseKeyArt(width, height + 72, 72);
+    expect(riseCallouts(roomy.game, roomy.pair, 72).question.top).toBe(24);
+  });
 });

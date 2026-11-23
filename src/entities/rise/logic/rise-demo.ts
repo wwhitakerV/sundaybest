@@ -5,6 +5,7 @@ import type { RisePairSpec } from "./rise-setup";
 export const RISE_PRACTICE: readonly RisePairSpec[] = [
   { question: "Which is a fruit?", answers: ["Apple", "Brick"], right: 0 },
   { question: "Which is frozen water?", answers: ["Ice", "Steam"], right: 0 },
+  { question: "Which is a colour?", answers: ["Green", "Spoon"], right: 0 },
 ];
 
 /** The practice round's pace: both pairs at the game's opening five seconds. */

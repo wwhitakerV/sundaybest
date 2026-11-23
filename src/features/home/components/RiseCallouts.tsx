@@ -29,7 +29,7 @@ function roomAt(centerX: number, width: number) {
 /**
  * The key art's callouts, as a game's store screenshot has them: "Let the
  * correct one rise" over the correct answer, its arrow pointing up out of
- * it, and "Paint over the wrong one" under the wrong one, its arrow pointing
+ * it, and "Draw any mark on the wrong one" under the wrong one, its arrow pointing
  * up at it — so the picture says the rules before a word under it is read.
  */
 export function RiseCallouts({ callouts, width, correctStyle, wrongStyle }: RiseCalloutsProps) {
@@ -58,7 +58,7 @@ export function RiseCallouts({ callouts, width, correctStyle, wrongStyle }: Rise
         <Animated.View style={wrongStyle}>
           <Sticker
             testID="home-daily-game-callout-paint"
-            label={"PAINT OVER\nTHE WRONG ONE"}
+            label={"DRAW ANY MARK\nON THE WRONG ONE"}
             icon={ArrowUp}
             stacked
             tilt={TILT.wrong}

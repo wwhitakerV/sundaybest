@@ -54,6 +54,10 @@ export type Stage = {
   savedScale: number;
   /** How close to the sides and top a balloon comes (points): 6 unless the stage says — a page's drifter, 0, full bleed. */
   edge?: number;
+  /** How close to the top a saved balloon comes (points): `edge` unless the stage has extra sky to keep open. */
+  ceiling?: number;
+  /** Areas the big paint keeps off (words on a page), [x, y, width, height] each, flat — small specks may still land. */
+  keepClear?: number[];
 };
 
 export type Balloon = {
@@ -108,6 +112,12 @@ export type Balloon = {
   /** Where in `paint` and `flecks` the stroke not yet marking it begins — or -1. */
   tentative: number;
   tentativeFlecks: number;
+  /**
+   * A coach's ghost of a mark: paint in `paint`'s form, drawn with the same
+   * brush at `ghostAlpha`, never a mark — the game never reads it.
+   */
+  ghost?: number[];
+  ghostAlpha?: number;
 };
 
 type Pair = {

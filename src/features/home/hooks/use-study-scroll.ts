@@ -16,7 +16,6 @@ import {
   PARALLAX,
   getArtworkLift,
   getArtworkRect,
-  getArtworkStretch,
   getBarProgress,
   getBarWordsOpacity,
   getFlightRect,
@@ -34,7 +33,7 @@ const ARTWORK_RADIUS = 16;
 
 /**
  * Home's featured study answering the scroll (`logic/study-scroll`): the
- * artwork held back a little and stretching when pulled down; the words
+ * artwork held back a little (never growing when pulled down); the words
  * and Continue collapsing up into the bar with the gesture, fading; the
  * masthead gone by the time the study's double rule reaches it; and the
  * white plan bar coming in, the artwork flying up into its thumbnail — its
@@ -43,7 +42,7 @@ const ARTWORK_RADIUS = 16;
  * whips it into or out of the bar. Let go
  * anywhere and the page coasts to rest on iOS's own momentum — it never
  * snaps, so it never rushes. Under Reduce
- * Motion nothing moves but the page: no parallax, stretch or flight — the bar
+ * Motion nothing moves but the page: no parallax or flight — the bar
  * simply fades in.
  *
  * Give the scroll view `onScroll`; the study its `artwork` and `words` (each a ref, a
@@ -56,8 +55,6 @@ export function useStudyScroll() {
   const parallax = reduceMotion ? 0 : PARALLAX;
   const [barTouchable, setBarTouchable] = useState(false);
   const scrolled = useSharedValue(0);
-  // Whether a finger's on the page, dragging it.
-  const pulling = useSharedValue(false);
   const barBottom = insetTop + BAR_ROW_HEIGHT;
   const measured = useStudyGeometry({ scrolled, parallax, barBottom });
   const { geometry, measureAll } = measured;
@@ -75,27 +72,11 @@ export function useStudyScroll() {
     },
     // Measured afresh as a drag begins — before the page has moved — so nothing that shifted
     // it after mount (the launch's 16pt rise, a skeleton's hand-over) puts the flying copy out
-    // of place. Not while pulled past the top, when the artwork's grown.
+    // of place. Not while pulled past the top.
     onBeginDrag: (event) => {
-      pulling.value = true;
       if (event.contentOffset.y >= 0) runOnJS(measureAll)();
     },
-    onEndDrag: () => {
-      pulling.value = false;
-    },
   });
-
-  // The artwork stretches only while a finger pulls the page down past its top — never with the
-  // page's own bounce, so arriving at the top never pops it. Let go, it eases back on the
-  // flight's soft spring.
-  const stretch = useSharedValue(1);
-  useAnimatedReaction(
-    () => (pulling.value ? getArtworkStretch(scrolled.value, geometry) : 1),
-    (target) => {
-      stretch.value = pulling.value ? target : withSpring(1, motion.follow);
-    },
-    [geometry],
-  );
 
   // Crosses into React only when the bar starts or stops taking taps.
   // The flight follows the scroll on a soft spring (`motion.follow`), not frame for frame: a slow
@@ -122,21 +103,18 @@ export function useStudyScroll() {
   const artworkStyle = useAnimatedStyle(() => {
     const progress = reduceMotion ? 0 : flight.value;
     return {
-      // Hidden while its copy flies; a layer held back as it goes; grown from its foot when pulled down.
+      // Hidden while its copy flies; a layer held back as it goes. Pulled down, it never grows.
       opacity: progress > 0 ? 0 : 1,
-      transform: [
-        { translateY: getArtworkLift(scrolled.value, parallax) },
-        { scale: reduceMotion ? 1 : stretch.value },
-      ],
+      transform: [{ translateY: getArtworkLift(scrolled.value, parallax) }],
     };
   });
   // The words, then Continue, fading as they near the bar, moving with the page.
   const wordsStyle = useAnimatedStyle(() => ({
     opacity: getCollapse(scrolled.value, geometry.wordsTop, geometry),
   }));
-  // The head — its rules and labels — dissolving with the words, and giving way to the artwork pulled down.
+  // The head — its rules and labels — dissolving with the words; never on a pull past the top.
   const headStyle = useAnimatedStyle(() => ({
-    opacity: getHeadOpacity(scrolled.value, geometry, reduceMotion ? 1 : stretch.value),
+    opacity: getHeadOpacity(scrolled.value, geometry),
   }));
   const continueStyle = useAnimatedStyle(() => ({
     opacity: getCollapse(scrolled.value, geometry.continueTop, geometry),

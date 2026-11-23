@@ -41,8 +41,8 @@ function playTo(game: RiseGame, until: number): void {
 }
 
 /** The run played to the moment, the scribble painted on as the pair rose. */
-function playRun(width: number, height: number): RiseGame {
-  const game = newRiseGame(riseStage(width, height), RUN);
+function playRun(width: number, height: number, skyRoom: number): RiseGame {
+  const game = newRiseGame(riseStage(width, height, skyRoom), RUN);
   const saved = game.pairs[1]!;
   saved.marked = saved.right === 0 ? 1 : 0;
   saved.markedAt = SAVED_MARK_MS;
@@ -77,11 +77,13 @@ function playRun(width: number, height: number): RiseGame {
  * answer scribbled over, a fingertip where the stroke ended. With its `bare`
  * twin, the same moment with the paint not yet on (the run is deterministic,
  * so played again it's the same board), and the stroke traced point by point,
- * for the card's paint going on. Played once, on the JS thread.
+ * for the card's paint going on. `skyRoom` is extra sky over the board, for
+ * room at the picture's top. Played once, on the JS thread.
  */
 export function riseKeyArt(
   width: number,
   height: number,
+  skyRoom = 0,
 ): {
   game: RiseGame;
   bare: RiseGame;
@@ -91,8 +93,8 @@ export function riseKeyArt(
   stroke: { from: Point; to: Point };
   path: Point[];
 } {
-  const game = playRun(width, height);
-  const bare = playRun(width, height);
+  const game = playRun(width, height, skyRoom);
+  const bare = playRun(width, height, skyRoom);
   const wrong = KEY * 2 + TUTORIAL_WRONG_SIDE;
   const plain = bare.balloons[wrong]!;
   plain.paint = [];

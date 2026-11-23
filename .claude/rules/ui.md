@@ -263,7 +263,7 @@ green in the sky — and its third pair half a second from the line, the
 question in the sky, the wrong answer scribbled over, a fingertip at the
 stroke's end, **the rules stuck on it** as tilted, stacked `Sticker`s, each
 arrow pointing out of its balloon: "LET THE CORRECT ONE RISE" over the
-correct answer, "PAINT OVER THE WRONG ONE" under the wrong one. Say
+correct answer, "DRAW ANY MARK ON THE WRONG ONE" under the wrong one. Say
 "correct", never "right", which reads as a direction. The picture must
 explain the game before a word under it is read; loud and a little rough
 beats polished. The first time it comes into view in a session it plays
@@ -272,7 +272,8 @@ scribble on (the painted board revealed over its bare twin), then the
 stickers slap on one by one; then it's still. Never under Reduce Motion,
 and never on a loop. The card is flat on the page and square — no edge, no shadow, no corners,
 its words in line with the page's (`Card` `feature`, `edge={false}`) — its
-sky carried up over the art under the double rule in the sky a tad deeper. Under the art, "DAILY TRIVIA GAME" in red
+board drawn with extra sky over its line, so its top breathes (the board's
+own sky, never a band laid over it). Under the art, "DAILY TRIVIA GAME" in red
 capitals, then "RISE" large (`DisplayTitle` `page`) with a
 red "30 SEC" sticker, one line, and **one button** — "How to play" until
 the practice round's done, then "Play today's six", then "See your result"
@@ -285,19 +286,22 @@ live preview".
 ## RISE's first time
 
 RISE is taught by playing it, in the game's own words everywhere: **let the
-right answer rise; paint over the wrong one.** There are no static pages:
+right answer rise; draw any mark on the wrong one.** Never "paint over" —
+any mark counts, and the words say so. There are no static pages:
 Home's card shows the rules as annotated art, and "How to play" goes
 straight into the coached practice round (as does every visit until RISE is
 learned — the practice done, or a real day played). RISE's sky runs full
-bleed to the top of the screen, behind the header (`RiseSky`).
+bleed to the top of the screen, behind the header: one `RiseSky`, the only
+thing that paints it — boards draw none, so nothing can fall out of step —
+a shade darker for each balloon saved.
 
 The practice is coached the way good mobile games teach: **freeze, point,
 wait for the move, play on.** The board stops where the pair is whole and
 readable, the question above it — never while it's still coming up from
 the foot. It stays in full colour: no dim, no spotlight, no card. The words
 are large in the sky; the move is shown in the Home card's language — a
-sticker pointing at the wrong answer, and a ghost finger scribbling real
-white paint over it. It moves on only when the player has really done it,
+sticker pointing at the wrong answer, and a ghost finger drawing a quick,
+loose mark on it in the game's real paint and brush — never covering it. It moves on only when the player has really done it,
 and tells them why when they haven't (a tap, the wrong pick). It's required
 once; anyone who's played a real day counts as having had it.
 
@@ -798,7 +802,8 @@ insets.
 - Do not hand-tune a new spring. Take one from `motion` in `@/theme`: `slide`
   for an outline moving to what's picked (the day rail, the paper ring, the tab
   indicator, Plans' filter), `snap` for a marker that must land dead still (the
-  text-size dot), `sheet` for a sheet, `follow` for something that trails the
+  text-size dot), `sheet` for a sheet (`sheetFling` when flung down: let go,
+  it carries on at the finger's speed with no pause, as iOS's do), `follow` for something that trails the
   scroll at a little distance (Home's artwork in flight). The entrances keep their own tuning
   until they're redesigned.
 - Every sheet with the grabber bar drags down by its top — the bar, the

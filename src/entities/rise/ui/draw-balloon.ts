@@ -123,20 +123,20 @@ function addStroke(path: SkPathBuilder, paint: number[], from: number, to: numbe
   }
 }
 
-/** All of a balloon's paint, and its flecks, as one shape. */
-function paintPath(b: Balloon): SkPath {
+/** Paint (`Balloon.paint`'s form), and flecks, as one shape. */
+function paintPath(paint: number[], flecks: number[]): SkPath {
   "worklet";
   const path = Skia.PathBuilder.Make();
-  const points = b.paint.length / 4;
+  const points = paint.length / 4;
   let start = 0;
   for (let i = 1; i <= points; i += 1) {
-    if (i === points || b.paint[i * 4 + 3] === 1) {
-      addStroke(path, b.paint, start, i);
+    if (i === points || paint[i * 4 + 3] === 1) {
+      addStroke(path, paint, start, i);
       start = i;
     }
   }
-  for (let i = 0; i < b.flecks.length; i += 3) {
-    path.addCircle(b.flecks[i]!, b.flecks[i + 1]!, b.flecks[i + 2]!);
+  for (let i = 0; i < flecks.length; i += 3) {
+    path.addCircle(flecks[i]!, flecks[i + 1]!, flecks[i + 2]!);
   }
   return path.detach();
 }
@@ -181,7 +181,8 @@ export function drawBalloon(
   canvas.scale(stretch.x, stretch.y);
   canvas.drawPath(shapes.knot, skinPaint);
   canvas.drawPath(shapes.body, skinPaint);
-  if (b.paint.length > 0) {
+  const ghost = b.ghost ?? [];
+  if (b.paint.length > 0 || ghost.length > 0) {
     const paintShader = skinShader({
       ...skin,
       ink: look.paint,
@@ -195,7 +196,12 @@ export function drawBalloon(
     else brush.setColor(Skia.Color(look.glass));
     canvas.save();
     canvas.clipPath(shapes.body, ClipOp.Intersect, true);
-    canvas.drawPath(paintPath(b), brush);
+    if (b.paint.length > 0) canvas.drawPath(paintPath(b.paint, b.flecks), brush);
+    // A coach's ghost of a mark: the same brush and paint, faded as it says.
+    if (ghost.length > 0) {
+      brush.setAlphaf(b.ghostAlpha ?? 1);
+      canvas.drawPath(paintPath(ghost, []), brush);
+    }
     canvas.restore();
   }
   drawWords(canvas, b, stage, look);

@@ -15,6 +15,11 @@ const MARGIN = space[40];
 /** The air above the fact: it opens the page. */
 const TOP = 64;
 
+/** A laid-out block's place, as a kept-clear area: [x, y, width, height]. */
+function areaOf({ x, y, width, height }: { x: number; y: number; width: number; height: number }) {
+  return [x, y, width, height];
+}
+
 export type LearnedPageProps = {
   row: LearnedRow;
   /** Reduce Motion: the parts fade without moving, the balloon still. */
@@ -41,12 +46,17 @@ export function LearnedPage({ row, still, pager }: LearnedPageProps) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const rose = row.verdict === "right";
   const [clear, setClear] = useState(0);
+  // The words' places on the page, as laid out: a burst's big paint keeps off them.
+  const [fact, setFact] = useState<number[]>([]);
+  const [credits, setCredits] = useState<number[]>([]);
+  const keepClear = useMemo(() => [...fact, ...credits], [fact, credits]);
   const drifter = useRiseDrifter({
     verdict: rose ? "rose" : "burst",
     label: row.answer,
     note: row.time,
     size,
     still,
+    keepClear,
     pager,
     onBurst: burstFeedback,
     onGrab: paintFeedback,
@@ -96,15 +106,20 @@ export function LearnedPage({ row, still, pager }: LearnedPageProps) {
               bounces={false}
             >
               <PageEnter order={0} still={still}>
-                <SelectableText
-                  testID="rise-learned-fact"
-                  clear={clear}
-                  parts={[{ text: row.fact, face: "statement" }]}
-                />
+                <View onLayout={(event) => setFact(areaOf(event.nativeEvent.layout))}>
+                  <SelectableText
+                    testID="rise-learned-fact"
+                    clear={clear}
+                    parts={[{ text: row.fact, face: "statement" }]}
+                  />
+                </View>
               </PageEnter>
             </ScrollView>
           </GestureDetector>
-          <View style={styles.credits}>
+          <View
+            style={styles.credits}
+            onLayout={(event) => setCredits(areaOf(event.nativeEvent.layout))}
+          >
             {/* What was asked, one selection: dragged from its label down into its question. */}
             <PageEnter order={1} still={still}>
               <SelectableText

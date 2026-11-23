@@ -2,6 +2,7 @@ import { ClipOp, Skia, type SkCanvas, type SkFont, type SkPaint } from "@shopify
 
 import type { RiseGame } from "../logic/rise-rules";
 import type { Look } from "./draw-balloon";
+import { drawAtmosphere } from "./draw-payoffs";
 import { drawRise } from "./draw-scene";
 
 /**
@@ -122,6 +123,8 @@ export function drawPoster(
   canvas.clipRect(Skia.XYWHRect(0, 0, width, area), ClipOp.Intersect, true);
   canvas.translate((width - stage.width * scale) / 2, (area - shown * scale) / 2);
   canvas.scale(scale, scale);
+  // A poster is one picture: its sky is drawn into it, under the board.
+  drawAtmosphere(canvas, game, look);
   drawRise(canvas, game, { ...look, blur: ANSWER_BLUR });
   canvas.restore();
   canvas.drawRect(Skia.XYWHRect(0, area, width, band), fillOf(look.ink));

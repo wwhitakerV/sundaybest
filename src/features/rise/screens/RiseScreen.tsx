@@ -6,7 +6,7 @@ import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-ha
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RotateCcw, X } from "lucide-react-native";
 
-import { QuestionLine, RiseBoard, RiseSky } from "@/entities/rise";
+import { QuestionLine, RiseBoard, RiseSky, useSavedCount } from "@/entities/rise";
 import { space, useTheme } from "@/theme";
 import { HeaderIconButton } from "@/ui/atoms/HeaderIconButton";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
@@ -20,8 +20,9 @@ import { useBoardShake } from "../hooks/use-board-shake";
 import { useRiseGame } from "../hooks/use-rise-game";
 
 /**
- * RISE, full screen, its sky running to the top of the screen behind the
- * header (`RiseSky`): close at the top with the game's name and
+ * RISE, full screen, its one sky (`RiseSky`) behind everything from the top
+ * of the screen — full behind the header, fading out at the line — a shade
+ * darker for each balloon saved: close at the top with the game's name and
  * today's number; where the day is and the twist, in small capitals; then
  * the board to the screen's foot — the atmosphere, its line, the question
  * under it, the balloons rising from below (`RiseBoard`, `useRiseGame`).
@@ -35,17 +36,27 @@ export function RiseScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const play = useRiseGame();
-  const shake = useBoardShake(play.game);
+  const shake = useBoardShake(play.game, play.reportBoardError);
   const [learning, setLearning] = useState(false);
+  const saved = useSavedCount(play.game);
+  // Where the board starts on the screen: the sky holds its full shade down to it.
+  const [stageTop, setStageTop] = useState(0);
 
   return (
     <GestureHandlerRootView
       testID="rise-screen"
       style={[styles.page, { backgroundColor: colors.background }]}
     >
-      {/* The board's sky, carried up behind the header to the top of the screen. */}
+      {/* The one sky, behind the header and the board alike. */}
+      {play.stage && (
+        <RiseSky
+          saved={saved}
+          width={play.stage.width}
+          solidTo={stageTop}
+          fadeTo={stageTop + play.stage.lineY}
+        />
+      )}
       <View style={{ paddingTop: insets.top }}>
-        <RiseSky game={play.game} />
         <View style={styles.header}>
           <HeaderIconButton
             clear={{ edge: colors.riseChromeEdge }}
@@ -85,7 +96,8 @@ export function RiseScreen() {
       <View
         style={styles.stage}
         onLayout={(event) => {
-          const { width, height } = event.nativeEvent.layout;
+          const { width, height, y } = event.nativeEvent.layout;
+          setStageTop(y);
           play.onLayout({ width, height });
         }}
       >
@@ -109,10 +121,9 @@ export function RiseScreen() {
         {play.stage && play.coach && (
           <CoachLayer
             {...play.coach}
-            width={play.stage.width}
-            height={play.stage.height}
+            game={play.game}
             lineY={play.stage.lineY}
-            balloonW={play.stage.balloonW}
+            onError={play.reportBoardError}
           />
         )}
         {play.phase === "ready" && !play.entry.opens && !play.entry.deciding && (

@@ -1,4 +1,4 @@
-import { drifterEntry, drifterGame } from "@/entities/rise/ui/drifter";
+import { drifterEntry, drifterGame, stepDrifter } from "@/entities/rise/ui/drifter";
 
 /** A fixed run of "random" numbers, so each entry is known. */
 function sequence(...values: number[]) {
@@ -10,11 +10,19 @@ function sequence(...values: number[]) {
 const INTO_PAGE = { left: [1, 0], right: [-1, 0], top: [0, 1], bottom: [0, -1] } as const;
 
 describe("drifterEntry", () => {
-  it("comes in from a different edge, place and way for different draws", () => {
+  it("comes in from a different place along the bottom, at its own slant, for different draws", () => {
     const a = drifterEntry(sequence(0.05, 0.2, 0.5, 0.5));
     const b = drifterEntry(sequence(0.6, 0.9, 0.1, 0.9));
-    expect(a.side).not.toBe(b.side);
+    expect(a.x).not.toBe(b.x);
     expect(a).not.toEqual(b);
+  });
+
+  it("always comes in from the bottom, never the top or sides", () => {
+    for (let k = 0; k < 100; k += 1) {
+      let seed = k + 3;
+      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      expect(drifterEntry(random).side).toBe("bottom");
+    }
   });
 
   it("always heads into the page, away from the edge it came in at", () => {
@@ -42,5 +50,22 @@ describe("drifterGame", () => {
     expect(balloon.y).toBeGreaterThan(0);
     expect(balloon.y).toBeLessThan(600);
     expect(Math.sign(balloon.vx)).toBe(Math.sign(Math.cos(entry.heading)));
+  });
+});
+
+describe("a burst page's balloon over the words", () => {
+  it("waits to burst until it's clear of them, so its blot never lands on the text", () => {
+    const entry = drifterEntry(sequence(0.9, 0.5, 0.5, 0.5));
+    const game = drifterGame(390, 600, "Steam", null, entry);
+    game.stage.keepClear = [0, 0, 390, 600];
+    let ms = 0;
+    for (let i = 0; i < 200; i += 1) {
+      ms += 16;
+      stepDrifter(game, false, ms, 16);
+    }
+    expect(game.balloons[0]!.mode).toBe(3);
+    game.stage.keepClear = [];
+    stepDrifter(game, false, ms + 16, 16);
+    expect(game.balloons[0]!.mode).not.toBe(3);
   });
 });

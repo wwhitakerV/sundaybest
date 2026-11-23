@@ -25,13 +25,15 @@ itself (`riseKeyArt`: a missed pair's black mess, a saved one in the sky, the
 third pair under the line, the wrong answer scribbled over), the question in
 the sky, and the rules stuck on as stacked stickers (`RiseCallouts`, placed
 by `riseCallouts`): "LET THE CORRECT ONE RISE" over the correct answer,
-"PAINT OVER THE WRONG ONE" under the wrong one. The first time it's in view
+"DRAW ANY MARK ON THE WRONG ONE" under the wrong one. The first time it's in view
 each session (`useKeyArtReveal`, on Home's scroll), the fingertip paints the
 scribble on (`logic/key-art-reveal.ts`) and the stickers slap on; then it's
 still. The card is flat and square (`Card` `feature`: no edge, no shadow,
-no corners; its words in line with the page's). Its sky runs up over the art
-for room at the top, under the app's double rule in the sky a tad deeper
-(`CardSky`, `DoubleRule` `color`, `riseSkyRule`). Under the
+no corners; its words in line with the page's). Its board has extra sky
+over its line, for room at the top (`riseKeyArt`/`riseStage` `skyRoom`): the
+question drops a third of the way into it (`riseCallouts`' `question.top`)
+and the saved rest under it (the stage's `ceiling`), so the top is open sky.
+One `RiseSky` behind the bare board; the painted board over it draws none. Under the
 art, "DAILY TRIVIA GAME" in red capitals; "RISE" large with a red "30 SEC" sticker; "Six questions.
 Thirty seconds. New every day."; and one button (`riseCardAction`) — "How to
 play" until the practice round's done (`useSeenMoment("rise-practice")`, or
@@ -42,17 +44,17 @@ link. "How to play" opens the game straight into its practice round. The whole c
 live preview" (`useGameMode`).
 
 As Home scrolls (`useStudyScroll`, `logic/study-scroll.ts`): the artwork is
-held back a little (parallax) and stretches from its foot when pulled down;
-the words, and its head (the double rule and labels) with them (`getHeadOpacity`, which
-also gives way to the artwork pulled down), fade as they reach the top; and a white plan bar (`StudyBar`) comes
+held back a little (parallax); pulled down past the top, nothing grows or
+fades. The words, and its head (the double rule and labels) with them
+(`getHeadOpacity`), fade as they reach the top; and a white plan bar (`StudyBar`) comes
 in under the status bar as the artwork leaves, the artwork flying up into its
 thumbnail (`ArtworkFlight`). The masthead fades as the double rule rises,
 gone the moment the rule touches the wordmark's paint (`getMastheadOpacity`), and the bar's words and button come
 in only once the double rule reaches the top of the screen
 (`getBarWordsOpacity`), whole as the artwork lands. The bar's foot
 arches inward at both sides, so the page scrolls up into a rounded window. Let
-go halfway and it glides to one end. Under Reduce Motion there's no parallax,
-stretch or flight; the bar simply fades in. The previous hero is in
+go halfway and it glides to one end. Under Reduce Motion there's no parallax
+or flight; the bar simply fades in. The previous hero is in
 `legacy-home-hero/`.
 
 ## Before there's a plan

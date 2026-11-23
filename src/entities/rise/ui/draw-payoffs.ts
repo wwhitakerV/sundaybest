@@ -6,9 +6,10 @@ import type { Look } from "./draw-balloon";
 import { paintOf } from "./draw-paint";
 
 /**
- * RISE's payoffs on the board: the atmosphere's sky, deepening as balloons
- * are saved into it, and each saved pair's time kept springing up off it.
- * Worklets, drawn by `drawRise`.
+ * RISE's payoffs: each saved pair's time kept springing up off it, drawn by
+ * `drawRise`; and the atmosphere's sky, deepening as balloons are saved into
+ * it — drawn only into a poster, which is one picture (on screen the sky is
+ * `RiseSky`). Worklets.
  */
 
 /**

@@ -1,13 +1,22 @@
 import type * as RiseBalloons from "@/entities/rise/logic/rise-balloons";
+import type * as RiseGhost from "@/entities/rise/logic/rise-ghost";
+import type * as RisePen from "@/entities/rise/logic/rise-pen";
 
-// The entity's index loads its board, which Jest can't: the pointer needs only the rise's timing.
-jest.mock("@/entities/rise", () =>
-  jest.requireActual<typeof RiseBalloons>("@/entities/rise/logic/rise-balloons"),
-);
+// The entity's index loads its board, which Jest can't: the pointer needs only its logic.
+jest.mock("@/entities/rise", () => ({
+  ...jest.requireActual<typeof RiseBalloons>("@/entities/rise/logic/rise-balloons"),
+  ...jest.requireActual<typeof RiseGhost>("@/entities/rise/logic/rise-ghost"),
+  ...jest.requireActual<typeof RisePen>("@/entities/rise/logic/rise-pen"),
+}));
 
 import { newRiseGame, riseStage } from "@/entities/rise/logic/rise-setup";
 import { advanceRise, startRise } from "@/entities/rise/logic/rise-step";
-import { coachPaintAt, coachPointer, POINTER } from "@/features/rise/logic/coach-pointer";
+import {
+  COACH_MARK,
+  coachPaintAt,
+  coachPointer,
+  POINTER,
+} from "@/features/rise/logic/coach-pointer";
 
 function frozen(width: number, height: number) {
   const stage = riseStage(width, height);
@@ -38,18 +47,15 @@ describe.each([
     }
   });
 
-  it("scribbles over the wrong answer, top to bottom, across it", () => {
-    const xs = pointer.scribble.map((p) => p.x);
-    const ys = pointer.scribble.map((p) => p.y);
+  it("draws a mark on the wrong answer, with the game's own paint, for the ghost finger", () => {
     const halfW = stage.balloonW / 2;
-    expect(pointer.scribble.length).toBeGreaterThanOrEqual(20);
-    expect(Math.min(...xs)).toBeLessThan(brick.x - halfW * 0.25);
-    expect(Math.max(...xs)).toBeGreaterThan(brick.x + halfW * 0.25);
-    expect(Math.min(...xs)).toBeGreaterThan(brick.x - halfW);
-    expect(Math.max(...xs)).toBeLessThan(brick.x + halfW);
-    expect(Math.min(...ys)).toBeGreaterThan(brick.y - halfH);
-    expect(Math.max(...ys)).toBeLessThan(brick.y + halfH);
-    expect(ys.at(-1)!).toBeGreaterThan(ys[0]!);
+    expect(pointer.wrong).toBe(1);
+    expect(pointer.paint.length).toBeGreaterThan(0);
+    expect(pointer.path.length).toBeGreaterThanOrEqual(20);
+    for (const point of pointer.path) {
+      expect(Math.abs(point.x - brick.x)).toBeLessThan(halfW);
+      expect(Math.abs(point.y - brick.y)).toBeLessThan(halfH);
+    }
   });
 
   it("puts the sticker under the wrong answer, on the board", () => {
@@ -57,5 +63,26 @@ describe.each([
     expect(pointer.sticker.centerX + POINTER.stickerHalf).toBeLessThanOrEqual(stage.width);
     expect(pointer.sticker.top).toBeGreaterThan(brick.y + halfH);
     expect(pointer.sticker.top + POINTER.stickerRoom).toBeLessThanOrEqual(stage.height + 1);
+  });
+});
+
+describe("COACH_MARK", () => {
+  const xs = COACH_MARK.points.filter((_, i) => i % 2 === 0);
+  const ys = COACH_MARK.points.filter((_, i) => i % 2 === 1);
+
+  it("is a hand's quick mark, curved, not a few straight lines", () => {
+    expect(xs.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it("marks the balloon without covering it: well inside its sides, and through only its middle", () => {
+    expect(Math.max(...xs.map(Math.abs))).toBeLessThan(0.6);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.65);
+  });
+});
+
+describe("pointing at the right answer, for a wrong pick on purpose", () => {
+  it("marks the right answer's balloon instead", () => {
+    const game = frozen(393, 640);
+    expect(coachPointer(game, 0, "right").wrong).toBe(0);
   });
 });

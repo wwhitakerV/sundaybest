@@ -16,20 +16,30 @@ right answers out of six; time to spare breaks ties.
   practice teaches them by doing. With today's six already played, the
   practice ends on "See your result" instead of "Play today's six".
 - **The practice round** (`useCoach`, `logic/coach.ts`): its own game of
-  two pairs (`RISE_PRACTICE`), required once before the first real day. The
-  first is coached: it rises until the pair is whole on the board, just
+  three pairs (`RISE_PRACTICE`), required once before the first real day. The
+  first is coached to a right pick: it rises until the pair is whole on the board, just
   under the question (`coachPaintAt`), and the board freezes there
   (`useRiseLoop` holds it exactly). The board stays in full colour — no dim,
   no card. The words are large in the sky (`CoachWords`): "Brick is the
-  wrong one." A "PAINT OVER THE WRONG ONE" sticker sits under Brick pointing
-  up at it, and a ghost finger scribbles the game's white paint over it, on
+  wrong one." A "DRAW ANY MARK ON THE WRONG ONE" sticker sits under Brick
+  pointing up at it, and a ghost finger draws a quick, loose Z on it — the
+  board painting it with the game's own brush (`ghostStroke`, `Balloon.ghost`,
+  never counted as a mark), light enough that "Brick" still shows — on
   a loop (`GhostPaint`, `coachPointer`). It waits for a real mark — a tap is
   told it won't count, painting the right one is told to let it rise — then
   plays on to the line and freezes on the save: "Apple rose with +3.0s to
-  spare.", a button at the foot. The second pair goes unaided; then "You're
+  spare.", "Next" at the foot. The second is coached to a wrong pick, on
+  purpose: it freezes the same way, the ghost finger on the right answer
+  under "MARK THIS ONE, JUST THIS ONCE" ("Now see a wrong pick."); marked,
+  it plays on, the wrong one bursts black, and it freezes on the splat:
+  "Steam got through. Its paint stays on the board. The more you get wrong,
+  the harder the next questions are to see." The third goes unaided; then "You're
   ready." and "Play today's six", which starts the day at once. Reaching the
   end marks it done (`moments_seen`: `rise-practice`); nothing of it is kept
   as a result.
+- **Splats**: each burst's big blot lands a little off the balloon's middle,
+  a place of its own (seeded by the balloon, so replays match): bursts from
+  the same lane overlap and cross rather than repeat (`burstBalloon`).
 - **Crossing out**: a stroke of thick white paint across a balloon marks it
   once it's run 24pt; a tap or dab never does. Painting the other balloon
   moves the mark. Flecks fly off a quick stroke.
@@ -50,8 +60,14 @@ right answers out of six; time to spare breaks ties.
   print advertisement: the fact, large, as its statement; the category and
   question in its foot. Behind the words the outcome is alive — the balloon
   with the answer and the time it kept on it, adrift — each page's coming
-  in from an edge, a place and a slant of its own (`drifterEntry`); or the red one,
-  drifting, then bursting, its debris resting on the hairline. The words can
+  in from the bottom, never the top, a place and a slant of its own
+  (`drifterEntry`); or the red one, drifting, then bursting, its debris resting
+  on the hairline. Its blot never lands on the words: they're kept clear
+  (`Stage.keepClear`, measured from the page), the balloon waits to burst till
+  it's clear of them, and big drops landing there are lost — small specks may
+  still land. The sheet's one sky (`RiseSky`, as its `BottomSheet`
+  `backdrop`) runs from its rounded top down behind the pages, which draw
+  none — sized from the sheet's known height, never measured. The words can
   be selected as iOS selects, and a tap lets go. The balloon is in reach:
   held and dragged, thrown to ricochet off the page's edges, or stopped dead
   by a tap — and while it's held the page won't turn.
@@ -94,9 +110,9 @@ rule and appends to the schedule — see `src/entities/rise/README.md`.
   `motion.shake`; still under Reduce Motion); a saved pair's "+2.9s" pops to
   size and springs up off it (`gainLift`).
 - **The atmosphere**: a faint cool sky over the line (`riseSky`), fading to
-  nothing at it, deepening with each balloon saved (`skyNow`). It runs full
-  bleed: `RiseSky` carries it up behind the header to the top of the screen,
-  at the strength the board's top is drawn at, so there's no seam.
+  nothing at it, a shade darker with each balloon saved. One `RiseSky`
+  paints it, full bleed behind the header and the board, given the count
+  (`useSavedCount`); the board draws no sky, so there's no seam to glitch.
 - **Runs** are version 2 at today's pace; a version 1 run (every rise five
   seconds) keeps its score and replays as it was (`runPace`, ADR 0054). The
   run format is the `rise` entity's (`logic/rise-run.ts`): Home's card replays

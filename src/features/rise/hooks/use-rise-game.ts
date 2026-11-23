@@ -65,7 +65,12 @@ export function useRiseGame() {
   const game = useSharedValue<RiseGame>(newRiseGame(riseStage(1, 1), []));
   const built = useRef<string | null>(null);
   const dayDone = played !== null || finished !== null;
-  const coach = useCoach(game, size ? riseStage(size.width, size.height) : null, dayDone);
+  const coach = useCoach(
+    game,
+    size ? riseStage(size.width, size.height) : null,
+    dayDone,
+    reportBoardError,
+  );
   const practising = coach.active;
   const run = finished ?? (played ? readRiseRun(played.detail) : null);
   // The practice plays whether or not today's six have been: from How to play, it always follows.
@@ -116,7 +121,7 @@ export function useRiseGame() {
 
   function onOver(marks: BoardMarks) {
     if (practising) {
-      coach.over(practiceOutcome(marks[1]?.marked, RISE_PRACTICE.at(1)?.right ?? 0));
+      coach.over(practiceOutcome(marks[2]?.marked, RISE_PRACTICE.at(2)?.right ?? 0));
       practice.markSeen();
       return;
     }

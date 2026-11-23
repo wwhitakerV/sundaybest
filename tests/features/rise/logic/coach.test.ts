@@ -9,11 +9,11 @@ import {
   COACH,
   COACH_START,
   coachBoard,
-  coachCopy,
   coachReducer,
   practiceOutcome,
   type CoachState,
 } from "@/features/rise/logic/coach";
+import { coachCopy } from "@/features/rise/logic/coach-copy";
 
 const at = (step: CoachState["step"], more: Partial<CoachState> = {}): CoachState => ({
   ...COACH_START,
@@ -31,9 +31,14 @@ const pairs = [
     answers: ["Ice", "Steam"] as [string, string],
     right: 0 as const,
   },
+  {
+    question: "Which is a colour?",
+    answers: ["Green", "Spoon"] as [string, string],
+    right: 0 as const,
+  },
 ];
 
-describe("coachReducer", () => {
+describe("coachReducer: the first pair, marked rightly", () => {
   it("starts with the pair rising", () => {
     expect(COACH_START).toEqual({ step: "rising", nudge: null, spareMs: null, alone: null });
   });
@@ -46,27 +51,21 @@ describe("coachReducer", () => {
     expect(coachReducer(at("paint"), { type: "short" })).toEqual(at("paint", { nudge: "tap" }));
   });
 
-  it("nudges painting the right one: paint the other", () => {
-    expect(coachReducer(at("paint"), { type: "marked", side: "right" })).toEqual(
+  it("nudges marking the right one: mark the other", () => {
+    expect(coachReducer(at("paint"), { type: "marked", pair: 0, side: "right" })).toEqual(
       at("paint", { nudge: "right" }),
     );
   });
 
-  it("plays on once the wrong one's painted", () => {
-    expect(coachReducer(at("paint", { nudge: "tap" }), { type: "marked", side: "wrong" })).toEqual(
-      at("go"),
-    );
-  });
-
-  it("plays on early if the wrong one's painted before the freeze", () => {
-    expect(coachReducer(at("rising"), { type: "marked", side: "wrong" }).step).toBe("go");
+  it("plays on once the wrong one's marked, even before the freeze", () => {
+    expect(
+      coachReducer(at("paint", { nudge: "tap" }), { type: "marked", pair: 0, side: "wrong" }),
+    ).toEqual(at("go"));
+    expect(coachReducer(at("rising"), { type: "marked", pair: 0, side: "wrong" }).step).toBe("go");
   });
 
   it("freezes again if the mark's moved to the right one on the way up", () => {
-    expect(coachReducer(at("go"), { type: "marked", side: "right" })).toEqual(
-      at("paint", { nudge: "right" }),
-    );
-    expect(coachReducer(at("rising"), { type: "marked", side: "right" })).toEqual(
+    expect(coachReducer(at("go"), { type: "marked", pair: 0, side: "right" })).toEqual(
       at("paint", { nudge: "right" }),
     );
   });
@@ -76,13 +75,44 @@ describe("coachReducer", () => {
       at("saved", { spareMs: 3000 }),
     );
   });
+});
 
-  it("lets the second pair go unaided when asked", () => {
+describe("coachReducer: the second pair, a wrong pick on purpose", () => {
+  it("rises on from the save when asked", () => {
     const saved = at("saved", { spareMs: 3000 });
-    expect(coachReducer(saved, { type: "continue" })).toEqual(at("alone", { spareMs: 3000 }));
+    expect(coachReducer(saved, { type: "continue" })).toEqual(at("next", { spareMs: 3000 }));
   });
 
-  it("is ready once the practice is over, knowing how the second went", () => {
+  it("freezes for the pick at its hold", () => {
+    expect(coachReducer(at("next"), { type: "held", spareMs: 0 }).step).toBe("pick");
+  });
+
+  it("plays on once the right answer's marked — the pick that lets the wrong one through", () => {
+    expect(coachReducer(at("pick"), { type: "marked", pair: 1, side: "right" })).toEqual(
+      at("through"),
+    );
+  });
+
+  it("nudges marking the wrong one this time, and a tap", () => {
+    expect(coachReducer(at("pick"), { type: "marked", pair: 1, side: "wrong" })).toEqual(
+      at("pick", { nudge: "wrong" }),
+    );
+    expect(coachReducer(at("pick"), { type: "short" })).toEqual(at("pick", { nudge: "tap" }));
+  });
+
+  it("freezes again if the mark's moved off the right answer on the way up", () => {
+    expect(coachReducer(at("through"), { type: "marked", pair: 1, side: "wrong" })).toEqual(
+      at("pick", { nudge: "wrong" }),
+    );
+  });
+
+  it("freezes on the splat, then lets the last pair go unaided", () => {
+    const splat = coachReducer(at("through"), { type: "held", spareMs: 0 });
+    expect(splat.step).toBe("splat");
+    expect(coachReducer(splat, { type: "continue" }).step).toBe("alone");
+  });
+
+  it("is ready once the practice is over, knowing how the last went", () => {
     expect(coachReducer(at("alone"), { type: "over", outcome: "missed" })).toEqual(
       at("ready", { alone: "missed" }),
     );
@@ -91,35 +121,43 @@ describe("coachReducer", () => {
   it("ignores what doesn't belong to the step it's on", () => {
     const paint = at("paint");
     expect(coachReducer(paint, { type: "continue" })).toBe(paint);
-    expect(coachReducer(paint, { type: "over", outcome: "right" })).toBe(paint);
+    expect(coachReducer(paint, { type: "marked", pair: 1, side: "right" })).toBe(paint);
+    const pick = at("pick");
+    expect(coachReducer(pick, { type: "marked", pair: 0, side: "wrong" })).toBe(pick);
     const alone = at("alone");
     expect(coachReducer(alone, { type: "short" })).toBe(alone);
-    expect(coachReducer(alone, { type: "marked", side: "right" })).toBe(alone);
+    expect(coachReducer(alone, { type: "marked", pair: 2, side: "right" })).toBe(alone);
     expect(coachReducer(alone, { type: "held", spareMs: 0 })).toBe(alone);
-    const ready = at("ready", { alone: "right" });
-    expect(coachReducer(ready, { type: "marked", side: "wrong" })).toBe(ready);
   });
 
   it("stays put on a repeated mark", () => {
     const go = at("go");
-    expect(coachReducer(go, { type: "marked", side: "wrong" })).toBe(go);
+    expect(coachReducer(go, { type: "marked", pair: 0, side: "wrong" })).toBe(go);
+    const through = at("through");
+    expect(coachReducer(through, { type: "marked", pair: 1, side: "right" })).toBe(through);
   });
 });
 
 describe("coachBoard", () => {
   const timing = { riseMs: 5000, paintAt: 2600 };
 
-  it("runs the first pair up to the freeze", () => {
+  it("runs each coached pair up to its freeze — the second a rise later", () => {
     expect(coachBoard("rising", timing)).toEqual({ frozen: false, holdAt: 2600 });
+    expect(coachBoard("next", timing)).toEqual({ frozen: false, holdAt: 5000 + 2600 });
   });
 
-  it("holds still while the move's waited for, and on the save", () => {
-    expect(coachBoard("paint", timing)).toEqual({ frozen: true, holdAt: -1 });
-    expect(coachBoard("saved", timing)).toEqual({ frozen: true, holdAt: -1 });
+  it("holds still while a move's waited for, on the save, and on the splat", () => {
+    for (const step of ["paint", "saved", "pick", "splat"] as const) {
+      expect(coachBoard(step, timing)).toEqual({ frozen: true, holdAt: -1 });
+    }
   });
 
-  it("runs on to just past the line, to see the save", () => {
+  it("runs on past the line to see the save, and the splat land", () => {
     expect(coachBoard("go", timing)).toEqual({ frozen: false, holdAt: 5000 + COACH.savedHoldMs });
+    expect(coachBoard("through", timing)).toEqual({
+      frozen: false,
+      holdAt: 10000 + COACH.splatHoldMs,
+    });
   });
 
   it("runs freely on its own after", () => {
@@ -129,59 +167,67 @@ describe("coachBoard", () => {
 });
 
 describe("practiceOutcome", () => {
-  it("is right when the wrong one was painted", () => {
+  it("is right when the wrong one was marked, wrong when the right one was, missed when neither", () => {
     expect(practiceOutcome(1, 0)).toBe("right");
-  });
-
-  it("is wrong when the right one was painted", () => {
     expect(practiceOutcome(0, 0)).toBe("wrong");
-  });
-
-  it("is missed when nothing was", () => {
     expect(practiceOutcome(-1, 0)).toBe("missed");
     expect(practiceOutcome(undefined, 0)).toBe("missed");
   });
 });
 
 describe("coachCopy", () => {
-  it("says nothing while the pair rises, or on its own", () => {
-    expect(coachCopy(at("rising"), pairs)).toBeNull();
-    expect(coachCopy(at("go"), pairs)).toBeNull();
-    expect(coachCopy(at("alone"), pairs)).toBeNull();
+  it("says nothing while a pair rises, or on its own", () => {
+    for (const step of ["rising", "go", "next", "through", "alone"] as const) {
+      expect(coachCopy(at(step), pairs)).toBeNull();
+    }
   });
 
-  it("names the wrong answer and the move at the freeze", () => {
+  it("names the wrong answer and the move at the first freeze", () => {
     expect(coachCopy(at("paint"), pairs)).toEqual({
       title: "Brick is the wrong one.",
-      detail: "Drag your finger across it, before the line.",
+      detail: "Draw any mark on it, before the line.",
       action: null,
     });
-  });
-
-  it("says a tap won't count", () => {
     expect(coachCopy(at("paint", { nudge: "tap" }), pairs)?.title).toBe(
       "Draw across it. A tap won't count.",
     );
-  });
-
-  it("says the right one was painted", () => {
     expect(coachCopy(at("paint", { nudge: "right" }), pairs)?.title).toBe(
       "Apple is the right one. Let it rise.",
     );
   });
 
-  it("tells the save with the time kept, and offers one alone", () => {
+  it("tells the save with the time kept, and moves on", () => {
     expect(coachCopy(at("saved", { spareMs: 3000 }), pairs)).toEqual({
       title: "Apple rose with +3.0s to spare.",
-      detail: "The quicker you paint, the more time you keep. Now one on your own.",
+      detail: "The quicker you mark, the more time you keep.",
+      action: "Next",
+    });
+  });
+
+  it("asks for the wrong pick on purpose, naming the right answer to mark", () => {
+    expect(coachCopy(at("pick"), pairs)).toEqual({
+      title: "Now see a wrong pick.",
+      detail: "Mark Ice this time, the right answer, and watch.",
+      action: null,
+    });
+    expect(coachCopy(at("pick", { nudge: "wrong" }), pairs)?.title).toBe("Mark Ice this time.");
+  });
+
+  it("says what the splat means: the more wrong, the harder the questions are to see", () => {
+    expect(coachCopy(at("splat"), pairs)).toEqual({
+      title: "Steam got through.",
+      detail:
+        "Its paint stays on the board. The more you get wrong, the harder the next questions are to see.",
       action: "Try one on your own",
     });
   });
 
-  it("is ready, whatever the second did, saying what went wrong if it did", () => {
+  it("is ready, whatever the last did, saying what went wrong if it did", () => {
     expect(coachCopy(at("ready", { alone: "right" }), pairs)?.title).toBe("You're ready.");
     expect(coachCopy(at("ready", { alone: "right" }), pairs)?.action).toBe("Play today's six");
-    expect(coachCopy(at("ready", { alone: "wrong" }), pairs)?.detail).toMatch(/Ice was the right/);
+    expect(coachCopy(at("ready", { alone: "wrong" }), pairs)?.detail).toMatch(
+      /Green was the right/,
+    );
     expect(coachCopy(at("ready", { alone: "missed" }), pairs)?.detail).toMatch(/before they reach/);
   });
 

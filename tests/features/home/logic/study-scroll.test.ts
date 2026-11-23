@@ -1,5 +1,4 @@
 import {
-  getArtworkStretch,
   getBarRange,
   getBarWordsOpacity,
   getCollapse,
@@ -22,28 +21,6 @@ const geometry: StudyScrollGeometry = {
   barBottom: 107,
 };
 /** How far it can grow before it reaches the screen's edges. */
-const EDGE_SCALE = (345 + 24 * 2) / 345;
-
-describe("getArtworkStretch", () => {
-  it("doesn't grow at rest, nor as the page scrolls up", () => {
-    expect(getArtworkStretch(0, geometry)).toBe(1);
-    expect(getArtworkStretch(120, geometry)).toBe(1);
-  });
-
-  it("grows as the page is pulled down", () => {
-    expect(getArtworkStretch(-40, geometry)).toBeGreaterThan(1);
-  });
-
-  it("gives way more as the pull goes on, as iOS's rubber band does", () => {
-    const first = getArtworkStretch(-40, geometry) - 1;
-    const next = getArtworkStretch(-80, geometry) - getArtworkStretch(-40, geometry);
-    expect(next).toBeLessThan(first);
-  });
-
-  it("never grows past the screen's edges, however far it's pulled", () => {
-    expect(getArtworkStretch(-2000, geometry)).toBeLessThanOrEqual(EDGE_SCALE);
-  });
-});
 
 describe("getBarRange", () => {
   it("starts the hand-off as the page starts to climb", () => {
@@ -124,15 +101,15 @@ describe("getBarWordsOpacity", () => {
 
 describe("getHeadOpacity", () => {
   it("is whole with the page at rest", () => {
-    expect(getHeadOpacity(0, geometry, 1)).toBe(1);
+    expect(getHeadOpacity(0, geometry)).toBe(1);
   });
 
-  it("gives way as the artwork's pulled down into it", () => {
-    expect(getHeadOpacity(0, geometry, 1.03)).toBeCloseTo(0.5);
-    expect(getHeadOpacity(0, geometry, 1.1)).toBe(0);
+  it("stays whole when the page is pulled down past its top: nothing fades on a pull", () => {
+    expect(getHeadOpacity(-60, geometry)).toBe(1);
+    expect(getHeadOpacity(-240, geometry)).toBe(1);
   });
 
   it("dissolves with the words as they reach the bar", () => {
-    expect(getHeadOpacity(260, geometry, 1)).toBe(0);
+    expect(getHeadOpacity(260, geometry)).toBe(0);
   });
 });

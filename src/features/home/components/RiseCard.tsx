@@ -13,7 +13,6 @@ import { SFProBody } from "@/ui/typography/SFProBody";
 import { useKeyArtReveal } from "../hooks/use-key-art-reveal";
 import type { RiseCardArt as Art } from "../hooks/use-rise-card";
 import type { RiseCardAction } from "../logic/rise-card-action";
-import { CardSky } from "./CardSky";
 import { RiseKeyArt } from "./RiseKeyArt";
 
 /** The timer sticker's turn, beside the name. */
@@ -32,8 +31,7 @@ export type RiseCardProps = {
 };
 
 /**
- * Today's game on Home, its sky carried up over the art under a double
- * rule (`CardSky`), flat on the page (`Card`: no edge, no shadow, square, its words in line with the page's) —
+ * Today's game on Home, flat on the page (`Card`: no edge, no shadow, square, its words in line with the page's) —
  * "DAILY TRIVIA GAME" over its name — as a game's store screenshot: a run under way, from
  * the game itself — its third pair half a second from the line, the wrong
  * answer painted over, the question in the sky, the rules stuck on as
@@ -62,12 +60,11 @@ export function RiseCard({
       fill="page"
       edge={false}
       testID="home-daily-game-board"
-      accessibilityLabel={`Rise, the daily trivia game. ${result?.headline ?? "Let the correct answer rise: paint over the wrong one before the line."}`}
+      accessibilityLabel={`Rise, the daily trivia game. ${result?.headline ?? "Let the correct answer rise: draw any mark on the wrong one before the line."}`}
       accessibilityHint={action.label}
       onPress={onPress}
       style={styles.card}
     >
-      {card.art && <CardSky game={card.art.game} />}
       {key && (
         <RiseKeyArt
           art={key}

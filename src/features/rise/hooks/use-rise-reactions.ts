@@ -49,17 +49,31 @@ export function useRiseReactions(
   // The surge: each of its taps as the clock passes it, stopping dead at the line.
   useAnimatedReaction(
     () => {
-      const step = surgeStep(game.get());
-      return step ? step.pair * SURGE_KEY + step.tick : -1;
+      try {
+        const step = surgeStep(game.get());
+        return step ? step.pair * SURGE_KEY + step.tick : -1;
+      } catch {
+        return -1;
+      }
     },
     (next, previous) => {
       if (next < 0 || next === previous) return;
-      const step = surgeStep(game.get());
-      if (step) runOnJS(surgeFeedback)(step.level);
+      try {
+        const step = surgeStep(game.get());
+        if (step) runOnJS(surgeFeedback)(step.level);
+      } catch (error) {
+        runOnJS(onError)("surge", String(error));
+      }
     },
   );
   useAnimatedReaction(
-    () => activePair(game.get()),
+    () => {
+      try {
+        return activePair(game.get());
+      } catch {
+        return -1;
+      }
+    },
     (next, previous) => {
       if (next !== previous) runOnJS(onPair)(next);
     },

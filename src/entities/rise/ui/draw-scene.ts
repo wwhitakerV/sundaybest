@@ -11,7 +11,7 @@ import { MODE, STRING_POINTS, type Balloon, type RiseGame } from "../logic/rise-
 import { hash01 } from "../logic/rise-setup";
 import { balloonShapes, drawBalloon, type Look } from "./draw-balloon";
 import { paintOf } from "./draw-paint";
-import { drawAtmosphere, drawGains } from "./draw-payoffs";
+import { drawGains } from "./draw-payoffs";
 
 /**
  * The whole board, one frame, back to front: the atmosphere's sky, deepening
@@ -167,11 +167,14 @@ function drawDrops(canvas: SkCanvas, game: RiseGame, look: Look): void {
   canvas.drawPath(path.detach(), paintOf(look.ink));
 }
 
-/** The board as it stands, drawn on `canvas`. */
+/**
+ * The board as it stands, drawn on `canvas` — on a clear ground, with no sky:
+ * on screen the sky is one layer behind everything (`RiseSky`), never the
+ * board's, so there's nothing to keep in step with it.
+ */
 export function drawRise(canvas: SkCanvas, game: RiseGame, look: Look): void {
   "worklet";
   const shapes = balloonShapes(game.stage);
-  drawAtmosphere(canvas, game, look);
   drawLine(canvas, game, look);
   drawSplats(canvas, game, look);
   drawGlass(canvas, game, look);

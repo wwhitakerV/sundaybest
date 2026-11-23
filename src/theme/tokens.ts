@@ -25,9 +25,6 @@ const palette = {
   // A header button's edge over RISE's sky: the sky a few steps deeper, so it reads as the app's edge, cool.
   riseSkyEdge: "#C3D2E6",
   riseSkyEdgeOnDark: "#2E3C51",
-  // The double rule over Home's game card's sky: the sky, a tad deeper.
-  riseSkyRule: "#D6E2F2",
-  riseSkyRuleOnDark: "#243146",
   lightIcon: "#d2d2d0",
   // A quiet grey that still reads as a line on white — lighter than
   // `lightIcon`, firmer than `mist`. Not from the brand
@@ -285,8 +282,6 @@ type ColorTokens = {
   riseSky: string;
   /** A header button's edge over RISE's sky, its fill left clear. */
   riseChromeEdge: string;
-  /** The double rule along the top of Home's game card's sky. */
-  riseSkyRule: string;
   /** A right answer: its check, and the words saying so. */
   correct: string;
   /** Behind a right answer, and its verdict panel. */
@@ -427,7 +422,6 @@ const lightColors: ColorTokens = {
   balloonScrap: palette.balloonScrap,
   riseSky: palette.riseSky,
   riseChromeEdge: palette.riseSkyEdge,
-  riseSkyRule: palette.riseSkyRule,
   correct: palette.correctInk,
   correctSurface: palette.correctMist,
   correctBorder: palette.correctLine,
@@ -530,7 +524,6 @@ const darkColors: ColorTokens = {
   balloonScrap: palette.balloonScrap,
   riseSky: palette.riseSkyOnDark,
   riseChromeEdge: palette.riseSkyEdgeOnDark,
-  riseSkyRule: palette.riseSkyRuleOnDark,
   correct: palette.correctInk,
   correctSurface: palette.correctMistOnDark,
   correctBorder: palette.correctLineOnDark,
@@ -638,6 +631,12 @@ export const motion = {
   /** A sheet rising from the bottom edge, as iOS's own do. */
   sheet: { duration: 380, dampingRatio: 1, overshootClamping: true },
   /**
+   * A sheet flung down off the screen: a physics spring, so it carries on at
+   * the finger's own speed (given as its `velocity`) without a pause, never
+   * bouncing back up.
+   */
+  sheetFling: { stiffness: 240, damping: 30, mass: 1, overshootClamping: true },
+  /**
    * Something following the scroll at a little distance — Home's artwork in
    * flight: critically damped, never past its mark, settling in about a third
    * of a second, so a slow drag keeps it close and a hard flick lets it glide
@@ -735,12 +734,18 @@ export const motion = {
    */
   shake: { offsets: [6, -5, 3, -2, 0], stepMs: 56 },
   /**
-   * RISE's practice coach's ghost paint, on a loop: a fingertip scribbling
-   * white paint over the wrong answer (`strokeMs`), the paint held a beat
+   * RISE's practice coach's ghost mark, on a loop: a fingertip drawing a
+   * mark on the wrong answer in the game's paint (`strokeMs`), held a beat
    * (`holdMs`), fading (`fadeMs`), a rest (`restMs`), and again. Shown
    * painted, still, under Reduce Motion.
    */
   ghostPaint: { strokeMs: 1100, holdMs: 600, fadeMs: 260, restMs: 380 },
+  /**
+   * RISE's sky stepping a shade darker as a balloon's saved into it: one
+   * short ease to the new shade, so the step is felt, never seen jump.
+   * Straight to it under Reduce Motion.
+   */
+  riseSky: { stepMs: 420 },
   /**
    * RISE's key art on Home, the first time it's seen in a session: the
    * fingertip painting over the wrong answer (`paintMs`), then each sticker

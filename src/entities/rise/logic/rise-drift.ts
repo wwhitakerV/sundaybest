@@ -1,6 +1,6 @@
 import { MODE, type Balloon, type RiseGame } from "./rise-rules";
 import { resolveContact, type Contact } from "./rise-contact";
-import { edgeOf, floorOf } from "./rise-setup";
+import { ceilingOf, edgeOf, floorOf } from "./rise-setup";
 import { outlineContact, outlineOf, pointAgainst, reachOf } from "./rise-shape";
 
 /**
@@ -97,7 +97,7 @@ function move(b: Balloon, game: RiseGame, dt: number): void {
       const ease = Math.min(1, AWAY.settle * dt);
       b.vx += -b.vx * ease;
       b.vy += (-cruise - b.vy) * ease;
-      if (top - edgeOf(game.stage) < AWAY.nearTop) {
+      if (top - ceilingOf(game.stage) < AWAY.nearTop) {
         // At rest under the top: it wanders off its own way, always away from the top — down and to a side.
         b.drifting = true;
         b.heading = (WANDER.from + b.phase * (WANDER.to - WANDER.from)) * Math.PI;
@@ -119,7 +119,7 @@ function move(b: Balloon, game: RiseGame, dt: number): void {
       b.vy *= toward;
     }
     // Rising away, it comes to rest under the top; drifting, the top's an edge like the others.
-    const most = Math.max(0, top - edgeOf(game.stage)) * CEILING.ease;
+    const most = Math.max(0, top - ceilingOf(game.stage)) * CEILING.ease;
     if (!b.drifting && !b.thrown && b.vy < -most) b.vy = -most;
   } else {
     b.vy += (-CROSSING.rise - b.vy) * Math.min(1, CROSSING.settle * dt);
@@ -148,7 +148,7 @@ function walls(b: Balloon, game: RiseGame): void {
     const x = outline[i]!;
     const y = outline[i + 1]!;
     const clear = edgeOf(stage);
-    const past = [clear - x, x - (stage.width - clear), clear - y, y - floorOf(stage)];
+    const past = [clear - x, x - (stage.width - clear), ceilingOf(stage) - y, y - floorOf(stage)];
     for (let k = 0; k < 4; k += 1) {
       if (past[k]! > deepest[k]![0]!) deepest[k] = [past[k]!, x, y];
     }

@@ -42,8 +42,14 @@ export function skyStrength(saved: number): number {
   return Math.min(1, FEEL.skyBase + FEEL.skyPerSave * Math.max(0, saved));
 }
 
+/** How many balloons have been saved into the sky so far: what its darkness steps by. */
+export function savedCount(game: RiseGame): number {
+  "worklet";
+  return game.balloons.filter((b) => b.mode === MODE.free).length;
+}
+
 /** The sky's strength on this board now: for the balloons saved into it so far. */
 export function skyNow(game: RiseGame): number {
   "worklet";
-  return skyStrength(game.balloons.filter((b) => b.mode === MODE.free).length);
+  return skyStrength(savedCount(game));
 }

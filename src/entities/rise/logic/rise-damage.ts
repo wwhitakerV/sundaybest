@@ -1,5 +1,5 @@
 import { MODE, type Balloon, type RiseGame } from "./rise-rules";
-import { hash01 } from "./rise-setup";
+import { hash01, inKeptClear } from "./rise-setup";
 
 /**
  * What a burst leaves: black paint, thrown out and falling, landing on the
@@ -12,6 +12,12 @@ import { hash01 } from "./rise-setup";
 const TAU = Math.PI * 2;
 /** The burst's heart: a blob this share of the balloon's width, with lobes round it. */
 const CORE = { size: 0.14, lobes: 11 };
+/**
+ * How far a burst's blot lands from the balloon's middle (shares of its width
+ * and height), and how much its size varies: each its own, overlapping and
+ * crossing the last, never far — it still reads as that balloon's.
+ */
+const SCATTER = { x: 0.6, y: 0.5, size: 0.4 };
 /** The spray: drops, how fast (points/ms), how much it throws up, how big, how long in the air (ms). */
 const SPRAY = { drops: 48, least: 0.12, more: 0.62, upward: 0.22, small: 1.2, big: 6.5 };
 const FLIGHT = { least: 220, more: 900 };
@@ -57,23 +63,28 @@ export function burstBalloon(game: RiseGame, index: number): void {
   "worklet";
   const b = game.balloons[index]!;
   const key = index + 1;
-  const core = game.stage.balloonW * CORE.size * b.scale;
-  addSplat(game, b.x, b.y, core, 0, 0);
+  const { balloonW, balloonH } = game.stage;
+  const core =
+    balloonW * CORE.size * b.scale * (1 - SCATTER.size / 2 + hash01(key, 92) * SCATTER.size);
+  // Where its blot lands: near the balloon's middle, a place of its own (seeded, so a replay's the same).
+  const cx = b.x + (hash01(key, 90) - 0.5) * balloonW * SCATTER.x * b.scale;
+  const cy = b.y + (hash01(key, 91) - 0.5) * balloonH * SCATTER.y * b.scale;
+  addSplat(game, cx, cy, core, 0, 0);
   for (let i = 0; i < CORE.lobes; i += 1) {
     const angle = (i / CORE.lobes + hash01(key, i) * 0.08) * TAU;
     const out = core * (0.7 + hash01(key, i + 20) * 0.6);
     const r = core * (0.28 + hash01(key, i + 40) * 0.35);
     const streak = core * (0.6 + hash01(key, i + 60) * 1.6);
     const [sx, sy] = [Math.cos(angle) * streak, Math.sin(angle) * streak];
-    addSplat(game, b.x + Math.cos(angle) * out, b.y + Math.sin(angle) * out, r, sx, sy);
+    addSplat(game, cx + Math.cos(angle) * out, cy + Math.sin(angle) * out, r, sx, sy);
   }
   for (let i = 0; i < SPRAY.drops; i += 1) {
     const seed = key * 101 + i;
     const angle = hash01(seed, 1) * TAU;
     const speed = SPRAY.least + hash01(seed, 2) ** 2 * SPRAY.more;
     game.drops.push({
-      x: b.x + Math.cos(angle) * core * 0.6,
-      y: b.y + Math.sin(angle) * core * 0.6,
+      x: cx + Math.cos(angle) * core * 0.6,
+      y: cy + Math.sin(angle) * core * 0.6,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed - SPRAY.upward,
       r: SPRAY.small + hash01(seed, 3) ** 3 * SPRAY.big,
@@ -97,6 +108,8 @@ export function popBalloon(game: RiseGame, index: number, leavesScraps: boolean)
 /** A drop hits the glass: a splat stretched by its speed, specks round it, and perhaps a drip. */
 function land(game: RiseGame, drop: RiseGame["drops"][number], seed: number): void {
   "worklet";
+  // A big drop never lands on kept-clear words: it's lost. Small specks may.
+  if (drop.r >= SPECKS.from && inKeptClear(game.stage, drop.x, drop.y, drop.r)) return;
   const speed = Math.hypot(drop.vx, drop.vy) || 1;
   const stretch = Math.min(1.8, speed * 2.2) * drop.r;
   addSplat(game, drop.x, drop.y, drop.r, (drop.vx / speed) * stretch, (drop.vy / speed) * stretch);

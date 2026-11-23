@@ -2,7 +2,14 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { Play } from "lucide-react-native";
 
-import { QuestionLine, RiseBoard, riseStage, type RiseGame } from "@/entities/rise";
+import {
+  QuestionLine,
+  RiseBoard,
+  RiseSky,
+  riseStage,
+  useSavedCount,
+  type RiseGame,
+} from "@/entities/rise";
 import { space } from "@/theme";
 import { Button } from "@/ui/atoms/Button";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
@@ -41,6 +48,8 @@ export function DailyRise({
   onBoardError,
   onOpen,
 }: DailyRiseProps) {
+  const saved = useSavedCount(game);
+  const lineY = riseStage(width, height).lineY;
   return (
     <View testID="home-daily-game" style={styles.section}>
       <View style={styles.labels}>
@@ -54,15 +63,16 @@ export function DailyRise({
       <Pressable
         testID="home-daily-game-board"
         accessibilityRole="button"
-        accessibilityLabel="Rise. Let the right answer rise: paint over the wrong one before it reaches the line."
+        accessibilityLabel="Rise. Let the right answer rise: draw any mark on the wrong one before it reaches the line."
         accessibilityHint="Opens today's game"
         onPress={onOpen}
       >
+        <RiseSky saved={saved} width={width} fadeTo={lineY} />
         <RiseBoard game={game} width={width} height={height} onError={onBoardError} />
         {question && (
           <QuestionLine
             question={question}
-            lineY={riseStage(width, height).lineY}
+            lineY={lineY}
             inset={QUESTION_INSET}
             variant="questionCompact"
           />
@@ -74,7 +84,7 @@ export function DailyRise({
         </SerifTitle>
         <SFProBody variant="rowDetail" tone="textSupporting">
           {played ??
-            "Six questions, two answers each. Let the right answer rise: paint over the wrong one before it reaches the line. Thirty seconds · New every day."}
+            "Six questions, two answers each. Let the right answer rise: draw any mark on the wrong one before it reaches the line. Thirty seconds · New every day."}
         </SFProBody>
       </View>
       <Button

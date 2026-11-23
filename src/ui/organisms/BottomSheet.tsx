@@ -39,6 +39,12 @@ export type BottomSheetProps = {
    * announced as `accessibilityLabel` either way.
    */
   showTitle?: boolean;
+  /**
+   * Drawn behind the sheet's top — its grabber and title — for content whose
+   * own colour runs to the sheet's edge (a game's sky): positioned by the
+   * caller, absolutely, within the sheet.
+   */
+  backdrop?: ReactNode;
   children: ReactNode;
 };
 
@@ -61,6 +67,7 @@ export function BottomSheet({
   titleAccessory,
   titleStyle = "app",
   showTitle = true,
+  backdrop,
   children,
 }: BottomSheetProps) {
   const theme = useTheme();
@@ -103,6 +110,7 @@ export function BottomSheet({
             sheetStyle,
           ]}
         >
+          {backdrop}
           {/* Its top — the grabber, the title and round them — drags it down, as iOS's do. */}
           <GestureDetector gesture={gesture}>
             <View testID={`${testID}-handle`} style={styles.handle}>

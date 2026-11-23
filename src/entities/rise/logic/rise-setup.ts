@@ -34,10 +34,19 @@ export function hash01(a: number, b: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** Where everything goes on a canvas `width` by `height`. */
-export function riseStage(width: number, height: number): Stage {
+/** How close to the sides and top a balloon comes, unless its stage says (`edge`). */
+const CLEAR = 6;
+/** How much of a stage's extra sky the saved keep clear of: most of it — the top open, the question alone there, the saved resting under it. */
+const CEILING_SHARE = 0.6;
+
+/**
+ * Where everything goes on a canvas `width` by `height` — with `skyRoom`
+ * points of extra sky over the board (a picture's room to breathe): the
+ * same board under it, its line moved down by it, its balloons the same.
+ */
+export function riseStage(width: number, height: number, skyRoom = 0): Stage {
   "worklet";
-  const lineY = Math.round(height * ATMOSPHERE);
+  const lineY = Math.round((height - skyRoom) * ATMOSPHERE) + skyRoom;
   const balloonW = Math.min(
     width * BALLOON.ofWidth,
     (height - lineY) * BALLOON.ofField,
@@ -50,11 +59,11 @@ export function riseStage(width: number, height: number): Stage {
     balloonW,
     balloonH: balloonW * BALLOON.tall,
     savedScale: SAVED_SCALE,
+    // Extra sky stays open: the saved come to rest below its top half.
+    ...(skyRoom > 0 && { ceiling: skyRoom * CEILING_SHARE + CLEAR }),
   };
 }
 
-/** How close to the sides and top a balloon comes, unless its stage says (`edge`). */
-const CLEAR = 6;
 /** The line's half-thickness (it's drawn 1pt): what rests on the line rests on it, no gap. */
 const LINE_HALF = 0.5;
 
@@ -62,6 +71,30 @@ const LINE_HALF = 0.5;
 export function edgeOf(stage: Stage): number {
   "worklet";
   return stage.edge ?? CLEAR;
+}
+
+/** Whether a circle at (x, y), `reach` across, touches any of the stage's kept-clear areas. */
+export function inKeptClear(stage: Stage, x: number, y: number, reach: number): boolean {
+  "worklet";
+  const areas = stage.keepClear ?? [];
+  for (let i = 0; i + 3 < areas.length; i += 4) {
+    const [left, top, width, height] = [areas[i]!, areas[i + 1]!, areas[i + 2]!, areas[i + 3]!];
+    if (
+      x + reach > left &&
+      x - reach < left + width &&
+      y + reach > top &&
+      y - reach < top + height
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** How close to the top a saved balloon comes on `stage`: its ceiling, or its edge. */
+export function ceilingOf(stage: Stage): number {
+  "worklet";
+  return stage.ceiling ?? edgeOf(stage);
 }
 
 /** The floor of the atmosphere: the line's top edge. Saved balloons and their strings rest on it. */

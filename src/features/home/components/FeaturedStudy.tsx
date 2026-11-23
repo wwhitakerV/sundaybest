@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import { Link, type Href } from "expo-router";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import type { RefObject } from "react";
@@ -70,8 +70,8 @@ export function FeaturedStudy({
       plan={{ ...study, standing: study.dayOfTotal }}
       onContinue={onContinue}
       frameArtwork={(artwork) => (
-        // Held back as it scrolls, grown from its foot when pulled down, hidden while it flies.
-        <Animated.View style={[styles.lift, artworkStyle]}>
+        // Held back as it scrolls, hidden while it flies.
+        <Animated.View style={artworkStyle}>
           <View ref={artworkRef} collapsable={false} onLayout={onArtworkLayout}>
             {artwork}
           </View>
@@ -105,8 +105,3 @@ export function FeaturedStudy({
     />
   );
 }
-
-const styles = StyleSheet.create({
-  // Grown from its foot: pulled down, it reaches up into the room above it.
-  lift: { transformOrigin: "bottom" },
-});

@@ -3,7 +3,7 @@ import { easeInOut } from "@/utils/motion/easeInOut";
 
 /**
  * How Home's featured study answers the scroll: its artwork held back a
- * little (parallax) and stretching when pulled down past the top; the words
+ * little (parallax), never growing when pulled down past the top; the words
  * and Continue under it collapsing up into the plan bar with the gesture,
  * fading; the masthead fading as the artwork reaches it; and the bar coming
  * in, white, as the artwork leaves — the artwork flying up into its
@@ -43,8 +43,6 @@ export const PARALLAX = 0.15;
  * dissolves up into the bar.
  */
 const COLLAPSE_RANGE = 180;
-/** How readily the artwork gives when pulled down past the top: iOS's own rubber band. */
-const RUBBER_BAND = 0.55;
 
 /** Whether the page's been measured: until then nothing moves. */
 function isMeasured(geometry: StudyScrollGeometry): boolean {
@@ -56,23 +54,6 @@ function isMeasured(geometry: StudyScrollGeometry): boolean {
 export function getArtworkLift(scrolled: number, parallax: number): number {
   "worklet";
   return scrolled > 0 ? scrolled * parallax : 0;
-}
-
-/**
- * How much the artwork grows when the page is pulled down past its top:
- * from its foot, up into the room, giving way as iOS's rubber band does —
- * less for each point more it's pulled — and never wider than the screen,
- * its edges reaching the screen's at most.
- */
-export function getArtworkStretch(scrolled: number, geometry: StudyScrollGeometry): number {
-  "worklet";
-  if (scrolled >= 0 || !isMeasured(geometry)) return 1;
-  const edgeScale = (geometry.artworkWidth + geometry.artworkLeft * 2) / geometry.artworkWidth;
-  // How tall it is when it's grown to the screen's edges: as far as it can grow.
-  const most = geometry.artworkHeight * (edgeScale - 1);
-  if (most <= 0) return 1;
-  const growth = most * (1 - 1 / ((-scrolled * RUBBER_BAND) / most + 1));
-  return 1 + growth / geometry.artworkHeight;
 }
 
 /**
@@ -109,22 +90,15 @@ export function getCollapse(scrolled: number, top: number, geometry: StudyScroll
   return clampUnit((top - scrolled - geometry.barBottom) / COLLAPSE_RANGE);
 }
 
-/** How far the artwork may grow, pulled down, before the head over it has gone. */
-const HEAD_STRETCH_FADE = 0.06;
-
 /**
  * The study's head — its double rule and labels — as the page moves:
- * dissolving with its words as they near the bar, and giving way as the
- * artwork grows up into it, pulled down. Calls `getCollapse`, so it's defined after it.
+ * dissolving with its words as they near the bar. Pulled down past the top,
+ * it stays whole: nothing fades on a pull. Calls `getCollapse`, so it's
+ * defined after it.
  */
-export function getHeadOpacity(
-  scrolled: number,
-  geometry: StudyScrollGeometry,
-  stretch: number,
-): number {
+export function getHeadOpacity(scrolled: number, geometry: StudyScrollGeometry): number {
   "worklet";
-  const pulled = clampUnit(1 - (stretch - 1) / HEAD_STRETCH_FADE);
-  return Math.min(getCollapse(scrolled, geometry.wordsTop, geometry), pulled);
+  return getCollapse(scrolled, geometry.wordsTop, geometry);
 }
 
 /** Where the artwork is on the screen as the page scrolls, held back by the parallax. */

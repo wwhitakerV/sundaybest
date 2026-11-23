@@ -1,4 +1,4 @@
-import { FEEL, gainLift, skyNow, skyStrength } from "@/entities/rise/logic/rise-feel";
+import { FEEL, gainLift, savedCount, skyNow, skyStrength } from "@/entities/rise/logic/rise-feel";
 import { MODE } from "@/entities/rise/logic/rise-rules";
 import { newRiseGame, riseStage } from "@/entities/rise/logic/rise-setup";
 
@@ -50,5 +50,18 @@ describe("skyNow", () => {
     game.balloons[0]!.mode = MODE.free;
     game.balloons[2]!.mode = MODE.free;
     expect(skyNow(game)).toBeCloseTo(skyStrength(2));
+  });
+});
+
+describe("savedCount", () => {
+  it("counts the balloons saved into the sky so far — what the sky's darkness steps by", () => {
+    const game = newRiseGame(riseStage(375, 600), [
+      { question: "Which is a fruit?", answers: ["Apple", "Brick"], right: 0 },
+      { question: "Which is frozen water?", answers: ["Ice", "Steam"], right: 0 },
+    ]);
+    expect(savedCount(game)).toBe(0);
+    game.balloons[0]!.mode = MODE.free;
+    game.balloons[2]!.mode = MODE.free;
+    expect(savedCount(game)).toBe(2);
   });
 });

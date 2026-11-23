@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "@/core/accessibility/use-reduce-motion";
 import { selectionFeedback } from "@/core/haptics/haptics";
-import { space, useTheme } from "@/theme";
+import { RiseSky } from "@/entities/rise";
+import { radius, space, useTheme } from "@/theme";
 import { BottomSheet } from "@/ui/organisms/BottomSheet";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
 import type { LearnedRow } from "../logic/describe-rise";
@@ -14,6 +15,14 @@ import { LearnedPage } from "./LearnedPage";
 
 /** Three-quarters of the screen, the same on every page. */
 const SHEET_HEIGHT = 0.75;
+/**
+ * How far down the sheet its sky fades to nothing, as a share of its height:
+ * about where a page's line would be, under the title — from the sheet's
+ * known height, never measured, so it's there whole from its first frame.
+ */
+const SKY_SHARE = 0.4;
+/** The shade the pages' sky is held at: one balloon's worth, a page's own adrift in it. */
+const SKY_SAVED = 1;
 
 export type LearnedSheetProps = {
   visible: boolean;
@@ -30,7 +39,7 @@ export type LearnedSheetProps = {
  * each is reached. Opened, it starts at the first.
  */
 export function LearnedSheet({ visible, rows, onClose }: LearnedSheetProps) {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const still = useReduceMotion();
@@ -85,6 +94,11 @@ export function LearnedSheet({ visible, rows, onClose }: LearnedSheetProps) {
       onClose={onClose}
       accessibilityLabel="What you learned"
       heightRatio={SHEET_HEIGHT}
+      backdrop={
+        <View pointerEvents="none" style={styles.sky}>
+          <RiseSky saved={SKY_SAVED} width={width} fadeTo={height * SHEET_HEIGHT * SKY_SHARE} />
+        </View>
+      }
       titleStyle="editorial"
       titleAccessory={
         <MonoLabel variant="labelTracked" tone="textSupporting" testID="rise-learned-page">
@@ -139,6 +153,17 @@ const styles = StyleSheet.create({
   // The pages run out to the sheet's sides (its own inset, space[24]), and down to the hairline —
   // the sheet's gap above the navigation taken back — so the hairline is the pages' floor.
   pager: { flex: 1, marginHorizontal: -space[24], marginBottom: -space[24] },
+  // The sheet's one sky, from its rounded top edge down behind the pages (which draw none).
+  sky: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow: "hidden",
+    borderTopLeftRadius: radius[36],
+    borderTopRightRadius: radius[36],
+  },
   // Edge to edge and down past the sheet's own foot inset (space[40]), to the screen's foot.
   navigation: {
     marginHorizontal: -space[24],

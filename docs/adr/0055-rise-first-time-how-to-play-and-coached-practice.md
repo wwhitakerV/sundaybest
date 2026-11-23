@@ -23,8 +23,10 @@ before a real day was spent.
   How to play tap-through was built first and dropped on the phone check —
   static pages taught less than doing, and the card already shows the rules.
 - **The practice round is its own game,** not a pair in front of the day:
-  two pairs (`RISE_PRACTICE`), the first coached and the second unaided,
-  never recorded as a result. "Play today's six" starts the day at once.
+  three pairs (`RISE_PRACTICE`): the first coached to a right pick, the
+  second coached to a wrong pick on purpose (so the splat is seen, and what
+  it costs: the more that's wrong, the harder the questions are to see),
+  the third unaided — never recorded as a result. "Play today's six" starts the day at once.
 - **Coached by freezing the real board.** A pure reducer (`logic/coach.ts`)
   steps rising → paint → go → saved → alone → ready. The frame loop is held
   at a game time (`holdAt`) on the UI thread, so the freeze lands exactly,
@@ -34,8 +36,9 @@ before a real day was spent.
   It freezes the first pair whole and just under the question
   (`coachPaintAt`), the board in full colour — the dimmed spotlight and
   card first built were dropped as ugly — with the words large in the sky,
-  a sticker pointing at the wrong answer, and a ghost finger scribbling
-  white paint over it.
+  a "draw any mark on the wrong one" sticker pointing at the wrong answer,
+  and a ghost finger drawing a quick mark on it that the board paints with
+  the game's own brush (`Balloon.ghost`, never counted as a mark).
 - **Required once, remembered without a migration.** Reaching the end
   records the `rise-practice` moment in `moments_seen`. Anyone with a real
   day already played counts as having learned it (`isPracticeDone`), so no

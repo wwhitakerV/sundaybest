@@ -36,18 +36,24 @@ run (versioned: ADR 0054).
 
 **The walkthrough** (`rise-tutorial`) is one pair played on two clocks — the
 board's held while a fingertip paints over the wrong answer — and Home's
-key art draws its pair and scribble from it. `riseTimeAt` says when a
+key art draws its pair and scribble from it. `ghostStroke` paints a mark on a copy of the board with the game's own brush,
+for a coach to show as a ghost (`Balloon.ghost`, drawn but never a mark). `riseTimeAt` says when a
 rising pair is centred at a height, for a coach that stops the board with
 the pair in view. `riseKeyArt` (`rise-key-art`) is Home's key
 art: a run under way — a missed pair's black mess, a saved one in the sky —
 its third pair half a second from the line, scribbled over; with a bare twin
 (the run is deterministic, so played again it's the same board) and the
 stroke traced for the fingertip. `RiseStillBoard` draws any of them still — the
-board, its question, the fingertip (`RiseFingertip`). `RiseSky` carries the
-board's sky up past its top, behind a header to the top of the screen, at
-the strength the board draws it (`skyNow`). `isPracticeDone` says
+board, its question, the fingertip (`RiseFingertip`). `RiseSky` is the one
+thing that paints RISE's sky: a gradient behind everything, full from its
+top (down to `solidTo`), fading to nothing at the line (`fadeTo`), a shade
+darker for each balloon saved (`saved`, eased one step, `motion.riseSky`).
+Boards draw no sky of their own (`drawRise`), so there's nothing for it to
+line up with; only a poster, one picture, draws its sky in. A live board's
+count comes from `useSavedCount`; `RiseStillBoard` puts one behind itself
+(`sky={false}` for a board laid over another). `isPracticeDone` says
 whether RISE is learned: the practice round had, or a real day played.
-`RISE_PRACTICE` is that round's two pairs, at `RISE_PRACTICE_PACE`. The
+`RISE_PRACTICE` is that round's three pairs, at `RISE_PRACTICE_PACE`. The
 board counts strokes too short to mark (`events.shortStrokes`, a tap) so the
 coach can say a tap won't count.
 game card: one pair on a loop, on two clocks — the walkthrough's always runs,

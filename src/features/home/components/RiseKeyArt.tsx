@@ -9,7 +9,7 @@ import { SerifTitle } from "@/ui/typography/SerifTitle";
 import type { riseCallouts } from "../logic/rise-callouts";
 import { RiseCallouts } from "./RiseCallouts";
 
-/** How far in from the art's top and sides the question sits; the soft white round its letters. */
+/** How far in from the art's sides (and its top, past the extra sky's drop) the question sits; the soft white round its letters. */
 const EDGE = PAGE_INSET / 2;
 const HALO_RADIUS = 6;
 /** The question takes no more than this share of the art's width: the rise callout has the rest. */
@@ -65,8 +65,10 @@ export function RiseKeyArt({
         onError={onBoardError}
       />
       <Animated.View style={[styles.paint, { width }, paintStyle]}>
+        {/* Laid over the bare board, whose sky shows through: one sky, never two. */}
         <RiseStillBoard
           game={art.game}
+          sky={false}
           finger={null}
           width={width}
           height={height}
@@ -82,6 +84,7 @@ export function RiseKeyArt({
           styles.question,
           side,
           {
+            top: EDGE + art.callouts.question.top,
             maxWidth: width * QUESTION_SHARE,
             textAlign: art.callouts.question.side,
             textShadowColor: colors.background,
@@ -107,5 +110,5 @@ const styles = StyleSheet.create({
   paint: { position: "absolute", top: 0, left: 0, overflow: "hidden" },
   // A point the fingertip's centred on, moved along the stroke.
   finger: { position: "absolute", top: 0, left: 0, width: 0, height: 0, overflow: "visible" },
-  question: { position: "absolute", top: EDGE },
+  question: { position: "absolute" },
 });

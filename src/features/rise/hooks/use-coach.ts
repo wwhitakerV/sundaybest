@@ -8,13 +8,8 @@ import {
 
 import { keptMs, RISE_PRACTICE, RISE_PRACTICE_PACE, type RiseGame } from "@/entities/rise";
 import { coachPaintAt, coachPointer, type CoachPointer } from "../logic/coach-pointer";
-import {
-  COACH_START,
-  coachBoard,
-  coachCopy,
-  coachReducer,
-  type CoachOutcome,
-} from "../logic/coach";
+import { COACH_START, coachBoard, coachReducer, type CoachOutcome } from "../logic/coach";
+import { coachCopy } from "../logic/coach-copy";
 
 /** The first pair's rise in the practice round: when its line comes. */
 const FIRST_RISE_MS = RISE_PRACTICE_PACE[0] ?? 5000;
@@ -32,6 +27,7 @@ export function useCoach(
   game: SharedValue<RiseGame>,
   stage: RiseGame["stage"] | null,
   dayPlayed: boolean,
+  onError: (where: string, message: string) => void,
 ) {
   const [on, setOn] = useState(false);
   const [state, dispatch] = useReducer(coachReducer, COACH_START);
@@ -40,6 +36,9 @@ export function useCoach(
   const coaching = useSharedValue(false);
   const frozen = useSharedValue(false);
   const holdAt = useSharedValue(-1);
+  // The pair the coach points at while frozen for a move: the first (its wrong answer), the second
+  // (its right one, for a wrong pick on purpose) — or none.
+  const pointPair = useSharedValue(-1);
 
   // The coach's step, told to the board on the UI thread.
   useEffect(() => {
@@ -48,28 +47,34 @@ export function useCoach(
         ? coachBoard(state.step, { riseMs: FIRST_RISE_MS, paintAt })
         : { frozen: false, holdAt: -1 };
     coaching.set(on);
+    pointPair.set(state.step === "paint" ? 0 : state.step === "pick" ? 1 : -1);
     frozen.set(board.frozen);
     holdAt.set(board.holdAt);
-  }, [on, state.step, paintAt, coaching, frozen, holdAt]);
+  }, [on, state.step, paintAt, coaching, frozen, holdAt, pointPair]);
 
   function onHeld(spareMs: number) {
     dispatch({ type: "held", spareMs });
   }
-  function onMarked(right: boolean) {
-    dispatch({ type: "marked", side: right ? "right" : "wrong" });
+  function onMarked(pair: number, right: boolean) {
+    dispatch({ type: "marked", pair, side: right ? "right" : "wrong" });
   }
   function onShort() {
     dispatch({ type: "short" });
   }
 
   // Held: the board reached its hold — with what the first pair's kept, if it's been saved.
+  // Each of these catches its own error and says it: thrown on the UI thread, it would abort the app.
   useAnimatedReaction(
     () => coaching.get() && holdAt.get() >= 0 && game.get().time >= holdAt.get(),
     (held, previous) => {
       if (!held || previous === true) return;
-      const first = game.get().pairs[0];
-      const saved = first !== undefined && first.marked >= 0 && first.marked !== first.right;
-      runOnJS(onHeld)(saved ? keptMs(first.markedAt, first.riseMs) : 0);
+      try {
+        const first = game.get().pairs[0];
+        const saved = first !== undefined && first.marked >= 0 && first.marked !== first.right;
+        runOnJS(onHeld)(saved ? keptMs(first.markedAt, first.riseMs) : 0);
+      } catch (error) {
+        runOnJS(onError)("coach held", String(error));
+      }
     },
   );
   // The first pair's mark, made or moved.
@@ -77,7 +82,23 @@ export function useCoach(
     () => (coaching.get() ? (game.get().pairs[0]?.marked ?? -1) : -1),
     (marked, previous) => {
       if (marked < 0 || marked === previous) return;
-      runOnJS(onMarked)(marked === game.get().pairs[0]?.right);
+      try {
+        runOnJS(onMarked)(0, marked === game.get().pairs[0]?.right);
+      } catch (error) {
+        runOnJS(onError)("coach mark", String(error));
+      }
+    },
+  );
+  // The second pair's mark, made or moved: the wrong pick on purpose.
+  useAnimatedReaction(
+    () => (coaching.get() ? (game.get().pairs[1]?.marked ?? -1) : -1),
+    (marked, previous) => {
+      if (marked < 0 || marked === previous) return;
+      try {
+        runOnJS(onMarked)(1, marked === game.get().pairs[1]?.right);
+      } catch (error) {
+        runOnJS(onError)("coach mark", String(error));
+      }
     },
   );
   // A stroke too short to mark: a tap.
@@ -87,11 +108,16 @@ export function useCoach(
       if (previous !== null && count > previous) runOnJS(onShort)();
     },
   );
-  // Frozen: where to point, read once from the still board.
+  // Frozen for a move: where to point, read once from the still board.
   useAnimatedReaction(
-    () => coaching.get() && frozen.get(),
-    (still, previous) => {
-      if (still && previous !== true) runOnJS(setPointer)(coachPointer(game.get(), 0));
+    () => (coaching.get() && frozen.get() ? pointPair.get() : -1),
+    (pair, previous) => {
+      if (pair < 0 || pair === previous) return;
+      try {
+        runOnJS(setPointer)(coachPointer(game.get(), pair, pair === 1 ? "right" : "wrong"));
+      } catch (error) {
+        runOnJS(onError)("coach pointer", String(error));
+      }
     },
   );
 
@@ -102,7 +128,7 @@ export function useCoach(
     holdAt,
     step: state.step,
     copy: coachCopy(state, RISE_PRACTICE, dayPlayed),
-    pointer: state.step === "paint" ? pointer : null,
+    pointer: state.step === "paint" || state.step === "pick" ? pointer : null,
     begin: () => setOn(true),
     end: () => setOn(false),
     onContinue: () => dispatch({ type: "continue" }),

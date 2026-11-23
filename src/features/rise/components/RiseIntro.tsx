@@ -27,7 +27,7 @@ export function RiseIntro({ onStart }: RiseIntroProps) {
         </SerifTitle>
         <SFProBody variant="rowDetail" tone="textSupporting">
           {
-            "Six questions. Paint over the wrong answer before it reaches the line. Be quick: the seconds you don't use are yours to spare."
+            "Six questions. Draw any mark on the wrong answer before it reaches the line. Be quick: the seconds you don't use are yours to spare."
           }
         </SFProBody>
       </View>

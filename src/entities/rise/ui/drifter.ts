@@ -2,7 +2,7 @@ import { stepBalloons } from "../logic/rise-balloons";
 import { burstBalloon, stepDamage } from "../logic/rise-damage";
 import { touchesBalloon } from "../logic/rise-drift";
 import { MODE, RISE, STRING_POINTS, type RiseGame } from "../logic/rise-rules";
-import { segmentLength } from "../logic/rise-setup";
+import { inKeptClear, segmentLength } from "../logic/rise-setup";
 
 /**
  * A page's living background: one balloon, adrift across the whole page as
@@ -20,13 +20,12 @@ const BALLOON_W = 104;
  * in, at a speed between `slowest` and `fastest` (points/ms).
  */
 const ENTRY = { inset: 0.15, spread: Math.PI / 3, slowest: 0.025, fastest: 0.045 };
-const SIDES = ["left", "right", "top", "bottom"] as const;
-/** Straight in from each edge, in radians from rightward (y runs down). */
-const INWARD = { left: 0, right: Math.PI, top: Math.PI / 2, bottom: -Math.PI / 2 };
+/** Straight up, in radians from rightward (y runs down). */
+const UP = -Math.PI / 2;
 
 /** Where a page's balloon comes in: its edge, its place (shares of the page), its way (radians) and speed. */
 export type DrifterEntry = {
-  side: (typeof SIDES)[number];
+  side: "bottom";
   x: number;
   y: number;
   heading: number;
@@ -34,21 +33,20 @@ export type DrifterEntry = {
 };
 
 /**
- * A page's balloon's way in, drawn from `random` (0–1, four draws): any
- * edge, anywhere along it, heading into the page at a slant and a pace of
- * its own — so no two pages' balloons come in alike.
+ * A page's balloon's way in, drawn from `random` (0–1, three draws): from
+ * the bottom — never the top or sides — anywhere along it, rising at a slant
+ * and a pace of its own, so no two pages' balloons come in alike.
  */
 export function drifterEntry(random: () => number): DrifterEntry {
-  const side = SIDES[Math.min(SIDES.length - 1, Math.floor(random() * SIDES.length))]!;
   const along = ENTRY.inset + random() * (1 - ENTRY.inset * 2);
-  const heading = INWARD[side] + (random() - 0.5) * 2 * ENTRY.spread;
+  const heading = UP + (random() - 0.5) * 2 * ENTRY.spread;
   const speed = ENTRY.slowest + random() * (ENTRY.fastest - ENTRY.slowest);
-  const x = side === "left" ? 0 : side === "right" ? 1 : along;
-  const y = side === "top" ? 0 : side === "bottom" ? 1 : along;
-  return { side, x, y, heading, speed };
+  return { side: "bottom", x: along, y: 1, heading, speed };
 }
 /** A burst one bursts this long into its page: long enough to be seen drifting. */
 const BURST_AFTER_MS = 1700;
+/** How far round its middle its blot reaches (a share of its width): kept clear of the words. */
+const BURST_REACH = 0.5;
 /** Its saved size, so at the nearest depth it's drawn at `BALLOON_W`. */
 const NEAREST = 1.12;
 /**
@@ -154,7 +152,10 @@ export function stepDrifter(game: RiseGame, rose: boolean, ms: number, dt: numbe
   "worklet";
   game.time += dt;
   let burst = false;
-  if (!rose && game.balloons[0]!.mode === MODE.free && ms >= BURST_AFTER_MS) {
+  const b = game.balloons[0]!;
+  // Its blot never lands on the words: over them, it waits to burst till it's drifted clear.
+  const overWords = inKeptClear(game.stage, b.x, b.y, game.stage.balloonW * BURST_REACH);
+  if (!rose && b.mode === MODE.free && ms >= BURST_AFTER_MS && !overWords) {
     burstBalloon(game, 0);
     burst = true;
   }

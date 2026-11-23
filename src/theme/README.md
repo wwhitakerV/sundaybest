@@ -39,7 +39,7 @@ then `divider` (the hairline between rows), then `containerBorder` (the edge
 of every card, grouped list, and soft button), then `frameRule` (the light
 rules framing a feature: Home's study's sides and the rule under it) — so a
 row's line always sits quieter than its container's edge. `riseChromeEdge` is a header button's edge over RISE's sky (its fill clear). `riseSky` is RISE's atmosphere at its deepest, drawn fading to nothing at
-its line; `riseSkyRule` is the double rule over Home's game card's sky.
+its line.
 `progressTrack` is the unfilled part of a
 ring or scale; `grabber` is a sheet's drag indicator.
 
@@ -47,7 +47,8 @@ ring or scale; `grabber` is a sheet's drag indicator.
 
 `motion` is imported straight from `@/theme`, like the scales. `slide` is the
 one spring every selection outline shares — Plan Detail's day, the paper, the
-tab bar, Plans' filter — quick, with the least give. `snap` and `sheet` are
+tab bar, Plans' filter — quick, with the least give. `sheetFling` is a physics spring for a sheet flung down: it carries on at
+the finger's speed (its `velocity`), never bouncing back. `snap` and `sheet` are
 critically damped and clamped (`dampingRatio: 1`, `overshootClamping`): a
 marker that must land dead still (the text-size dot), and a sheet rising from
 the bottom edge. `exitMs` is how long anything takes to leave. Spread one into
