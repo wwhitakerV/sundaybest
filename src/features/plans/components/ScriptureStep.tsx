@@ -12,15 +12,29 @@ import { Span } from "@/ui/typography/Span";
 export type ScriptureStepProps = {
   dayNumber: number;
   passage: StudyScripture;
+  /** Which of the day's passages this is, and how many it reads. */
+  order: number;
+  total: number;
   /** Opens Bible translation from the passage's pill. */
   onChangeTranslation: () => void;
 };
 
-/** Daily Study's Scripture step: the day's passage, in its translation, verse by verse. */
-export function ScriptureStep({ dayNumber, passage, onChangeTranslation }: ScriptureStepProps) {
+/**
+ * Daily Study's Scripture step: one of the day's passages, in its
+ * translation, verse by verse — a page each, counted as Reflect's questions
+ * are ("Scripture 1 of 2") when the day reads more than one.
+ */
+export function ScriptureStep({
+  dayNumber,
+  passage,
+  order,
+  total,
+  onChangeTranslation,
+}: ScriptureStepProps) {
   return (
     <View testID="study-scripture-body" style={styles.body}>
-      <StudyKicker dayNumber={dayNumber} label="Scripture" />
+      {/* Only to count the day's passages: the step tracker already says it's Scripture. */}
+      {total > 1 && <StudyKicker dayNumber={dayNumber} label={`Scripture ${order} of ${total}`} />}
       <StudyEnter order={1}>
         <PassageHeading
           reference={passage.reference}

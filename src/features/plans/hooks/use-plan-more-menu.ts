@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 
@@ -8,10 +7,13 @@ import { PLACE_ROUTES, placePageHref, toPlace, type TabPage } from "@/entities/t
 import { useFocusedPlace } from "@/hooks/use-focused-place";
 import { getMoreMenuItems, type MoreMenuKey } from "../logic/more-menu";
 
-/** Plan Detail's More menu, with a reset behind a confirmation. */
+/**
+ * What you can do with a plan, from About this plan: set its daily reminder,
+ * read how plans are made — each opened over the plan — and reset it,
+ * behind a confirmation.
+ */
 export function usePlanMoreMenu(planId: string) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const resetMutation = useResetPlanMutation();
   const focusedPlace = useFocusedPlace(PLACE_ROUTES);
 
@@ -47,10 +49,5 @@ export function usePlanMoreMenu(planId: string) {
       ),
   };
 
-  return {
-    open,
-    show: () => setOpen(true),
-    close: () => setOpen(false),
-    items: getMoreMenuItems().map((item) => ({ ...item, select: actions[item.key] })),
-  };
+  return getMoreMenuItems().map((item) => ({ ...item, select: actions[item.key] }));
 }

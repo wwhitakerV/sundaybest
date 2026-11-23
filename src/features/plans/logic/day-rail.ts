@@ -1,31 +1,61 @@
 import type { PlanDay, StudyStep } from "@/types/domain";
-import { formatShortDate } from "@/utils/dates/formatShortDate";
-import { STUDY_STEPS } from "./study-steps";
-import { formatDay } from "@/entities/plan";
+import { formatReference } from "@/utils/text/formatReference";
+import { describeOpens } from "./plan-days";
+import { STUDY_STEPS, findNextStep, isStudyDone } from "./study-steps";
 import type { ApiQuickCheckStanding } from "@/core/api/contracts";
-import type { DayTileLook } from "@/ui/molecules/DayTile";
+import type { DayBarSlot } from "@/ui/organisms/tab-bar/DayBar";
 
 /**
- * Plan Detail's days: a row of tiles — where you are at a glance — and, for
- * the day picked, its four study steps and which are done, and its Quick Check.
+ * Plan Detail's day picked: its four study steps and which are done, its
+ * Quick Check, and the line under its title.
  */
 
-export type { DayTileLook };
-
-/** A day's tile: done (a check), locked (a lock), or the day the plan's on (`currentDayNumber`) — and dated, once scheduled. */
-export function describeDayTile(
-  day: Pick<PlanDay, "dayNumber" | "status" | "scheduledOn">,
+/** Whether a day is the one the plan's on now: open, not finished, and its number `currentDayNumber`. */
+export function isDayToday(
+  day: Pick<PlanDay, "dayNumber" | "status">,
   currentDayNumber: number | null,
-  { locked = day.status === "locked" }: { locked?: boolean } = {},
-): DayTileLook {
-  const mark = day.status === "completed" ? "done" : locked ? "locked" : null;
-  const today = mark === null && day.dayNumber === currentDayNumber;
-  const date = day.scheduledOn ? formatShortDate(day.scheduledOn) : null;
-  const standing = mark === "done" ? "done" : mark === "locked" ? "locked" : today ? "today" : null;
-  const accessibilityLabel = [formatDay(day.dayNumber), standing, date]
-    .filter((part) => part !== null)
-    .join(", ");
-  return { number: day.dayNumber, date, mark, today, accessibilityLabel };
+): boolean {
+  return (
+    day.status !== "completed" && day.status !== "locked" && day.dayNumber === currentDayNumber
+  );
+}
+
+/** The week's slots: a plan runs seven days at most, and the dock always keeps all seven. */
+const WEEK = 7;
+
+/**
+ * Plan Detail's dock: always seven slots, as a week has — the plan's days,
+ * each its number, finished ones in ink, today's dot on the day the plan's
+ * on (`currentDayNumber`), locked ones quieter; and past its last day,
+ * slots outside it, inert.
+ * VoiceOver hears only the plan's days, and when a locked one opens.
+ */
+export function describeDayPills(
+  days: readonly { dayNumber: number; status: string; scheduledOn: string | null }[],
+  currentDayNumber: number | null,
+  todayDate: string,
+): DayBarSlot[] {
+  return Array.from({ length: WEEK }, (_, index): DayBarSlot => {
+    const number = index + 1;
+    const day = days.find((candidate) => candidate.dayNumber === number);
+    if (!day) return { kind: "outside", number };
+    const done = day.status === "completed";
+    const locked = day.status === "locked";
+    const today = !done && !locked && number === currentDayNumber;
+    const standing = done ? "done" : today ? "today" : locked ? "locked" : null;
+    const when = locked ? describeOpens(day, todayDate) : null;
+    const opens = when ? `opens ${when}` : null;
+    return {
+      kind: "day",
+      number,
+      done,
+      locked,
+      today,
+      accessibilityLabel: [`Day ${number} of ${days.length}`, standing, opens]
+        .filter((part) => part !== null)
+        .join(", "),
+    };
+  });
 }
 
 /** Where a step stands: done, the next to do, still to come, not open yet, or locked with its day. */
@@ -56,7 +86,8 @@ const STATUS_WORDS = new Map<DayStepStatus, string>([
   ["done", "done"],
   ["current", "next"],
   ["upcoming", "not done"],
-  ["waiting", "not open yet"],
+  // Only a Quick Check waits, on its day's Pray.
+  ["waiting", "starts after Pray"],
   ["locked", "locked"],
 ]);
 
@@ -69,7 +100,8 @@ function describeStep<Key extends DayStepKey, Status extends DayStepStatus>(
   const accessibilityLabel = [label, STATUS_WORDS.get(status) ?? null, detail]
     .filter((part) => part !== null)
     .join(", ");
-  const opens = status !== "locked" && status !== "waiting";
+  // A waiting Quick Check opens too: to its launch, locked until the day's study is done.
+  const opens = status !== "locked";
   return { key, label, detail, status, opens, accessibilityLabel };
 }
 
@@ -78,26 +110,63 @@ function countQuestions(count: number): string {
 }
 
 /**
- * A day's four steps, in the order they're studied, each with what it holds
- * — the reading's title, the passage, how many questions, a guided prayer —
- * and where it stands: done, the next to do (on the day the plan's on,
- * `today`), still to come, or — the day locked — locked, and none open.
+ * What each of a day's steps holds, in a short complete line that names it
+ * without giving it away — so each reads as a stage to go into: its
+ * reading's title (`getReadingTaste`), its passages (its own first), how
+ * many questions it asks you to sit with, and its prayer's title.
+ */
+export type DayStepTastes = {
+  reading: string;
+  passages: readonly string[];
+  questionCount: number;
+  prayer: string;
+};
+
+/** About the most a stage's one line holds, in characters, before it would wrap on an SE. */
+const STAGE_LINE_CHARS = 32;
+
+/**
+ * Scripture's line: the passages the day reads — every one when they fit
+ * one line ("Ephesians 2:8–9 · Psalm 23:1–6"), else its own and how many
+ * more ("Matthew 13:18–19 and 2 more").
+ */
+function describePassages(passages: readonly string[]): string | null {
+  const [first, ...more] = passages.map(formatReference);
+  if (first === undefined) return null;
+  const all = [first, ...more].join(" · ");
+  return more.length === 0 || all.length <= STAGE_LINE_CHARS
+    ? all
+    : `${first} and ${more.length} more`;
+}
+
+/** Reflect's line: how many questions, said as an invitation. */
+function describeQuestions(count: number): string | null {
+  if (count <= 0) return null;
+  if (count === 1) return "A question to sit with";
+  const words = ["Two", "Three", "Four", "Five"];
+  return `${words.at(count - 2) ?? String(count)} questions to sit with`;
+}
+
+/**
+ * A day's four steps, in the order they're studied, each with a taste of
+ * what it holds (`DayStepTastes`) and where it stands: done, the next to do
+ * (on the day the plan's on, `today`), still to come, or — the day locked —
+ * locked, and none open.
  */
 export function describeDaySteps(
   day: Pick<PlanDay, "status" | "completedSteps">,
-  content: { readingTitle: string; scriptureReference: string | null; reflectionCount: number },
+  content: DayStepTastes,
   { today, locked = day.status === "locked" }: { today: boolean; locked?: boolean },
 ): StudyStepLook[] {
-  const { readingTitle, scriptureReference, reflectionCount } = content;
+  const { reading, passages, questionCount, prayer } = content;
   const details = new Map<StudyStep, string | null>([
-    ["read", readingTitle],
-    ["scripture", scriptureReference],
-    ["reflect", reflectionCount > 0 ? countQuestions(reflectionCount) : null],
-    ["pray", "Guided prayer"],
+    ["read", reading],
+    ["scripture", describePassages(passages)],
+    ["reflect", describeQuestions(questionCount)],
+    ["pray", prayer],
   ]);
-  const next = today
-    ? STUDY_STEPS.find(({ key }) => !day.completedSteps.includes(key))?.key
-    : undefined;
+  // The step to go on with, passing over Reflect once Pray's done (it's optional).
+  const next = today ? findNextStep(day.completedSteps) : null;
   return STUDY_STEPS.map(({ key, label }) => {
     const status: StudyStepLook["status"] = locked
       ? "locked"
@@ -111,8 +180,9 @@ export function describeDaySteps(
 }
 
 /**
- * A day's Quick Check, for after its study — none without one. It opens once
- * Pray is complete ("After Pray" till then); then it's the next thing to do,
+ * A day's Quick Check, for after its study — none without one. Until
+ * Devotion, Scripture and Pray are done (Reflect's optional) it waits, opening
+ * to its launch with Start locked; then it's the next thing to do,
  * with how many questions it asks, or how many are answered; taken, it's
  * done, with how many were right, and opens to look back on. A locked day's
  * is locked.
@@ -131,8 +201,10 @@ export function describeQuickCheckStep(
   if (status === "completed") {
     return describeStep("quickCheck", label, `${correctCount} of ${questionCount} correct`, "done");
   }
-  if (!day.completedSteps.includes("pray")) {
-    return describeStep("quickCheck", label, "After Pray", "waiting");
+  if (!isStudyDone(day.completedSteps)) {
+    // Until Devotion, Scripture and Pray are done (Reflect's optional) it opens to its launch,
+    // Start locked; the line stays the count.
+    return describeStep("quickCheck", label, countQuestions(questionCount), "waiting");
   }
   return describeStep(
     "quickCheck",
@@ -142,81 +214,4 @@ export function describeQuickCheckStep(
       : countQuestions(questionCount),
     "current",
   );
-}
-
-/** How the picked day's header reads: whether it's locked, and the line under its title. */
-export type DayHeaderLook = {
-  locked: boolean;
-  /** How long it takes, and — once there's any — how far through it is: "5 min · 2 of 4 done". */
-  meta: string;
-};
-
-/**
- * The picked day's header, under its title: how long it takes, and how far
- * through its study `steps` it is once one's done — or, finished, when. It
- * never says which day it is: the row of days above does that.
- */
-export function describeDayHeader(
-  day: Pick<PlanDay, "status" | "completedAt">,
-  {
-    minutes,
-    steps,
-    locked = day.status === "locked",
-  }: { minutes: number; steps: readonly Pick<StudyStepLook, "status">[]; locked?: boolean },
-): DayHeaderLook {
-  const length = `${minutes} min`;
-  if (locked) return { locked: true, meta: length };
-  if (day.status === "completed") {
-    const finished = day.completedAt ? `Finished ${formatShortDate(day.completedAt)}` : "Finished";
-    return { locked: false, meta: `${length} · ${finished}` };
-  }
-  const done = steps.filter(({ status }) => status === "done").length;
-  return {
-    locked: false,
-    meta: done > 0 ? `${length} · ${done} of ${steps.length} done` : length,
-  };
-}
-
-/**
- * How far to scroll the row of day tiles so the one at `index` sits in the
- * middle of the screen — never past either end, and not at all when the
- * row fits.
- */
-export function getRailScrollOffset({
-  index,
-  count,
-  tileWidth,
-  gap,
-  inset,
-  viewportWidth,
-}: {
-  index: number;
-  count: number;
-  tileWidth: number;
-  gap: number;
-  inset: number;
-  viewportWidth: number;
-}): number {
-  const contentWidth = inset * 2 + count * tileWidth + Math.max(0, count - 1) * gap;
-  const maximum = Math.max(0, contentWidth - viewportWidth);
-  const centred = inset + index * (tileWidth + gap) + tileWidth / 2 - viewportWidth / 2;
-  return Math.min(maximum, Math.max(0, centred));
-}
-
-/** Where the day picked's tab sits along the row: past the `inset`, a day's `pitch` along for each before it. */
-export function getRailTabX({
-  index,
-  pitch,
-  inset,
-}: {
-  index: number;
-  pitch: number;
-  inset: number;
-}): number {
-  return inset + index * pitch;
-}
-
-/** What the row of days is headed: "6-day journey". */
-export function getJourneyLabel(totalDays: number): string {
-  return `${totalDays}-day journey`;
 }

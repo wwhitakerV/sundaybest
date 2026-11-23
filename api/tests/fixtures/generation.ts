@@ -1,8 +1,6 @@
 import type { PlanGenerationInput } from "../../src/providers/plan-generation-provider.js";
 import type { StageCaller, StageKind, StageRequest } from "../../src/generation/pipeline.js";
 import type { DayOutput } from "../../src/generation/stages/day.js";
-import type { FormationOutput } from "../../src/generation/stages/formation.js";
-import { FACULTIES } from "../../src/generation/journey.js";
 import type { OutlineOutput, SermonInventory } from "../../src/generation/stages/outline.js";
 import type { QuizOutput, QuizOutputQuestion } from "../../src/generation/stages/quiz.js";
 import { formatTranscript } from "../../src/generation/transcript.js";
@@ -45,12 +43,12 @@ export function outlineOutput(lengthDays = 1): OutlineOutput {
     about: {
       overview: ["  This plan studies how God's love is shown in giving His Son.  "],
       keyTakeaways: ["God's love is demonstrated in giving His Son.", "Love calls for a faithful response today."],
-      scripturesReferenced: [{ book: "John", chapter: 3, verseStart: 16, verseEnd: 16, reference: "John 3:16", evidenceQuote: sourceQuote }],
     },
     days: Array.from({ length: lengthDays }, (_, index) => ({
       dayNumber: index + 1,
       title: `Love, day ${index + 1}`,
       focus: `How God's love is shown, emphasis ${index + 1}.`,
+      summary: `God gives His Son, day ${index + 1}`,
       scripture: { book: "John", chapter: 3, verseStart: 16 + index, verseEnd: 16 + index, reference: `John 3:${16 + index}` },
       pointIds: [`p${index + 1}`],
       alsoReferenced: index > 0 ? [] : [
@@ -71,21 +69,6 @@ export function dayOutput(dayNumber = 1): DayOutput {
     }],
     reflections: [`How will you respond today, considering emphasis ${dayNumber}?`],
     prayer: { title: "Prayer", text: "Lord, help me respond to Your love. Amen." },
-  };
-}
-
-/** The faculties step for one day: its six, each a question answered from the day's point. */
-export function formationOutput(dayNumber = 1): FormationOutput {
-  return {
-    faculties: FACULTIES.map((faculty) => ({
-      faculty,
-      pointId: `p${dayNumber}`,
-      transition: null,
-      question: `What does ${faculty} ask of you on day ${dayNumber}?`,
-      answer: `Wait with patience and keep trusting through the storm, as ${faculty} learns on day ${dayNumber}.`,
-      reflection: null,
-      commitment: `Wait through the storm with ${faculty}, day ${dayNumber}.`,
-    })),
   };
 }
 
@@ -141,7 +124,6 @@ export function fakeCaller(handlers: Partial<Record<StageKind, (task: FakeTask, 
     const handler = handlers[request.kind];
     const fallback = request.schemaName === "sundaybest_plan_days" ? { days: outlineOutput(task.request?.lengthDays ?? 1).days }
       : request.kind === "outline" ? outlineOutput(task.request?.lengthDays ?? 1)
-      : request.kind === "formation" ? formationOutput(task.day?.dayNumber ?? 1)
       : request.kind === "day" ? dayOutput(task.day?.dayNumber ?? 1) : quizOutput(task.day?.dayNumber ?? 1);
     // A handler that returns nothing lets the fixture answer.
     const output = handler?.(task, count) ?? fallback;

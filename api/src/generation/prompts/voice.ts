@@ -65,11 +65,4 @@ ${NO_QUOTES}
 - One clearly correct answer; the wrong ones plausible.
 - Mix difficulty: about a third easy, a third medium, a third harder or applied.
 - Use only what the reading and passage support.`,
-
-  formation: `# RULES
-
-${ONLY_THE_SERMON}
-${NO_QUOTES}
-${NO_MADE_UP_STORIES}
-- Every answer comes from what the sermon teaches at that point. Add nothing it doesn't teach.`,
 } as const;

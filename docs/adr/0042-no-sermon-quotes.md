@@ -5,6 +5,7 @@
 - **Deciders:** @wwhitakerv
 - **Amends:** ADR 0040 (faithful exposition): its quoted stories, point
   evidence and checks on attributed quotes
+- **Amended by:** ADR 0049 (interactive mode parked): its faculties parts are parked in `legacy-interactive-mode/`; Read is unchanged
 
 ## Context
 

@@ -19,8 +19,8 @@ const storedParagraphSchema = z.union([z.string(), z.object({ heading: z.string(
  * Reading a generated plan whole, on the development API: every recent plan
  * (`/dev/admin/plans`), and one plan's review (`/dev/admin/plans/:id/review`,
  * shown by `/dev/admin/review`) — each day's Read with the points each section
- * covers, its passages, reflections and prayer, beside its six faculties and
- * the sermon's points it carries. Registered with the dev admin, so it shares
+ * covers, its passages, reflections and prayer, and the sermon's points it
+ * carries. Registered with the dev admin, so it shares
  * its switch and answers only the machine itself.
  */
 export function registerDevReviewRoutes(app: FastifyInstance, db: Database, requireLocal: (request: FastifyRequest) => void): void {
@@ -95,8 +95,6 @@ export function registerDevReviewRoutes(app: FastifyInstance, db: Database, requ
           clip: day.clipStartSeconds === null || day.clipEndSeconds === null ? null : { startSeconds: day.clipStartSeconds, endSeconds: day.clipEndSeconds },
           reflections: reflections.filter((reflection) => reflection.planDayId === day.id).map((reflection) => reflection.question),
           prayer: prayer ? { title: prayer.title, text: prayer.text } : null,
-          faculties: journey?.faculties ?? [],
-          ending: journey?.ending ?? [],
         };
       }),
     };

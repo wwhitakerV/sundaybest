@@ -29,9 +29,11 @@ export type StudyBarProps = {
   /** How far in it's come (from the scroll), and its thumbnail — shown once the artwork has flown into it. */
   style: AnimatedViewStyle;
   thumbStyle: AnimatedViewStyle;
+  /** Its words and button: coming in only once the study's double rule reaches the screen's top. */
+  wordsStyle: AnimatedViewStyle;
   /** Not while it's still coming in. */
   touchable: boolean;
-  /** The plan — its thumbnail zooms into it. */
+  /** The plan, which the bar opens. */
   href: Href;
   onContinue: () => void;
 };
@@ -41,13 +43,14 @@ export type StudyBarProps = {
  * of Home, up behind the status bar — the study's thumbnail, title and day,
  * and a book button to carry on with today — its foot arched at both sides
  * (`RoundedEdge`), so the page scrolls up into a rounded window as into a
- * frame. The bar opens the plan, its thumbnail the source of the zoom.
+ * frame. The bar opens the plan.
  */
 export function StudyBar({
   study,
   topInset,
   style,
   thumbStyle,
+  wordsStyle,
   touchable,
   href,
   onContinue,
@@ -69,31 +72,29 @@ export function StudyBar({
               accessibilityHint="Opens the plan"
               style={styles.open}
             >
-              <Link.AppleZoom>
-                <View collapsable={false} style={styles.zoomSource}>
-                  <Animated.View testID="home-tab-plan-bar-thumbnail" style={thumbStyle}>
-                    <VideoThumbnail uri={study.thumbnailUrl} style={styles.thumbnail} />
-                  </Animated.View>
-                </View>
-              </Link.AppleZoom>
-              <View style={styles.words}>
+              <Animated.View testID="home-tab-plan-bar-thumbnail" style={thumbStyle}>
+                <VideoThumbnail uri={study.thumbnailUrl} style={styles.thumbnail} />
+              </Animated.View>
+              <Animated.View style={[styles.words, wordsStyle]}>
                 <SFProBody variant="listItem" numberOfLines={1}>
                   {study.title}
                 </SFProBody>
                 <SFProBody variant="detail" tone="textSupporting">
                   {study.day}
                 </SFProBody>
-              </View>
+              </Animated.View>
             </Pressable>
           </Link>
-          <CompactButton
-            testID="home-tab-plan-bar-continue"
-            label={study.waiting ? `${study.day} tomorrow` : `Continue ${study.day}`}
-            icon={study.waiting ? Lock : BookOpen}
-            iconOnly
-            tone={study.waiting ? "waiting" : "dark"}
-            onPress={onContinue}
-          />
+          <Animated.View style={wordsStyle}>
+            <CompactButton
+              testID="home-tab-plan-bar-continue"
+              label={study.waiting ? `${study.day} tomorrow` : `Continue ${study.day}`}
+              icon={study.waiting ? Lock : BookOpen}
+              iconOnly
+              tone={study.waiting ? "waiting" : "dark"}
+              onPress={onContinue}
+            />
+          </Animated.View>
         </View>
       </View>
       <RoundedEdge radius={FRAME_RADIUS} inset={0} />
@@ -111,7 +112,6 @@ const styles = StyleSheet.create({
     gap: space[14],
   },
   open: { flex: 1, flexDirection: "row", alignItems: "center", gap: space[14] },
-  zoomSource: { borderRadius: BAR_THUMB.radius },
   thumbnail: { width: BAR_THUMB.width, height: BAR_THUMB.height, borderRadius: BAR_THUMB.radius },
   words: { flex: 1, gap: space[2] },
 });

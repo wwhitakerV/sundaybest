@@ -31,6 +31,9 @@ export function useCompleteStudyStepMutation(planId: string, dayNumber: number) 
   const queryClient = useQueryClient();
 
   return useMutation({
+    // A day's steps are recorded as its pages are landed on, often in quick succession: one at a
+    // time, so each response lands in the order it was asked.
+    scope: { id: `study-steps:${planId}:${dayNumber}` },
     mutationFn: async (step: "read" | "scripture" | "reflect" | "pray") => {
       const idempotencyKey = createIdempotencyKey(`study:${planId}:${dayNumber}:${step}`);
       try {

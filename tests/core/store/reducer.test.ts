@@ -145,6 +145,44 @@ describe("plan days", () => {
     expect(run(completeDay(ACTIVE, 2))).toBe(state);
   });
 
+  it("completes a day with Reflect left undone — it's optional", () => {
+    const readied = ready(ACTIVE, 2);
+    const [key, day] = Object.entries(readied.planDays).find(
+      ([, candidate]) => candidate.id === dayId(ACTIVE, 2),
+    )!;
+    const reflectSkipped: AppState = {
+      ...readied,
+      planDays: {
+        ...readied.planDays,
+        [key]: { ...day, completedSteps: ["read", "scripture", "pray"] },
+      },
+    };
+
+    const done = runFrom(reflectSkipped, completeDay(ACTIVE, 2));
+    expect(find(done.planDays, dayId(ACTIVE, 2))?.status).toBe("completed");
+  });
+
+  it("keeps Reflect undone on a day completed without it", () => {
+    const readied = ready(ACTIVE, 2);
+    const [key, day] = Object.entries(readied.planDays).find(
+      ([, candidate]) => candidate.id === dayId(ACTIVE, 2),
+    )!;
+    const reflectSkipped: AppState = {
+      ...readied,
+      planDays: {
+        ...readied.planDays,
+        [key]: { ...day, completedSteps: ["read", "scripture", "pray"] },
+      },
+    };
+
+    const done = runFrom(reflectSkipped, completeDay(ACTIVE, 2));
+    expect(find(done.planDays, dayId(ACTIVE, 2))?.completedSteps).toEqual([
+      "read",
+      "scripture",
+      "pray",
+    ]);
+  });
+
   it("completes a day only once, however often it's recorded", () => {
     const once = runFrom(ready(ACTIVE, 2), completeDay(ACTIVE, 2));
     const again = appReducer(once, completeDay(ACTIVE, 2));
@@ -600,8 +638,8 @@ describe("one domain operation, one dispatch", () => {
 });
 
 describe("reading settings", () => {
-  it("starts at no offset on white paper", () => {
-    expect(state.settings).toMatchObject({ readingTextOffset: 0, readingPaper: "white" });
+  it("starts at no offset on cloud paper", () => {
+    expect(state.settings).toMatchObject({ readingTextOffset: 0, readingPaper: "cloud" });
   });
 
   it.each([-4, 0, 2, 8])("accepts a reading text offset of %i", (offset) => {
@@ -615,8 +653,8 @@ describe("reading settings", () => {
   });
 
   it("sets the reading paper", () => {
-    const next = run({ type: "settings/readingPaper", paper: "sepia", at: AT });
+    const next = run({ type: "settings/readingPaper", paper: "strato", at: AT });
 
-    expect(next.settings.readingPaper).toBe("sepia");
+    expect(next.settings.readingPaper).toBe("strato");
   });
 });

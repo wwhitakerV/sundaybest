@@ -82,6 +82,7 @@ export async function findReusablePlan(db: Database, request: ReuseRequest): Pro
         dayNumber: day.dayNumber,
         readingTitle: day.readingTitle,
         focus: day.focus,
+        summary: day.summary,
         readingParagraphs: day.readingParagraphs,
         clipStartSeconds: day.clipStartSeconds,
         clipEndSeconds: day.clipEndSeconds,

@@ -20,8 +20,8 @@ export type ThemePreference = "system" | "light" | "dark";
 export type TextSize = "small" | "default" | "large" | "extraLarge";
 
 /** One user's preferences. */
-/** The paper the Daily Study is read on: four lights, two darks. */
-export type ReadingPaper = "white" | "ivory" | "cream" | "sepia" | "dusk" | "night";
+/** The paper the Daily Study is read on: Cloud and Cream, light; Strato and Night, dark. */
+export type ReadingPaper = "cloud" | "cream" | "strato" | "night";
 
 export type UserSettings = Entity & {
   userId: Id;

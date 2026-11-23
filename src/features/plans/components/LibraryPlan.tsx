@@ -46,7 +46,11 @@ export function LibraryPlan({ plan }: LibraryPlanProps) {
           {entry.title}
         </SFProTitle>
         {entry.series && (
-          <SFProBody variant="rowDetail" tone="textSupporting" testID={`plans-shelf-${plan.id}-series`}>
+          <SFProBody
+            variant="rowDetail"
+            tone="textSupporting"
+            testID={`plans-shelf-${plan.id}-series`}
+          >
             {entry.series}
           </SFProBody>
         )}

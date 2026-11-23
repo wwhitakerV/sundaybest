@@ -2,10 +2,34 @@
 
 RISE, the daily game: six general-knowledge questions, two answers each,
 the same for everyone on the day. Each question's answers rise from the
-screen's foot in balloons, and the player paints across the one they think
-is **wrong** before it reaches the line — about five seconds. The score is
+screen's foot in balloons, and the player lets the right one rise by painting
+over the one they think is **wrong** before it reaches the line — five
+seconds a pair, the last two quicker (4.5s, then 4s), so a run builds to an
+edge (`RISE.pace`, ADR 0054). The score is
 right answers out of six; time to spare breaks ties.
 
+- **Learning it**: there's no separate How to play. Arriving to learn RISE
+  — every time until it's learned (`isPracticeDone`), and from Home's "How
+  to play" (`?intro=how-to-play`, `parseRiseParams`) — the game opens
+  straight into the practice round (`usePracticeEntry`,
+  `logic/practice-entry.ts`). Home's card already shows the rules; the
+  practice teaches them by doing. With today's six already played, the
+  practice ends on "See your result" instead of "Play today's six".
+- **The practice round** (`useCoach`, `logic/coach.ts`): its own game of
+  two pairs (`RISE_PRACTICE`), required once before the first real day. The
+  first is coached: it rises until the pair is whole on the board, just
+  under the question (`coachPaintAt`), and the board freezes there
+  (`useRiseLoop` holds it exactly). The board stays in full colour — no dim,
+  no card. The words are large in the sky (`CoachWords`): "Brick is the
+  wrong one." A "PAINT OVER THE WRONG ONE" sticker sits under Brick pointing
+  up at it, and a ghost finger scribbles the game's white paint over it, on
+  a loop (`GhostPaint`, `coachPointer`). It waits for a real mark — a tap is
+  told it won't count, painting the right one is told to let it rise — then
+  plays on to the line and freezes on the save: "Apple rose with +3.0s to
+  spare.", a button at the foot. The second pair goes unaided; then "You're
+  ready." and "Play today's six", which starts the day at once. Reaching the
+  end marks it done (`moments_seen`: `rise-practice`); nothing of it is kept
+  as a result.
 - **Crossing out**: a stroke of thick white paint across a balloon marks it
   once it's run 24pt; a tap or dab never does. Painting the other balloon
   moves the mark. Flecks fly off a quick stroke.
@@ -14,8 +38,7 @@ right answers out of six; time to spare breaks ties.
   crosses, to float in the atmosphere for the rest of the game. The right
   one crossed out: the wrong one bursts in black paint and the right one
   pops too. Neither: both burst. Paint stays where it lands; torn latex
-  catches on the line or lies on the floor. Nothing is ever cleaned up —
-  except the practice pair, the first time anyone plays.
+  catches on the line or lies on the floor. Nothing is ever cleaned up.
 - **The atmosphere**: from the lock, the survivor is a body like the saved —
   rising on, the line a one-way floor under it — then adrift as in space:
   each at its own depth and pace, touching the others edge to edge and
@@ -26,7 +49,8 @@ right answers out of six; time to spare breaks ties.
   through, a slider's dots in their own band at its foot. Each page is a
   print advertisement: the fact, large, as its statement; the category and
   question in its foot. Behind the words the outcome is alive — the balloon
-  with the answer and the time it kept on it, adrift; or the red one,
+  with the answer and the time it kept on it, adrift — each page's coming
+  in from an edge, a place and a slant of its own (`drifterEntry`); or the red one,
   drifting, then bursting, its debris resting on the hairline. The words can
   be selected as iOS selects, and a tap lets go. The balloon is in reach:
   held and dragged, thrown to ricochet off the page's edges, or stopped dead
@@ -37,7 +61,7 @@ right answers out of six; time to spare breaks ties.
   Messages) and a story (9:16, the whole board, full screen). A tap sends
   that one to iOS's share sheet with "RISE · DAY 001 · 5 of 6 · +13.6s to spare".
   Drawn on the phone; nothing leaves it until shared.
-- **Time to spare**: each pair's rise is a 5-second clock. A right answer
+- **Time to spare**: each pair's rise is its clock (`RISE.pace`). A right answer
   banks what was left of it when its final mark went down — changing your
   mind costs — kept to the tenth, shown as it's won ("+2.9s" rising off
   the saved balloon); one that burst banks nothing. Summed:
@@ -58,3 +82,22 @@ The questions, the schedule, the rules and the board are the `rise` entity
 (`src/entities/rise`), which Home's preview also runs on demo pairs. The
 bank is `scripts/rise/questions.json`; `npm run build:rise` checks every
 rule and appends to the schedule — see `src/entities/rise/README.md`.
+
+## The feel
+
+- **The surge**: in each pair's last 1.5 seconds, a buzz builds from light to
+  strong, its taps closer together as it grows (`surgeTicks`), and stops dead
+  at the line, where the pop or burst lands (`surgeFeedback`, from
+  `use-rise-reactions`). It plays whether or not a mark is down: it's the
+  line's tension.
+- **Release**: a black burst knocks the board side to side (`useBoardShake`,
+  `motion.shake`; still under Reduce Motion); a saved pair's "+2.9s" pops to
+  size and springs up off it (`gainLift`).
+- **The atmosphere**: a faint cool sky over the line (`riseSky`), fading to
+  nothing at it, deepening with each balloon saved (`skyNow`). It runs full
+  bleed: `RiseSky` carries it up behind the header to the top of the screen,
+  at the strength the board's top is drawn at, so there's no seam.
+- **Runs** are version 2 at today's pace; a version 1 run (every rise five
+  seconds) keeps its score and replays as it was (`runPace`, ADR 0054). The
+  run format is the `rise` entity's (`logic/rise-run.ts`): Home's card replays
+  today's run too.

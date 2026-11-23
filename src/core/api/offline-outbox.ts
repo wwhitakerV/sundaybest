@@ -60,6 +60,13 @@ export async function flushMutationOutbox(
       await removePendingMutation(item.id);
       completed += 1;
     } catch (cause) {
+      // A payload kept on the phone that no longer reads can never be sent:
+      // dropped, so it never holds up the writes queued behind it.
+      if (cause instanceof z.ZodError) {
+        await recordMutationFailure(item.id, "INVALID_PAYLOAD");
+        await removePendingMutation(item.id);
+        continue;
+      }
       const code = isApiError(cause) ? cause.code : "INTERNAL";
       await recordMutationFailure(item.id, code);
 

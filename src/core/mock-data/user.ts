@@ -23,7 +23,7 @@ export const MOCK_SETTINGS: UserSettings = {
   defaultPlanLength: 6,
   quickCheckByDefault: true,
   readingTextOffset: 0,
-  readingPaper: "white",
+  readingPaper: "cloud",
   hapticsEnabled: true,
 };
 

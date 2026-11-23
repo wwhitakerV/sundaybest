@@ -5,20 +5,12 @@ import { useRouter } from "expo-router";
 import { BookOpen, Lock } from "lucide-react-native";
 
 import type { ApiPlanSummary } from "@/core/api/contracts";
-import { usePlanQuery } from "@/core/api/plan-queries";
-import { useStudyDayQuery } from "@/core/api/study-queries";
 import { seriesLine } from "@/entities/sermon";
 import { placePlanHref } from "@/entities/tabs";
 import { useFrameClearance } from "@/ui/organisms/ScrollFrame";
 import { useHideTabBarFab, useTabBarAccessory } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { isLeadContinueOutOfView } from "../logic/lead-hand-over";
-import { describeNextStep, nextStepOf, openDayOf } from "../logic/next-step";
-import {
-  currentDayOf,
-  describeFolio,
-  describeIssue,
-  describeLeadAction,
-} from "../logic/plan-library";
+import { currentDayOf, describeLeadAction } from "../logic/plan-library";
 import { usePlanDetail } from "./use-plan-detail";
 
 /** Where Continue was measured: down the screen, how tall, and how far the page was scrolled then. */
@@ -40,13 +32,6 @@ export function useLibraryLead(
 ) {
   const router = useRouter();
   const detail = usePlanDetail(plan.id);
-  const full = usePlanQuery(plan.id).data?.plan ?? null;
-  const { passage, standfirst } = full ? describeIssue(full) : { passage: null, standfirst: null };
-  // The step waiting, in its own words — the day's Scripture fetched only when that's the step.
-  const openDay = full ? openDayOf(full) : null;
-  const versesWanted = openDay !== null && nextStepOf(openDay) === "scripture";
-  const studyDay = useStudyDayQuery(plan.id, versesWanted ? openDay.dayNumber : 0).data?.day;
-  const nextStep = openDay && describeNextStep(openDay, studyDay?.scripture.verses ?? null);
 
   const clearance = useFrameClearance();
   const { height: screenHeight } = useWindowDimensions();
@@ -87,14 +72,14 @@ export function useLibraryLead(
   return {
     /** It featured (`PlanIssue`) — once its own page has arrived. */
     issue:
-      detail.found && detail.continueLabel !== null
+      detail.found && detail.issue
         ? {
             title: plan.title,
             series: seriesLine(plan.sermon),
             thumbnailUrl: plan.sermon.thumbnailUrl,
-            folio: describeFolio(plan, passage),
-            // Nothing waiting — the day done, the next not open — and its takeaway stands in.
-            standfirst: nextStep ?? standfirst,
+            folio: detail.issue.folio,
+            // The step waiting; nothing waiting — the day done, the next not open — its takeaway.
+            standfirst: detail.issue.standfirst,
             days: {
               total: plan.lengthDays,
               done: plan.progress.completedDays,

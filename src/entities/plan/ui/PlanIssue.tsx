@@ -8,23 +8,15 @@ import { CompactButton } from "@/ui/atoms/CompactButton";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
 import { SFProBody } from "@/ui/typography/SFProBody";
-import { SerifBody } from "@/ui/typography/SerifBody";
 import { SerifTitle } from "@/ui/typography/SerifTitle";
-import { Span } from "@/ui/typography/Span";
 import { DayMarks } from "./DayMarks";
+import { IssueStandfirst, type Standfirst } from "./IssueStandfirst";
 import { FEATURE_ARTWORK_RADIUS, type FeaturePart } from "./PlanFeature";
 
-/** Its title and the line from it, at most this long: the lead stays one height, and reads at a glance. */
-const LINES = { title: 2, standfirst: 2 };
+/** Its title, at most this long: the lead stays one height, and reads at a glance. */
+const TITLE_LINES = 2;
 /** Continue's least width: a short word ("Start") never looks stubby beside the days. */
 const ACTION_MIN_WIDTH = 110;
-
-/**
- * A line from the plan, labelled so it explains itself: what it is (`lead`:
- * "Reflect", "Takeaway"), whether it's the step waiting now (`now`), and its
- * words.
- */
-type Standfirst = { lead: string; now: boolean; text: string; quoted: boolean };
 
 /** A plan featured as an issue of the library. */
 type IssuePlan = {
@@ -45,8 +37,8 @@ type IssuePlan = {
 export type PlanIssueProps = {
   plan: IssuePlan;
   onContinue: () => void;
-  /** The artwork as the page sets it — a link into the plan. */
-  frameArtwork?: (artwork: ReactNode) => ReactNode;
+  /** Its content — the artwork and its words, one section — as the page sets it: a link into the plan. */
+  frameContent?: (content: ReactNode) => ReactNode;
   /** Its days and Continue, measured where they sit (Plans hands Continue to the tab bar out of view). */
   action?: FeaturePart;
   testID: string;
@@ -61,36 +53,25 @@ export type PlanIssueProps = {
  * the accent, or its first takeaway; and, under a rule, its foot — its days led by "DAY", those done
  * in ink and the day it's on in the accent, opposite a black Continue
  * carrying a long arrow set as one of its words.
+ *
+ * Two sections in one lead, looking as one: its content (the artwork and its
+ * words), which the page makes a way into the plan (`frameContent`), and its
+ * foot, whose Continue goes into the day's step. A tap anywhere but Continue
+ * opens the plan, and VoiceOver reads the content as one button.
  */
-export function PlanIssue({ plan, onContinue, frameArtwork, action, testID }: PlanIssueProps) {
+export function PlanIssue({ plan, onContinue, frameContent, action, testID }: PlanIssueProps) {
   const theme = useTheme();
-  const artwork = <VideoThumbnail uri={plan.thumbnailUrl} style={styles.artwork} />;
+  const content = (
+    // As far from its words as the lead's parts are from each other, so the section shows nothing of its own.
+    <View style={styles.issue}>
+      <VideoThumbnail uri={plan.thumbnailUrl} style={styles.artwork} />
+      <IssueWords plan={plan} testID={testID} />
+    </View>
+  );
 
   return (
     <View testID={testID} style={styles.issue}>
-      {frameArtwork ? frameArtwork(artwork) : artwork}
-
-      <View style={styles.words}>
-        <MonoLabel variant="labelTracked" tone="textSupporting" testID={`${testID}-folio`}>
-          {plan.folio}
-        </MonoLabel>
-        <SerifTitle
-          variant="issue"
-          accessibilityRole="header"
-          numberOfLines={LINES.title}
-          testID={`${testID}-title`}
-        >
-          {plan.title}
-        </SerifTitle>
-        {plan.series && (
-          <SFProBody variant="rowDetail" tone="textSupporting" testID={`${testID}-series`}>
-            {plan.series}
-          </SFProBody>
-        )}
-        {plan.standfirst && (
-          <IssueStandfirst standfirst={plan.standfirst} testID={`${testID}-standfirst`} />
-        )}
-      </View>
+      {frameContent ? frameContent(content) : content}
 
       <Animated.View onLayout={action?.onLayout} style={action?.style}>
         <View
@@ -120,26 +101,30 @@ export function PlanIssue({ plan, onContinue, frameArtwork, action, testID }: Pl
   );
 }
 
-/**
- * The line from the plan, as a magazine runs one in: its label in tracked
- * capitals and a colon — in the accent when it's the step waiting, as the
- * day it's on is; grey for its takeaway — then its words in italic.
- */
-function IssueStandfirst({ standfirst, testID }: { standfirst: Standfirst; testID: string }) {
-  const { lead, now, text, quoted } = standfirst;
+/** Its words: the folio, its title and series, and its line. */
+function IssueWords({ plan, testID }: { plan: IssuePlan; testID: string }) {
   return (
-    <SerifBody
-      testID={testID}
-      variant="line"
-      tone="text"
-      numberOfLines={LINES.standfirst}
-      style={styles.standfirst}
-    >
-      <MonoLabel variant="labelTrackedStrong" tone={now ? "accent" : "textSupporting"}>
-        {`${lead.toUpperCase()}: `}
+    <View style={styles.words}>
+      <MonoLabel variant="labelTracked" tone="textSupporting" testID={`${testID}-folio`}>
+        {plan.folio}
       </MonoLabel>
-      <Span italic>{quoted ? `“${text}”` : text}</Span>
-    </SerifBody>
+      <SerifTitle
+        variant="issue"
+        accessibilityRole="header"
+        numberOfLines={TITLE_LINES}
+        testID={`${testID}-title`}
+      >
+        {plan.title}
+      </SerifTitle>
+      {plan.series && (
+        <SFProBody variant="rowDetail" tone="textSupporting" testID={`${testID}-series`}>
+          {plan.series}
+        </SFProBody>
+      )}
+      {plan.standfirst && (
+        <IssueStandfirst standfirst={plan.standfirst} testID={`${testID}-standfirst`} />
+      )}
+    </View>
   );
 }
 
@@ -147,7 +132,6 @@ const styles = StyleSheet.create({
   issue: { gap: space[16] },
   artwork: { width: "100%", aspectRatio: 16 / 9, borderRadius: FEATURE_ARTWORK_RADIUS },
   words: { gap: space[8] },
-  standfirst: { marginTop: space[4] },
   // Its foot, under a rule across it: its days and the way on, one line — Continue wraps under
   // them only where large text needs the room.
   onward: {

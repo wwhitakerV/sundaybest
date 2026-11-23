@@ -1,6 +1,7 @@
 import type { ApiPlanDetail, ApiStudyDay } from "@/core/api/contracts";
 import type { Standfirst } from "./plan-library";
-import { STUDY_STEPS, type StudyStepKey } from "./study-steps";
+import { firstSentence } from "@/utils/text/firstSentence";
+import { findNextStep, type StudyStepKey } from "./study-steps";
 
 type PlanDay = ApiPlanDetail["days"][number];
 
@@ -13,10 +14,14 @@ export function openDayOf(plan: ApiPlanDetail): PlanDay | null {
   return day && status !== "locked" && status !== "completed" ? day : null;
 }
 
-/** The step a day goes on with: its first study step not done, then its Quick Check, if it has one still to take. */
+/**
+ * The step a day goes on with: its first study step not done (passing over
+ * Reflect once Pray's done — it's optional), then its Quick Check, if it has
+ * one still to take.
+ */
 export function nextStepOf(day: PlanDay): StudyStepKey | "quickCheck" | null {
-  const step = STUDY_STEPS.find(({ key }) => !day.progress.completedSteps.includes(key));
-  if (step) return step.key;
+  const step = findNextStep(day.progress.completedSteps);
+  if (step) return step;
   return day.quickCheck && day.quickCheck.status !== "completed" ? "quickCheck" : null;
 }
 
@@ -35,7 +40,7 @@ export function describeNextStep(
     case "read": {
       const opening = day.reading.paragraphs[0]?.content;
       return opening
-        ? { lead: "Read", now: true, text: firstSentence(opening), quoted: false }
+        ? { lead: "Devotion", now: true, text: firstSentence(opening), quoted: false }
         : null;
     }
     case "scripture": {
@@ -59,10 +64,4 @@ export function describeNextStep(
     case null:
       return null;
   }
-}
-
-/** A passage's first sentence — the whole of it when it has no full stop to end on. */
-function firstSentence(text: string): string {
-  const trimmed = text.trim();
-  return /^[\s\S]*?[.!?](?=\s|$)/.exec(trimmed)?.[0] ?? trimmed;
 }

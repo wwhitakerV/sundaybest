@@ -8,7 +8,7 @@ function showSheet(overrides: Partial<Parameters<typeof ReadingSheet>[0]> = {}) 
     onClose: jest.fn<void, []>(),
     textOffset: 0,
     onTextOffsetChange: jest.fn<void, [number]>(),
-    paper: "white" as const,
+    paper: "cloud" as const,
     onPaperChange: jest.fn<void, [string]>(),
     ...overrides,
   };
@@ -74,15 +74,15 @@ describe("ReadingSheet", () => {
   it("reports the paper picked", () => {
     const props = showSheet();
 
-    fireEvent.press(screen.getByTestId("study-reading-paper-sepia"));
+    fireEvent.press(screen.getByTestId("study-reading-paper-strato"));
 
-    expect(props.onPaperChange).toHaveBeenCalledWith("sepia");
+    expect(props.onPaperChange).toHaveBeenCalledWith("strato");
   });
 
   it("shows the current paper as selected", () => {
-    showSheet({ paper: "dusk" });
+    showSheet({ paper: "cream" });
 
-    expect(screen.getByRole("radio", { name: "Dusk" })).toBeSelected();
+    expect(screen.getByRole("radio", { name: "Cream" })).toBeSelected();
   });
 
   it("closes when the scrim is tapped", () => {

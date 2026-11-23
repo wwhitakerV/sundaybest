@@ -68,7 +68,8 @@ scroller (`<Screen padded>` around a `ScrollView` is wrong).
   a verdict goes in `feedback` (`FeedbackPanel`) and takes the dock's place.
 - Content rests clear of both (`useFrameClearance`, from `getFrameEdges`); never
   hand-tune room for a header, footer, or fade, and never hand-roll a fade.
-- Home and Plan Overview draw their own heroes and are the only exceptions.
+- Home draws its own hero and is the only exception. Plan Detail is a
+  `ScrollScreen` like any other page (ADRs 0050, 0051).
 - **A long list is `ListScreen`, on FlashList:** only the rows near view are
   drawn, and they're reused as it scrolls, however long the list grows. So a
   row never keeps state of its own — what it must remember resets when it's
@@ -97,8 +98,7 @@ scroller (`<Screen padded>` around a `ScrollView` is wrong).
   waiting, its label in the accent as the day it's on is (`READ:` its first
   sentence, `SCRIPTURE:` its first verse quoted, `REFLECT:` the question,
   `PRAY:` the prayer's first sentence, `QUICK CHECK:` how many questions,
-  never the questions), built as a step's name and words so an interactive
-  plan's faculties (`HEAR:` and its question) fit it too; with nothing
+  never the questions), built as a step's name and words; with nothing
   waiting, `FROM THE SERMON:` in grey and its words, quoted. Never the
   sermon's colours, and never a box (an outline means it can be pressed). Then, under a hairline (`divider`), its foot:
   its days led by "DAY" (`DayMarks` `labelled`) — done in ink, the day it's
@@ -108,6 +108,10 @@ scroller (`<Screen padded>` around a `ScrollView` is wrong).
   type's own stroke), or `Tomorrow`, `waiting`, with no arrow. The day's
   number is in its days, never the button. Nothing behind it — no wash,
   panel or border: it leads by its place and its type.
+  It is two sections that look as one: its content (the artwork and its
+  words, `frameContent`), which opens the plan from a tap anywhere on it and
+  is one VoiceOver button; and its foot, whose Continue opens the day's step.
+  Home's `PlanFeature` is split the same way.
   Whenever that Continue is out of view (below the fold on an SE, or under
   the header) the tab bar takes it. Under the lead, a department head (a
   hairline, "More studies" in the serif, its count opposite), then every
@@ -121,7 +125,181 @@ scroller (`<Screen padded>` around a `ScrollView` is wrong).
   `FINISHED OCT 19`. Never an issue number (beside the days it reads as a
   day), and never a preached or upload date: the app can't know when a
   sermon was preached. A plan's length is its days. The list ends in a colophon of plain facts (`12 PLANS · 58 DAYS
-  STUDIED · SINCE MARCH 2026`), never a goal or a streak.
+STUDIED · SINCE MARCH 2026`), never a goal or a streak.
+- **Plan Detail is the plan's days, one at a time** (`PlanOverviewScreen`,
+  ADR 0051), as simple as it can be: nothing on it is decoration. Opened
+  with a plain push, never a zoom. A `ScrollScreen` `fixed` under the app's
+  header: Back, the day centred, and at the right the sermon's artwork
+  (`SermonHeaderThumb`: 40pt tall, a little under a header button so it sits in the header, 16:9, its hairline edge),
+  which opens About this plan (`PlanAboutSheet`) — the plan's home, only its
+  grabber at the top: the sermon's art across its width (where the sermon will
+  play), its title and channel beneath; then the accent rule and "About this
+  plan" in the serif, the overview in ink, Scriptures referenced as one line
+  in tracked capitals, and key takeaways; and apart at the end, "Reset plan"
+  as plain text, asked first. Fixed at its foot, under a hairline running the
+  sheet's width, the plan's pages as round buttons sharing the full width
+  (`PlanActions`): the daily
+  reminder saying when it is ("Daily · 7:00 AM", or "Reminder off") and how
+  plans are made — a page opened from it starts its push and the sheet closes a
+  frame on. The header's title is the day and its state, short enough to always fit
+  ("Day 1 · Today", Today in the accent; "Day 1 · Done"; "Day 2 · Locked"),
+  in ink, not the chrome's grey (`ScreenHeader`'s `titleTone="text"`, and
+  `titleAccent`). The page starts with the day shown
+  (`DayShown`): its title, the page's H1 (`DisplayTitle` `page`: the hero's
+  size, set looser, -0.5); under it, what the title means in one short line,
+  written with it (`SFProBody`, supporting grey; a plan made before days had
+  one shows none); then how long it takes in tracked capitals ("11 MIN", and
+  "· FINISHED NOV 3" once done) — never its stage or passage counts, which
+  hardly change and are on the order below, and no step bars. No Continue
+  button (v2): the stages are the way on. The day's title runs the full width.
+  32pt under the day, the stages (`DayStepList`, v2; v1 is in
+  `legacy-plan-detail-v1/`): no cards or borders; a track down their left
+  (`StageTrack`): each stage's Roman numeral in ink, semibold (`MonoLabel`
+  `numeral`: the semibold label cut, untracked so it centres), the most
+  prominent thing on the track, in a 28pt light ring (`sequenceLine`),
+  filled `success` green with a white tick in the numeral's place once
+  done, joined by a 1pt line in the rings' grey that stops at each circle's
+  edge. Each circle is level with the middle of its stage's label row
+  (`useLabelMark`). Each stage is named in tracked capitals ("PRAY", its
+  numeral in its circle), its dot leader (`DotLeader`) running across to
+  end level with the tip of its chevron, which sits at the end of its main
+  line, centred on it however many lines it takes: a muted chevron (firm
+  stroke, `StageChevron`) on every stage. On the stage you're on, "START"
+  in white tracked semibold capitals on the wordmark's own paint in
+  SundayBest red sits on the label row where its dots end, clipped to its
+  band, its foot cropped (the measured width of "START" and 36pt for the
+  brush's tail), the stroke mirrored so its dry start bleeds in from the
+  screen's right edge, 17pt off (`PaintedWords`, `PaintStroke`,
+  `assets/paint-band.svg`); its chevron stays on its main line with the
+  others, so the chevrons make one column down the right. Under the label, 12pt below,
+  one short, complete line naming what's inside — the reading's title, the
+  passage, "Two questions to sit with", the prayer's title, the Quick
+  Check's count — in one Canela size, the row's largest type (22, 20 or
+  18pt by fit), so it carries the stage and the light label row reads as
+  its heading. 8pt above and below each stage's words. Every label row
+  keeps the paint's height, so nothing shifts as the stage you're on moves
+  (the stages' scroll view runs to the screen's edges so the paint isn't
+  clipped). Every stage opens in any order; the paint is always on the
+  first one not done (`findNextStep`), passing over Reflect once Pray's done
+  (it's optional), and a Quick Check is painted once Devotion, Scripture and
+  Pray are. A Quick Check waiting on the study is a row like the rest and
+  opens to its launch, locked; a lock on a day not open yet. The page fits every iPhone without
+  scrolling: it measures the room (`useStageFit`) and takes the roomiest of
+  three fits (roomy, regular, compact — never a line under 17pt; compact
+  drops the art and sets the title a size down), sharing what's spare; each
+  stage is measured at the fit it's drawn at, so a line that wraps (two
+  lines at most) is counted and the last stage is never pushed off; only
+  at larger text sizes do the stages scroll, starting at the current one. The tab bar steps away: in the dock,
+  the plan's days drawn as the tab bar is (`DayBar` in
+  `organisms/tab-bar`: its `TabCapsule`, its `TabRow` and grey pill, its
+  rise into place, `useTabBarReveal`), always seven
+  slots: the day shown reads "Day 3" on the tab bar's grey pill, as wide as
+  its words need, sliding and widening to each pick; the other days sit
+  close, numbers only, never under 44 wide (`getActiveSlotWidths`); every day's
+  number in ink, semibold (`SFProLabel` `dayBar`), today's white on a red
+  disc, which grows into a 3pt red ring the pill's own size when today's the
+  day shown, the grey pill fading out as it grows, on the pill's own spring, its number becoming "Day 3" in red
+  (`TodayMark`), and a faint
+  dot in the slots past the plan. The sermon lives in About this plan
+  (`PlanAboutSheet`, a sheet with only its grabber): its artwork at the left
+  and its title and channel beside it (`SermonRow`; the channel is whatever
+  YouTube names, never "pastor"), then the accent rule and "About this
+  plan", the overview, the Scriptures referenced as one line in tracked
+  capitals (not chips: they aren't pressed), and the key takeaways as cards
+  on the soft fill with no edge, swiped, running to the sheet's edges. No
+  Completed or Coming up lists for now.
+- **The Daily Study's header has no title** (`StudyHeader`): Close, the
+  step tracker, and text size. The tracker says where you are and what's
+  left; "Day 1 of 7" or the stage's name would only repeat it. A step's
+  eyebrow (`StudyKicker`) appears only when it counts something the tracker
+  doesn't ("Question 1 of 2", "Scripture 1 of 2"); never just "Day 1 · Read".
+  Read opens with the day's title and its summary under it, as Plan Detail
+  shows them, then the reading with no "Devotion" heading; "Scripture study"
+  still marks its turn.
+- **The Quick Check's launch** (`QuickCheckLaunch`, from `describeQuickCheckLaunch`):
+  one screen on every iPhone, no tracker, no status line. Opened from Plan
+  Detail before the study's done, Start is disabled and says what's left
+  ("Finish Pray to unlock"; "Finish today's study to unlock" with more than
+  one step left). At the top, "QUICK CHECK" on the
+  SundayBest paint bleeding 17pt off the left edge (`PaintedWords`), 42pt
+  over the title (the title keeps its place from when a status line sat
+  above); its
+  questions and minutes, in words, as the title ("Ten questions. / Three
+  minutes."); how many come from the sermon and from Scripture as two large
+  numerals over tracked labels (a source none comes from left out); then
+  its facts as a spec sheet (`LaunchFacts`): a hairline over each row, the
+  label in tracked grey capitals on its own line, the value in ink under it
+  at the full width (two lines at most), so the narrowest iPhone fits — PROGRESS ("4 of 10 answered", part-way only), PASSAGES (by
+  chapter, "Genesis 16 · Psalm 139"), FORMAT (in words alone, "Multiple choice · finish-the-verse": the large numbers are the page's one count), ANSWERS ("Right & wrong. Explanations for both."). Two blocks, 32pt
+  apart: what it is (status, paint, title), then what it covers (numbers,
+  rows).
+  Never a question's wording. Counts and passages come from the standing's
+  `breakdown`; without one they're left out. **It always shows first**: an
+  attempt under way opens here too ("Continue Quick Check", its PROGRESS
+  row first), and so does one just taken again ("Start
+  Quick Check"); only a finished one opens on its results.
+- **A step completes as it's landed on** (ADR 0053): Devotion and Pray
+  when their page shows, Scripture once every passage's page has this visit
+  (`useStepLanding`, `completedOnLanding`). Next only turns the page. Reflect
+  completes when every question has a non-blank answer (`isReflectAnswered`),
+  and it's optional. Steps record in any order; the Quick Check unlocks and a
+  day finishes with Devotion, Scripture and Pray (`isStudyDone`). Finish with
+  one still unopened says which ("Open Devotion and Scripture to finish the
+  day.").
+- **The study's reading sheet** (`ReadingSheet`): the text size on a ruled
+  scale (`StepScale` — − and +, the dot dragged step by step, or the line
+  tapped), and four papers (`PaperPicker`): Cloud, Cream, Strato, Night, each
+  a 3:4 swatch with "Aa" in its own ink and its name under it, one sliding
+  ring on the picked. Each paper is a whole designed theme
+  (`src/theme/reading-papers.ts`); only SundayBest red is the same on all.
+
+## Home's game card
+
+Today's game on Home is RISE's game card (`RiseCard`), set as a game's App
+Store screenshot, drawn from the game itself (`riseKeyArt`), never an
+illustration and never the game running: **a run under way** — a missed
+pair's black paint on the board and torn latex on the line, a saved one
+green in the sky — and its third pair half a second from the line, the
+question in the sky, the wrong answer scribbled over, a fingertip at the
+stroke's end, **the rules stuck on it** as tilted, stacked `Sticker`s, each
+arrow pointing out of its balloon: "LET THE CORRECT ONE RISE" over the
+correct answer, "PAINT OVER THE WRONG ONE" under the wrong one. Say
+"correct", never "right", which reads as a direction. The picture must
+explain the game before a word under it is read; loud and a little rough
+beats polished. The first time it comes into view in a session it plays
+once (`useKeyArtReveal`, `motion.keyArtReveal`): the fingertip paints the
+scribble on (the painted board revealed over its bare twin), then the
+stickers slap on one by one; then it's still. Never under Reduce Motion,
+and never on a loop. The card is flat on the page and square — no edge, no shadow, no corners,
+its words in line with the page's (`Card` `feature`, `edge={false}`) — its
+sky carried up over the art under the double rule in the sky a tad deeper. Under the art, "DAILY TRIVIA GAME" in red
+capitals, then "RISE" large (`DisplayTitle` `page`) with a
+red "30 SEC" sticker, one line, and **one button** — "How to play" until
+the practice round's done, then "Play today's six", then "See your result"
+(soft, today's board in the art, no callouts). Once learned, "How to play"
+stays a quiet link under the button. The whole card does what its button
+does, and it fits an SE whole with its label row. The live preview
+(`DailyRise`) is kept behind the developer menu's "Home: Switch game card /
+live preview".
+
+## RISE's first time
+
+RISE is taught by playing it, in the game's own words everywhere: **let the
+right answer rise; paint over the wrong one.** There are no static pages:
+Home's card shows the rules as annotated art, and "How to play" goes
+straight into the coached practice round (as does every visit until RISE is
+learned — the practice done, or a real day played). RISE's sky runs full
+bleed to the top of the screen, behind the header (`RiseSky`).
+
+The practice is coached the way good mobile games teach: **freeze, point,
+wait for the move, play on.** The board stops where the pair is whole and
+readable, the question above it — never while it's still coming up from
+the foot. It stays in full colour: no dim, no spotlight, no card. The words
+are large in the sky; the move is shown in the Home card's language — a
+sticker pointing at the wrong answer, and a ghost finger scribbling real
+white paint over it. It moves on only when the player has really done it,
+and tells them why when they haven't (a tap, the wrong pick). It's required
+once; anyone who's played a real day counts as having had it.
 
 ## Navigation behaves as iOS's does
 
@@ -419,7 +597,7 @@ Settings' weight. Medium is for titles and headings; semibold only on buttons.
 
 Progress is a week of study (`/v1/me/week`), built only from the app's own
 parts: the week's head (source and dates in the tracked mono label, the title
-in the serif), its seven days as Plan Detail's `DayTile`s with the springing
+in the serif), its seven days as a `DayTileRow` with the springing
 outline for the day picked (never a dot), the picked day's panel — fixed in
 height — showing one passage at a time (its key verse in the Study's
 Scripture face and what the reader wrote, from the phone; or ready, still
@@ -532,7 +710,7 @@ title; "You were asked"; "You answered" — an amber dot and amber label
 grey if they didn't); "Correct answer" — a green dot and green label; both answers in the
 Scripture face when they're Scripture's words (a verse to finish), else both
 in the reading face; and "Open Day 3's study" with
-a chevron. Over the card, in black, "To revisit · 1 of 12" — counted as the grid is read, newest first. Hung from the card (`ModuleActions`): a 12pt, 2pt-wide line (`borderStrong`) from its foot into the middle of each pill — an "Open Day 3" pill (`BookOpen`), "Retake" (`RotateCcw`, straight into its Quick Check at question 1) beside it — pills in the card's fill and edge. It moves between misses by its dots. A list button
+a chevron. Over the card, in black, "To revisit · 1 of 12" — counted as the grid is read, newest first. Hung from the card (`ModuleActions`): a 12pt, 2pt-wide line (`borderStrong`) from its foot into the middle of each pill — an "Open Day 3" pill (`BookOpen`), "Retake" (`RotateCcw`, a fresh attempt, opening on its Quick Check's launch) beside it — pills in the card's fill and edge. It moves between misses by its dots. A list button
 (`ListChecks`) zooms out every Quick Check (`/quick-checks`), by plan (its artwork beside its name),
 each row its passage, "Day 3 · 2 to revisit" (or "All correct") and the
 day's capsule, small (`QuickCheckCapsule`), before its chevron — whether it's
@@ -595,6 +773,10 @@ feature component that owns the intent (never from `src/ui`, which can't reach
   Quick Check done, a plan built).
 - `warningFeedback()` — a wrong answer checked. `errorFeedback()` — something
   failed (a link that isn't one, a build that broke).
+- RISE only: `paintFeedback()` (the brush landing), `popFeedback()` and
+  `burstFeedback()` (a clean pop; a black burst), and `surgeFeedback(level)`
+  — the buzz building through each pair's last 1.5 seconds and stopping dead
+  at the line. Home's game card is silent.
 - `dropFeedback()` and `splashFeedback()` — the launch intro only: the letters
   reaching the pool (medium), and the pool erupting (heavy).
 
@@ -616,7 +798,8 @@ insets.
 - Do not hand-tune a new spring. Take one from `motion` in `@/theme`: `slide`
   for an outline moving to what's picked (the day rail, the paper ring, the tab
   indicator, Plans' filter), `snap` for a marker that must land dead still (the
-  text-size dot), `sheet` for a sheet. The entrances keep their own tuning
+  text-size dot), `sheet` for a sheet, `follow` for something that trails the
+  scroll at a little distance (Home's artwork in flight). The entrances keep their own tuning
   until they're redesigned.
 - Every sheet with the grabber bar drags down by its top — the bar, the
   title and round them — as iOS's do (`BottomSheet`, `useSheetDrag`): it

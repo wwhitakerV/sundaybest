@@ -42,6 +42,63 @@ describe("getChoiceLook", () => {
   });
 });
 
+describe("getQuickCheckAction while locked", () => {
+  it("keeps Start disabled, saying what's left", () => {
+    expect(
+      getQuickCheckAction({
+        status: "notStarted",
+        result: "unanswered",
+        isLastQuestion: false,
+        locked: "Finish Pray to unlock",
+      }),
+    ).toMatchObject({ kind: "start", label: "Finish Pray to unlock", enabled: false });
+  });
+});
+
+describe("getQuickCheckAction at its launch", () => {
+  it("continues an attempt under way from its launch, not its question", () => {
+    expect(
+      getQuickCheckAction({
+        status: "inProgress",
+        result: "unanswered",
+        isLastQuestion: false,
+        atLaunch: true,
+        answeredCount: 4,
+      }),
+    ).toEqual({
+      kind: "resume",
+      label: "Continue Quick Check",
+      testID: "quick-check-start-button",
+      enabled: true,
+    });
+  });
+
+  it("starts a fresh attempt taken again from its launch", () => {
+    expect(
+      getQuickCheckAction({
+        status: "inProgress",
+        result: "unanswered",
+        isLastQuestion: false,
+        atLaunch: true,
+        answeredCount: 0,
+      }),
+    ).toMatchObject({ kind: "resume", label: "Start Quick Check" });
+  });
+});
+
+describe("getQuickCheckPage at its launch", () => {
+  it("is the launch, 0, for an attempt under way not yet opened", () => {
+    expect(
+      getQuickCheckPage({
+        status: "inProgress",
+        currentIndex: 3,
+        questionCount: 10,
+        atLaunch: true,
+      }),
+    ).toBe(0);
+  });
+});
+
 describe("getQuickCheckAction", () => {
   it("starts a quiz not yet started", () => {
     expect(

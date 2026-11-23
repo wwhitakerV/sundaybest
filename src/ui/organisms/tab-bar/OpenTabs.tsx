@@ -1,17 +1,11 @@
 import { useState } from "react";
-import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { type AnimatedStyle } from "react-native-reanimated";
+import type { StyleProp, ViewStyle } from "react-native";
+import type { AnimatedStyle } from "react-native-reanimated";
 import type { BottomTabBarProps } from "expo-router/tabs";
 
-import { useTheme } from "@/theme";
 import { TabButton } from "./TabButton";
-import {
-  CAPSULE_H_PADDING,
-  CAPSULE_V_PADDING,
-  TAB_HEIGHT,
-  TAB_PILL_RADIUS,
-} from "./tab-bar-geometry";
-import { useTabIndicator, type TabLayout } from "./use-tab-indicator";
+import { TabRow } from "./TabRow";
+import type { TabLayout } from "./use-tab-indicator";
 
 export type OpenTabsProps = Pick<BottomTabBarProps, "state" | "descriptors"> & {
   /** Whether the tabs are gathered away — then they take no taps. */
@@ -38,20 +32,15 @@ export type OpenTabsProps = Pick<BottomTabBarProps, "state" | "descriptors"> & {
  * are the same coordinate frame.
  */
 export function OpenTabs({ state, descriptors, minimized, style, onPressTab }: OpenTabsProps) {
-  const theme = useTheme();
   const [tabLayouts, setTabLayouts] = useState<Record<string, TabLayout>>({});
-  const indicatorStyle = useTabIndicator(tabLayouts[state.routes[state.index]?.key ?? ""]);
 
   return (
-    <Animated.View pointerEvents={minimized ? "none" : "auto"} style={[styles.row, style]}>
-      <Animated.View
-        testID="tab-bar-indicator"
-        style={[
-          styles.indicator,
-          { backgroundColor: theme.colors.tabActiveBackground },
-          indicatorStyle,
-        ]}
-      />
+    <TabRow
+      activeLayout={tabLayouts[state.routes[state.index]?.key ?? ""]}
+      pointerEvents={minimized ? "none" : "auto"}
+      style={style}
+      indicatorTestID="tab-bar-indicator"
+    >
       {state.routes.map((route, index) => {
         const options = descriptors[route.key]?.options;
         // A screen declared with `<Tabs.Screen options={{ href: null }} />`
@@ -75,22 +64,6 @@ export function OpenTabs({ state, descriptors, minimized, style, onPressTab }: O
           />
         );
       })}
-    </Animated.View>
+    </TabRow>
   );
 }
-
-const styles = StyleSheet.create({
-  row: {
-    flex: 1,
-    flexDirection: "row",
-    paddingHorizontal: CAPSULE_H_PADDING,
-    paddingVertical: CAPSULE_V_PADDING,
-  },
-  indicator: {
-    position: "absolute",
-    left: 0,
-    top: CAPSULE_V_PADDING - 1,
-    height: TAB_HEIGHT,
-    borderRadius: TAB_PILL_RADIUS,
-  },
-});

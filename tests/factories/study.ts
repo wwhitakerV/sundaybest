@@ -39,6 +39,7 @@ export function studyDayContent(): StudyDayContent {
   return {
     day,
     scripture: day.scripture,
+    scriptures: day.scriptures,
     reflections: day.reflectionPrompts,
     prayer: day.prayer,
   };

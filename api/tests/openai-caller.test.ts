@@ -6,7 +6,7 @@ import { SOURCE_PREAMBLE } from "../src/generation/prompts/context.js";
 import { createOpenAiStageCaller } from "../src/providers/openai-stage-caller.js";
 import { testEnv } from "./fixtures/generation.js";
 
-const request = { stage: "day 1", kind: "day" as const, cacheKey: "sermon:abc123", instructions: "Instructions.", context: "Shared context.", task: "{\"day\":1}", schema: z.object({ ok: z.boolean() }), schemaName: "sundaybest_day", maxTokens: 8000, timeoutMs: 90_000 };
+const request = { reasoningEffort: "medium" as const, stage: "day 1", kind: "day" as const, cacheKey: "sermon:abc123", instructions: "Instructions.", context: "Shared context.", task: "{\"day\":1}", schema: z.object({ ok: z.boolean() }), schemaName: "sundaybest_day", maxTokens: 8000, timeoutMs: 90_000 };
 const usage = { prompt_tokens: 1200, completion_tokens: 800, total_tokens: 2000, prompt_tokens_details: { cached_tokens: 1024 }, completion_tokens_details: { reasoning_tokens: 300 } };
 
 type Body = { model: string; store: boolean; max_completion_tokens: number; prompt_cache_key: string; messages: Array<{ role: string; content: unknown }>; response_format: { json_schema: { name: string; strict: boolean } } };
@@ -64,3 +64,12 @@ for (const status of [401, 429, 500]) {
     });
   });
 }
+
+test("each step sends its own reasoning effort", async () => {
+  const caller = createOpenAiStageCaller(client((body) => {
+    assert.equal((body as Body & { reasoning_effort?: string }).reasoning_effort, "none");
+    return Response.json({ id: "x", object: "chat.completion", created: 0, model: "m", usage,
+      choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "{\"ok\":true}" } }] });
+  }), testEnv());
+  await caller({ ...request, reasoningEffort: "none" });
+});

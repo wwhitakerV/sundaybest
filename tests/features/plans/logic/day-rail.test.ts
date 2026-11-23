@@ -1,112 +1,90 @@
 import type { PlanDay } from "@/types/domain";
 import {
-  describeDayHeader,
   describeDaySteps,
-  describeDayTile,
+  describeDayPills,
   describeQuickCheckStep,
-  getJourneyLabel,
-  getRailScrollOffset,
-  getRailTabX,
-  type StudyStepLook,
+  isDayToday,
 } from "@/features/plans/logic/day-rail";
 
-describe("describeDayTile", () => {
-  it("marks a finished day done", () => {
-    const tile = describeDayTile({ dayNumber: 1, status: "completed", scheduledOn: null }, 2);
-
-    expect(tile.mark).toBe("done");
-    expect(tile.today).toBe(false);
-    expect(tile.accessibilityLabel).toBe("Day 1, done");
+describe("isDayToday", () => {
+  it("is the day the plan's on, open and not finished", () => {
+    expect(isDayToday({ dayNumber: 2, status: "inProgress" }, 2)).toBe(true);
   });
 
-  it("marks the day the plan's on as today", () => {
-    const tile = describeDayTile({ dayNumber: 2, status: "inProgress", scheduledOn: null }, 2);
-
-    expect(tile.mark).toBeNull();
-    expect(tile.today).toBe(true);
-    expect(tile.accessibilityLabel).toBe("Day 2, today");
+  it("is no other day", () => {
+    expect(isDayToday({ dayNumber: 3, status: "available" }, 2)).toBe(false);
   });
 
-  it("marks a day not open yet with a lock, and no more", () => {
-    const tile = describeDayTile({ dayNumber: 3, status: "locked", scheduledOn: null }, 2);
+  it("is never a finished day, nor one not open yet", () => {
+    expect(isDayToday({ dayNumber: 6, status: "completed" }, 6)).toBe(false);
+    expect(isDayToday({ dayNumber: 3, status: "locked" }, 3)).toBe(false);
+  });
+});
 
-    expect(tile.mark).toBe("locked");
-    expect(tile.today).toBe(false);
-    expect(tile.accessibilityLabel).toBe("Day 3, locked");
+describe("describeDayPills", () => {
+  const days = [
+    { dayNumber: 1, status: "completed", scheduledOn: "2026-11-01" },
+    { dayNumber: 2, status: "inProgress", scheduledOn: "2026-11-02" },
+    { dayNumber: 3, status: "locked", scheduledOn: "2026-11-03" },
+  ] as const;
+  const pills = describeDayPills(days, 2, "2026-11-02");
+
+  it("always keeps seven slots, the week's", () => {
+    expect(pills).toHaveLength(7);
   });
 
-  it("dates a day once the plan's schedule gives it one", () => {
-    const tile = describeDayTile({ dayNumber: 3, status: "locked", scheduledOn: "2026-09-24" }, 2);
-
-    expect(tile.date).toBe("Sep 24");
-    expect(tile.accessibilityLabel).toBe("Day 3, locked, Sep 24");
+  it("leaves the slots past the plan's last day outside it", () => {
+    expect(pills.map((pill) => pill.kind)).toEqual([
+      "day",
+      "day",
+      "day",
+      "outside",
+      "outside",
+      "outside",
+      "outside",
+    ]);
   });
 
-  it("leaves it undated until then", () => {
-    expect(
-      describeDayTile({ dayNumber: 1, status: "available", scheduledOn: null }, 1).date,
-    ).toBeNull();
-  });
-
-  it("never calls a finished plan's last day today", () => {
-    expect(describeDayTile({ dayNumber: 6, status: "completed", scheduledOn: null }, 6).today).toBe(
+  it("sets a finished day in ink, and the rest quieter", () => {
+    expect(pills.slice(0, 3).map((pill) => pill.kind === "day" && pill.done)).toEqual([
+      true,
       false,
+      false,
+    ]);
+  });
+
+  it("puts today's dot on the day the plan's on", () => {
+    expect(pills.slice(0, 3).map((pill) => pill.kind === "day" && pill.today)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it("tells VoiceOver each day of the plan, where it stands, and when a locked one opens", () => {
+    expect(pills.slice(0, 3).map((pill) => pill.kind === "day" && pill.accessibilityLabel)).toEqual(
+      ["Day 1 of 3, done", "Day 2 of 3, today", "Day 3 of 3, locked, opens Nov 3"],
     );
-  });
-});
-
-describe("getRailScrollOffset", () => {
-  // 60pt tiles 8pt apart, inset 24pt either end, on a 393pt phone.
-  const rail = { tileWidth: 60, gap: 8, inset: 24, viewportWidth: 393 };
-
-  it("leaves the rail at its start for a day near it", () => {
-    expect(getRailScrollOffset({ ...rail, index: 1, count: 7 })).toBe(0);
-  });
-
-  it("brings a day further along to the middle", () => {
-    expect(getRailScrollOffset({ ...rail, index: 3, count: 7 })).toBeCloseTo(61.5);
-  });
-
-  it("never scrolls past the rail's end", () => {
-    // 7 tiles: 24 + 7 × 60 + 6 × 8 + 24 = 516pt, 123pt wider than the phone.
-    expect(getRailScrollOffset({ ...rail, index: 6, count: 7 })).toBe(123);
-  });
-
-  it("doesn't scroll a rail that fits", () => {
-    expect(getRailScrollOffset({ ...rail, index: 3, count: 4 })).toBe(0);
-  });
-});
-
-describe("getRailTabX", () => {
-  it("sets the tab under the day picked: past the inset, a day's pitch along for each before it", () => {
-    expect(getRailTabX({ index: 0, pitch: 64, inset: 24 })).toBe(24);
-    expect(getRailTabX({ index: 3, pitch: 64, inset: 24 })).toBe(24 + 192);
-  });
-});
-
-describe("getJourneyLabel", () => {
-  it("names the days by how many there are", () => {
-    expect(getJourneyLabel(6)).toBe("6-day journey");
-    expect(getJourneyLabel(1)).toBe("1-day journey");
   });
 });
 
 describe("describeDaySteps", () => {
   const content = {
-    readingTitle: "Grace is received",
-    scriptureReference: "Ephesians 2:8",
-    reflectionCount: 2,
+    reading: "Grace comes first",
+    passages: ["Ephesians 2:8-9"],
+    questionCount: 2,
+    prayer: "Receiving grace",
   };
   const inProgress = { status: "inProgress" as const, completedSteps: ["read" as const] };
 
-  it("lists a day's four steps in order, each with what it holds", () => {
+  it("lists a day's four steps in order, each with a taste of what it holds", () => {
     const steps = describeDaySteps(inProgress, content, { today: true });
 
     expect(steps.map(({ key, label, detail }) => [key, label, detail])).toEqual([
-      ["read", "Read", "Grace is received"],
-      ["scripture", "Scripture", "Ephesians 2:8"],
-      ["reflect", "Reflect", "2 questions"],
-      ["pray", "Pray", "Guided prayer"],
+      ["read", "Devotion", "Grace comes first"],
+      ["scripture", "Scripture", "Ephesians 2:8–9"],
+      ["reflect", "Reflect", "Two questions to sit with"],
+      ["pray", "Pray", "Receiving grace"],
     ]);
   });
 
@@ -114,6 +92,26 @@ describe("describeDaySteps", () => {
     const steps = describeDaySteps(inProgress, content, { today: true });
 
     expect(steps.map(({ status }) => status)).toEqual(["done", "current", "upcoming", "upcoming"]);
+  });
+
+  it("passes over Reflect, left undone, once Pray's done — it's optional", () => {
+    const steps = describeDaySteps(
+      { status: "inProgress", completedSteps: ["read", "scripture", "pray"] },
+      content,
+      { today: true },
+    );
+
+    expect(steps.map(({ status }) => status)).toEqual(["done", "done", "upcoming", "done"]);
+  });
+
+  it("marks an earlier step skipped as the next, though a later one's done", () => {
+    const steps = describeDaySteps(
+      { status: "inProgress", completedSteps: ["scripture"] },
+      content,
+      { today: true },
+    );
+
+    expect(steps.map(({ status }) => status)).toEqual(["current", "done", "upcoming", "upcoming"]);
   });
 
   it("marks no step next on any other day", () => {
@@ -154,19 +152,40 @@ describe("describeDaySteps", () => {
   it("tells VoiceOver each step's name, where it stands, and what it holds", () => {
     const [read, scripture] = describeDaySteps(inProgress, content, { today: true });
 
-    expect(read?.accessibilityLabel).toBe("Read, done, Grace is received");
-    expect(scripture?.accessibilityLabel).toBe("Scripture, next, Ephesians 2:8");
+    expect(read?.accessibilityLabel).toBe("Devotion, done, Grace comes first");
+    expect(scripture?.accessibilityLabel).toBe("Scripture, next, Ephesians 2:8–9");
   });
 
-  it("counts a single question as one, and leaves out what a day hasn't got", () => {
-    const [, scripture, reflect] = describeDaySteps(
+  it("names every passage the day reads when they fit one line", () => {
+    const [, scripture] = describeDaySteps(
       inProgress,
-      { ...content, scriptureReference: null, reflectionCount: 1 },
+      { ...content, passages: ["Ephesians 2:8-9", "Psalm 23:1-6"] },
       { today: true },
     );
 
-    expect(scripture?.detail).toBeNull();
-    expect(reflect?.detail).toBe("1 question");
+    expect(scripture?.detail).toBe("Ephesians 2:8–9 · Psalm 23:1–6");
+  });
+
+  it("names the first passage and how many more when they wouldn't fit", () => {
+    const [, scripture] = describeDaySteps(
+      inProgress,
+      { ...content, passages: ["Matthew 13:18-19", "Psalm 23:1-6", "Hebrews 12:1-2"] },
+      { today: true },
+    );
+
+    expect(scripture?.detail).toBe("Matthew 13:18–19 and 2 more");
+  });
+
+  it("leaves out Reflect's line when the day asks no questions", () => {
+    const [, , reflect] = describeDaySteps(
+      inProgress,
+      { ...content, questionCount: 0 },
+      {
+        today: true,
+      },
+    );
+
+    expect(reflect?.detail).toBeNull();
   });
 });
 
@@ -193,15 +212,21 @@ describe("describeQuickCheckStep", () => {
     expect(describeQuickCheckStep(prayed, null)).toBeNull();
   });
 
-  it("waits for the day's steps before it opens", () => {
+  it("waits for the day's steps, but opens — to its launch, locked until they're done", () => {
     const step = describeQuickCheckStep(underWay, quiz);
 
     expect(step).toMatchObject({
       key: "quickCheck",
       status: "waiting",
-      detail: "After Pray",
-      opens: false,
+      detail: "3 questions",
+      opens: true,
     });
+  });
+
+  it("tells VoiceOver a waiting Quick Check starts after Pray", () => {
+    expect(describeQuickCheckStep(underWay, quiz)?.accessibilityLabel).toContain(
+      "starts after Pray",
+    );
   });
 
   it("is next, once the day's done, with how many questions it asks", () => {
@@ -210,6 +235,24 @@ describe("describeQuickCheckStep", () => {
       detail: "3 questions",
       opens: true,
     });
+  });
+
+  it("waits, though Pray's done, while Scripture isn't", () => {
+    const skipped: Pick<PlanDay, "status" | "completedSteps"> = {
+      status: "inProgress",
+      completedSteps: ["read", "pray"],
+    };
+
+    expect(describeQuickCheckStep(skipped, quiz)).toMatchObject({ status: "waiting", opens: true });
+  });
+
+  it("is next with Reflect left undone — it's optional", () => {
+    const reflectSkipped: Pick<PlanDay, "status" | "completedSteps"> = {
+      status: "inProgress",
+      completedSteps: ["read", "scripture", "pray"],
+    };
+
+    expect(describeQuickCheckStep(reflectSkipped, quiz)).toMatchObject({ status: "current" });
   });
 
   it("is next, half-way, with how many are answered", () => {
@@ -239,57 +282,7 @@ describe("describeQuickCheckStep", () => {
 
   it("tells VoiceOver where it stands", () => {
     expect(describeQuickCheckStep(underWay, quiz)?.accessibilityLabel).toBe(
-      "Quick Check, not open yet, After Pray",
+      "Quick Check, starts after Pray, 3 questions",
     );
-  });
-});
-
-describe("describeDayHeader", () => {
-  const steps = (...statuses: StudyStepLook["status"][]) => statuses.map((status) => ({ status }));
-  const underWay = steps("done", "done", "current", "upcoming");
-
-  it("says how long the day takes, and how far through its four steps it is", () => {
-    expect(
-      describeDayHeader(
-        { status: "inProgress", completedAt: null },
-        { minutes: 5, steps: underWay },
-      ),
-    ).toEqual({ locked: false, meta: "5 min · 2 of 4 done" });
-  });
-
-  it("gives just its length before a step's done", () => {
-    expect(
-      describeDayHeader(
-        { status: "available", completedAt: null },
-        { minutes: 5, steps: steps("current", "upcoming", "upcoming", "upcoming") },
-      ),
-    ).toEqual({ locked: false, meta: "5 min" });
-  });
-
-  it("settles a finished day: when it finished", () => {
-    expect(
-      describeDayHeader(
-        { status: "completed", completedAt: "2026-09-22T07:10:00.000Z" },
-        { minutes: 5, steps: steps("done", "done", "done", "done") },
-      ),
-    ).toEqual({ locked: false, meta: "5 min · Finished Sep 22" });
-  });
-
-  it("says a finished day's finished, even without a date", () => {
-    expect(
-      describeDayHeader(
-        { status: "completed", completedAt: null },
-        { minutes: 5, steps: steps("done", "done", "done", "done") },
-      ).meta,
-    ).toBe("5 min · Finished");
-  });
-
-  it("gives a locked day just its length, and marks it locked", () => {
-    expect(
-      describeDayHeader(
-        { status: "locked", completedAt: null },
-        { minutes: 5, steps: steps("locked", "locked", "locked", "locked") },
-      ),
-    ).toEqual({ locked: true, meta: "5 min" });
   });
 });

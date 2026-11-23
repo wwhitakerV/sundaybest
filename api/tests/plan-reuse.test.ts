@@ -76,7 +76,7 @@ test("a plan written by an earlier prompt is not reused", async () => {
     await harness.pg.query("update plan_generations set prompt_version = 'retired'");
     const calls = harness.counts.openai;
     await build(harness, await harness.user("retired-reader"), sermonId, 1, false);
-    assert.equal(harness.counts.openai, calls + 3);
+    assert.equal(harness.counts.openai, calls + 2);
   } finally {
     await harness.close();
   }
@@ -95,7 +95,7 @@ test("a reader asking again for a sermon they already have gets a second plan, w
 
     assert.notEqual(second.planId, first.planId);
     // Written by the model again — never copied from the reader's own plan.
-    assert.equal(harness.counts.openai, calls + 3);
+    assert.equal(harness.counts.openai, calls + 2);
     // The first plan's content is left exactly as it was.
     assert.deepEqual(await harness.content(first.planId), before);
   } finally {
@@ -150,9 +150,12 @@ test("another length of a sermon keeps its points and writes only its days", asy
     const steps = recordSteps(harness);
     const twoDays = await build(harness, await harness.user("points-reader"), sermonId, 2, false);
     assert.deepEqual(steps.filter((step) => step.startsWith("sundaybest_plan")), ["sundaybest_plan_days"]);
+    // The same points and About — but About's Scriptures are each plan's own days' passages.
+    const withoutScriptures = (rows: unknown[]) => (rows as Array<{ about: object }>)
+      .map((row) => ({ ...row, about: { ...row.about, scripturesReferenced: undefined } }));
     const kept = (await harness.content(twoDays.planId)).plan;
     const source = (await harness.content(threeDays.planId)).plan;
-    assert.deepEqual(kept, source);
+    assert.deepEqual(withoutScriptures(kept), withoutScriptures(source));
   } finally {
     await harness.close();
   }

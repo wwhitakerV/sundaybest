@@ -28,6 +28,10 @@ setup), **Security** (before real traffic or real threats matter),
       non-commercial apps only; any paid tier would need a direct Biblica
       license. Its terms cap cached text at 30 days and require usage
       reporting (FUMS), which needs an ADR against the no-tracking rule.
+      Check the publisher's quotation limits too: since ADR 0052 a Study day
+      reads every passage its sermon cites, and a chapter named without
+      verses is read whole, so one day can show a lot more licensed text
+      than before.
 - [ ] **Enable 2FA on the Apple ID** used for App Store Connect and EAS
       credential automation.
 - [ ] **Enable 2FA on the Expo account** (`walt.whitakerv@gmail.com`).
@@ -439,8 +443,9 @@ shipping, not because they recur.
       `scripts/rise/questions.json`, then `npm run build:rise`. The France
       time-zones question (rise-027, replacing a second Colosseum one) needs
       that check too.
-- [ ] **Settle the privacy wording for commitments before interactive mode
-      ships.** Reflections never leave the phone; commitments and check-ins
-      will be kept on the server against the phone's anonymous account, for
-      recap movies and a profile. The policy has to say so, and say that
-      deleting the app loses that history unless a way to keep it is added.
+- [ ] **Re-audit the privacy data inventory before the App Store privacy
+      questionnaire.** [docs/privacy/data-inventory.md](./privacy/data-inventory.md)
+      predates the app's API: its summary still says nothing leaves the
+      device. Study progress — Reader steps and days finished — is kept on
+      the server against the phone's anonymous account. Bring the whole file and
+      the privacy policy's wording in line with what the app sends.

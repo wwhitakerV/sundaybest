@@ -25,6 +25,8 @@
     "legacy-welcome",
     "legacy-home-hero",
     "legacy-the-99",
-    "legacy-plans-library"
+    "legacy-plans-library",
+    "legacy-interactive-mode",
+    "legacy-plan-detail-v1"
   ]
 }

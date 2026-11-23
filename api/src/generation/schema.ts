@@ -74,6 +74,8 @@ export const generatedDaySchema = z
     readingTitle: z.string().trim().min(1).max(300),
     /** The day's thesis from the plan step; never shown. Kept so quizzes can be added to a reused plan. */
     focus: z.string().trim().min(1).max(600).nullable().default(null),
+    /** The day in one short line, under its title on Plan Detail; none on a plan written before it was. */
+    summary: z.string().trim().min(1).max(200).nullable().default(null),
     readingParagraphs: z
       .array(
         z.object({
@@ -93,7 +95,7 @@ export const generatedDaySchema = z
       text: z.string().trim().min(1).max(5000),
     }),
     supportingScriptures: z.array(generatedSupportingScriptureSchema).max(3),
-    /** The day's share of the whole sermon, and its six faculties; null for days written before them. */
+    /** The day's share of the whole sermon; null for days written before it. */
     journey: dayJourneySchema.nullable().default(null),
     quickCheck: z
       .object({

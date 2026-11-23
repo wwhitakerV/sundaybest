@@ -4,19 +4,18 @@ import Animated from "react-native-reanimated";
 import { useNavigation, useNavigationContainerRef } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 
-import { edgeFade, useTheme } from "@/theme";
+import { edgeFade } from "@/theme";
 import { BottomFade } from "@/ui/atoms/BottomFade";
 import { getFloatingNavBarBottom, getFloatingNavBarTintHeight } from "../floatingNavBar";
 import { GatheredTab } from "./GatheredTab";
 import { OpenTabs } from "./OpenTabs";
+import { TabCapsule } from "./TabCapsule";
 import { TabBarBannerSlot } from "./TabBarBannerSlot";
 import { TabBarAccessorySlot } from "./TabBarAccessorySlot";
 import { TabBarFab } from "./TabBarFab";
 import {
-  CAPSULE_BORDER_WIDTH,
   CAPSULE_HEIGHT,
   CAPSULE_INSET_IN_ROW,
-  CAPSULE_RADIUS,
   FAB_ROOM,
   FAB_SIZE,
   RAISE_GEOMETRY,
@@ -83,7 +82,6 @@ export type TabBarProps = BottomTabBarProps & {
  */
 export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
   const { state, descriptors, emitter, navigateToTab, insets, onPress, fab } = props;
-  const theme = useTheme();
   // The `(tabs)` route's own navigation, in the stack that holds the tabs — and the
   // container, which takes an action aimed at the tabs themselves.
   const stack = useNavigation();
@@ -177,14 +175,7 @@ export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
         <TabBarBannerSlot banner={lastBanner} shown={bannerShown} style={bannerStyle} />
       )}
 
-      <Animated.View
-        testID="tab-bar-capsule"
-        style={[
-          styles.capsule,
-          { backgroundColor: theme.colors.background, borderColor: theme.colors.hairline },
-          capsuleStyle,
-        ]}
-      >
+      <TabCapsule testID="tab-bar-capsule" style={[styles.capsule, capsuleStyle]}>
         <OpenTabs
           state={state}
           descriptors={descriptors}
@@ -203,7 +194,7 @@ export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
             setRaisedFor(accessory);
           }}
         />
-      </Animated.View>
+      </TabCapsule>
 
       {lastAccessory && (
         <TabBarAccessorySlot
@@ -239,12 +230,10 @@ const styles = StyleSheet.create({
   tint: { position: "absolute", left: -SIDE_MARGIN, right: -SIDE_MARGIN, bottom: 0 },
   // Leaves the FAB its room, and is centred on it by its margins — so the row
   // is the FAB's height without the FAB being in it.
+  // Its place in the bar's row: room for the floating button, centred on it.
   capsule: {
     flex: 1,
     marginRight: FAB_ROOM,
     marginVertical: CAPSULE_INSET_IN_ROW,
-    height: CAPSULE_HEIGHT,
-    borderRadius: CAPSULE_RADIUS,
-    borderWidth: CAPSULE_BORDER_WIDTH,
   },
 });

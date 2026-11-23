@@ -68,7 +68,7 @@ endpoints never trust a client-provided `userId`.
 - `quick_check_by_default boolean not null`
 - `haptics_enabled boolean not null`
 - `reading_text_offset smallint not null`
-- `reading_paper text not null`
+- `reading_paper reading_paper not null default 'cloud'` — `cloud | cream | strato | night`. A paper saved before the four (white, ivory, sepia, dusk) is read as its nearest by `readingPaperSchema`; migration 0018 moved stored rows the same way.
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 
@@ -172,15 +172,30 @@ shared plan content.
 - `plan_id uuid not null references plans(id) on delete cascade`
 - `day_number smallint not null`
 - `reading_title text not null`
+- `summary text null` — what the day's title means, in one short line, written
+  with it by the plan step and shown under it on Plan Detail; null for days
+  written before it was (the API sends `null`)
 - `reading_paragraphs jsonb not null` — `{ heading, content }[]`; plans written
   before Read headings keep plain strings, never rewritten, and the API sends
   them as `{ heading: null, content }`
 - `clip_start_seconds integer null`
 - `clip_end_seconds integer null`
-- `scripture_reference_id uuid not null`
+- `scripture_reference_id uuid not null` — the day's own passage
 - `created_at timestamptz not null`
 - `updated_at timestamptz not null`
 - unique `(plan_id, day_number)`
+
+### `plan_day_scriptures`
+
+The other passages a day reads beside its own, in order (ADR 0052). The API
+serves every passage a day reads, its own first: `scriptureReferences` on a
+plan's day, `scriptures` (translated) on the study day. A day written before
+these reads its own alone.
+
+- `plan_day_id uuid not null references plan_days(id) on delete cascade`
+- `position smallint not null`
+- `scripture_reference_id uuid not null references scripture_references(id)`
+- primary key `(plan_day_id, position)`
 
 ### `plan_day_progress`
 
@@ -283,6 +298,15 @@ Prayer is recorded when the Pray step finishes, before Quick Check starts.
 - `scripture_reference text null`
 - `correct_choice_id uuid not null`
 - unique `(quiz_id, position)`
+
+A day's Quick Check standing (on `GET /v1/plans/:id` and the plan summaries)
+carries `breakdown` — counted from these rows, never their wording: how many
+questions have `source` `sermon` and `scripture`, how many are `kind`
+`finishTheVerse`, and the distinct chapters its `scripture_reference`s cite
+("Genesis 16" — never a verse, which would say which one a finish-the-verse
+question blanks), in question order.
+The launch screen shows it before an attempt starts. The app reads it as
+optional, so a standing cached before it existed still parses.
 
 ### `quiz_choices`
 

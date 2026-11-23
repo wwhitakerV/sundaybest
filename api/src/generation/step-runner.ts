@@ -4,11 +4,12 @@ import { AppError } from "../http/errors.js";
 import type { BibleProvider } from "../providers/bible-provider.js";
 import type { GenerationUsage } from "../providers/plan-generation-provider.js";
 import type { SermonInventory } from "./stages/outline.js";
+import { reasoningFor, type ReasoningEffort } from "./reasoning.js";
 
-export type StageKind = "outline" | "day" | "formation" | "quiz" | "title";
+export type StageKind = "outline" | "day" | "quiz" | "title";
 
 export interface StageRequest {
-  /** "plan", "day 3", "faculties", "quiz 3": names the call in the attempt log. */
+  /** "plan", "day 3", "quiz 3": names the call in the attempt log. */
   stage: string;
   kind: StageKind;
   /** Routes a plan's calls to the same provider cache: one key per sermon. */
@@ -23,6 +24,8 @@ export interface StageRequest {
   maxTokens: number;
   /** How long the call may take before it's given up and tried again: a stuck call costs this, not the provider's own limit. */
   timeoutMs: number;
+  /** How hard the model thinks before it writes, set to the step's job. */
+  reasoningEffort: ReasoningEffort;
 }
 
 export interface StageResponse {
@@ -120,7 +123,8 @@ export function stepRunner(context: string, cacheKey: string, deps: PipelineDeps
         let response: StageResponse;
         try {
           response = await deps.call({ stage, kind, cacheKey, instructions: step.instructions, context, task: step.task(rejected),
-            schema: step.schema, schemaName: step.schemaName, maxTokens: step.maxTokens, timeoutMs: step.timeoutMs });
+            schema: step.schema, schemaName: step.schemaName, maxTokens: step.maxTokens, timeoutMs: step.timeoutMs,
+            reasoningEffort: reasoningFor(step.schemaName) });
         } catch (cause) {
           await deps.report?.({ stage, kind, outcome: "rejected", error: messageOf(cause), usage: null });
           // A configuration problem, such as a bad key, will not improve on retry.

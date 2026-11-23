@@ -156,17 +156,3 @@ export function stepDamage(game: RiseGame, dt: number): void {
   }
   game.scraps = game.scraps.filter((scrap) => scrap.rest !== 3);
 }
-
-/** The practice pair's mess swept away — the only time the screen is ever cleared. */
-export function clearMess(game: RiseGame): void {
-  "worklet";
-  game.drops = [];
-  game.splats = [];
-  game.drips = [];
-  game.scraps = [];
-  game.glass = [];
-  game.gains = [];
-  for (const b of game.balloons) {
-    if (game.pairs[b.pair]!.practice) b.mode = MODE.gone;
-  }
-}

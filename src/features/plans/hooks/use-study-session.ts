@@ -17,13 +17,18 @@ import {
   getNextStudyAction,
   getPreviousStudyAction,
   getStudyPages,
+  describeUnfinished,
+  findNextStep,
   isLastStudyPage,
+  isReflectAnswered,
+  isStudyDone,
   type StudyNavAction,
   type StudyPosition,
   type StudyStepKey,
 } from "../logic/study-steps";
 import { useReflectionAnswers } from "@/core/storage/reflection-answer-queries";
 import { useRecordPlanOpened } from "./use-record-plan-opened";
+import { useStepLanding } from "./use-step-landing";
 import { useStudyRoute } from "./use-study-route";
 
 /** Where a study opens before its day has arrived. */
@@ -46,7 +51,7 @@ export function useStudySession() {
   const reflections = useReflectionAnswers(reflectionIds);
   const completeStep = useCompleteStudyStepMutation(planId, dayNumber);
   const completeDay = useCompleteStudyDayMutation(planId, dayNumber);
-  const pages = getStudyPages(day?.reflectionPrompts.length ?? 0);
+  const pages = getStudyPages(day?.reflectionPrompts.length ?? 0, day?.scriptures.length ?? 1);
   // Where the reader is, and in which day. A day opens where
   // `getInitialPosition` says the first time it arrives; from then on the
   // position is the reader's, so a refetch never moves them.
@@ -66,9 +71,16 @@ export function useStudySession() {
     : (placed?.position ?? START);
 
   const quickCheckDue = Boolean(day?.quickCheckId && day.progress.status !== "completed");
-  const allStudyStepsDone = STUDY_STEPS.every(({ key }) =>
-    day?.progress.completedSteps.includes(key),
-  );
+  // Devotion, Scripture and Pray done — Reflect's optional.
+  const allStudyStepsDone = isStudyDone(day?.progress.completedSteps ?? []);
+  // Each page landed on records its step; Next only turns the page.
+  const landing = useStepLanding({
+    dayId: day?.id ?? null,
+    completedSteps: day?.progress.completedSteps ?? [],
+    pages,
+    position: effectivePosition,
+    record: (step) => completeStep.mutate(step),
+  });
 
   // Continue resumes the next real thing due. An explicit step route always
   // wins so completed study content can still be revisited from Plan Detail.
@@ -87,7 +99,8 @@ export function useStudySession() {
     router.replace(quickCheckHref(planId, dayNumber));
   }, [allStudyStepsDone, day, dayNumber, planId, quickCheckDue, requestedStep, router]);
 
-  const busy = completeStep.isPending || completeDay.isPending;
+  // Only finishing the day waits on the server; turning pages never does.
+  const busy = completeDay.isPending;
   const redirectingToQuickCheck = Boolean(
     day && requestedStep === null && day.quickCheckId && allStudyStepsDone && quickCheckDue,
   );
@@ -106,57 +119,44 @@ export function useStudySession() {
     } as const;
   }
 
+  // Reflect is done once every question's answered — Next pressed or not (it's left, or closed).
+  const recordReflect = (answers: readonly string[]) => {
+    if (isReflectAnswered(day.progress.completedSteps, answers)) landing.request("reflect");
+  };
+
   // An arrow, not a hoisted function, so it sees `day` as the found day the check above leaves.
   const apply = async (action: StudyNavAction) => {
     if (busy) return;
 
     if (action.type === "exit") {
+      recordReflect(reflectionIds.map((id) => reflections.answerFor(id)));
       session.exit();
       return;
     }
 
+    // Next and Previous only turn the page: landing on it is what records it.
+    if (action.type === "move") {
+      tapFeedback();
+      setPlaced({ dayId: day.id, position: action.to });
+      return;
+    }
+
     try {
-      if (action.type === "move") {
-        if (action.to.step > effectivePosition.step) {
-          const completedStep = STUDY_STEPS.at(effectivePosition.step)?.key;
-          const expectedStep = STUDY_STEPS.find(
-            ({ key }) => !day.progress.completedSteps.includes(key),
-          )?.key;
-          if (
-            completedStep &&
-            completedStep === expectedStep &&
-            !day.progress.completedSteps.includes(completedStep)
-          ) {
-            await completeStep.mutateAsync(completedStep);
-          }
-        }
-        tapFeedback();
-        setPlaced({ dayId: day.id, position: action.to });
-        return;
-      }
-
-      // Finish always records Pray before moving on. The mutation is idempotent,
-      // so revisiting a completed day is safe.
-      if (!day.progress.completedSteps.includes("pray")) {
-        const expectedStep = STUDY_STEPS.find(
-          ({ key }) => !day.progress.completedSteps.includes(key),
-        )?.key;
-        if (expectedStep !== "pray") {
-          Alert.alert(
-            "Finish the earlier steps first",
-            "Read, Scripture, Reflect and Pray are completed in order.",
-          );
-          return;
-        }
-        await completeStep.mutateAsync("pray");
-      }
-
+      // On to the Quick Check's launch, which waits, locked, for any step still to open.
       if (quickCheckDue && day.quickCheckId) {
         tapFeedback();
         router.replace(quickCheckHref(planId, dayNumber));
         return;
       }
 
+      // Steps landed on but still on their way count: each is made sure of first (it's idempotent).
+      const asked = landing.asked();
+      const unfinished = describeUnfinished([...day.progress.completedSteps, ...asked]);
+      if (unfinished) {
+        Alert.alert("Not finished yet", unfinished);
+        return;
+      }
+      for (const step of asked) await completeStep.mutateAsync(step);
       await completeDay.mutateAsync();
       successFeedback();
       router.replace(dayCompleteHref(planId, dayNumber));
@@ -174,7 +174,6 @@ export function useStudySession() {
     error: route.error ?? settingsQuery.error,
     retry: route.refetch,
     dayNumber,
-    totalDays: plan.lengthDays,
     position: effectivePosition,
     pages,
     isLastPage: isLastStudyPage(effectivePosition, pages),
@@ -189,13 +188,19 @@ export function useStudySession() {
         reading: day.reading,
         progress: day.progress,
       },
+      summary: plan.days.find((planDay) => planDay.dayNumber === dayNumber)?.summary ?? null,
       scripture: day.scripture,
+      scriptures: day.scriptures,
       reflections: day.reflectionPrompts,
       prayer: day.prayer,
     },
     answerFor: (reflectionId: Id) => reflections.answerFor(reflectionId),
-    changeAnswer: (reflectionId: Id, answer: string) =>
-      reflections.changeAnswer(reflectionId, answer),
+    changeAnswer: (reflectionId: Id, answer: string) => {
+      reflections.changeAnswer(reflectionId, answer);
+      recordReflect(
+        reflectionIds.map((id) => (id === reflectionId ? answer : reflections.answerFor(id))),
+      );
+    },
     /** Bible translation, inside the Study: Back returns to the passage. */
     changeTranslation: () => router.push(STUDY_TRANSLATION_HREF),
     previous: () => void apply(getPreviousStudyAction(effectivePosition, pages)),
@@ -203,7 +208,7 @@ export function useStudySession() {
     close: () => void apply({ type: "exit" }),
     reading: {
       textOffset: settings?.readingTextOffset ?? 0,
-      paper: settings?.readingPaper ?? "white",
+      paper: settings?.readingPaper ?? "cloud",
       setTextOffset: (offset: number) => {
         const parsed = readingTextOffsetSchema.safeParse(offset);
         if (!parsed.success || parsed.data === settings?.readingTextOffset) return;
@@ -228,9 +233,8 @@ function getInitialPosition(
     return { step: Math.max(0, requestedIndex), page: 0 };
   }
 
-  const firstIncomplete = STUDY_STEPS.findIndex(({ key }) => !completedSteps.includes(key));
-  return {
-    step: firstIncomplete === -1 ? STUDY_STEPS.length - 1 : firstIncomplete,
-    page: 0,
-  };
+  // The step to go on with (Reflect passed over once Pray's done); the last, once all's done.
+  const next = findNextStep(completedSteps);
+  const nextIndex = STUDY_STEPS.findIndex(({ key }) => key === next);
+  return { step: nextIndex === -1 ? STUDY_STEPS.length - 1 : nextIndex, page: 0 };
 }

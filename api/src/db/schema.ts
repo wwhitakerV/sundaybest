@@ -22,7 +22,7 @@ export const userStatusEnum = pgEnum("user_status", ["active", "deleted"]);
 export const themeEnum = pgEnum("theme_preference", ["system", "light", "dark"]);
 export const textSizeEnum = pgEnum("text_size", ["small", "default", "large", "extraLarge"]);
 export const bibleTranslationEnum = pgEnum("bible_translation", ["NIV", "ESV", "KJV", "NLT", "BSB"]);
-export const readingPaperEnum = pgEnum("reading_paper", ["white", "ivory", "cream", "sepia", "dusk", "night"]);
+export const readingPaperEnum = pgEnum("reading_paper", ["cloud", "cream", "strato", "night"]);
 export const reminderKindEnum = pgEnum("reminder_kind", ["dailyStudy", "quickCheck"]);
 export const sermonPlatformEnum = pgEnum("sermon_platform", ["youtube"]);
 export const transcriptStatusEnum = pgEnum("transcript_status", [
@@ -126,7 +126,7 @@ export const userSettings = pgTable("user_settings", {
   quickCheckByDefault: boolean("quick_check_by_default").notNull().default(true),
   hapticsEnabled: boolean("haptics_enabled").notNull().default(true),
   readingTextOffset: smallint("reading_text_offset").notNull().default(0),
-  readingPaper: readingPaperEnum("reading_paper").notNull().default("white"),
+  readingPaper: readingPaperEnum("reading_paper").notNull().default("cloud"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
@@ -376,6 +376,8 @@ export const planDays = pgTable(
     readingTitle: text("reading_title").notNull(),
     /** The day's thesis from the plan step; never shown. Null for days written before it was kept. */
     focus: text("focus"),
+    /** The day in one short line, under its title on Plan Detail. Null for days written before it was. */
+    summary: text("summary"),
     // Plain strings for plans written before Read headings, never rewritten;
     // `{ heading, content }` for every plan since.
     readingParagraphs: jsonb("reading_paragraphs").$type<StoredReadingParagraph[]>().notNull(),
@@ -383,13 +385,24 @@ export const planDays = pgTable(
     clipEndSeconds: integer("clip_end_seconds"),
     /** SundayBest-chosen Scripture supporting the day ("Dive deeper"); parsed on read. */
     supportingScriptures: jsonb("supporting_scriptures").$type<unknown>().notNull().default([]),
-    /** The day's share of the sermon and its six faculties; null for days written before them. Parsed on read. */
+    /** The day's share of the sermon: its points, passages and Read coverage; null for days written before them. Parsed on read. */
     journey: jsonb("journey").$type<unknown>(),
     scriptureReferenceId: uuid("scripture_reference_id").notNull().references(() => scriptureReferences.id),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("plan_days_plan_day_uidx").on(t.planId, t.dayNumber), index("plan_days_plan_idx").on(t.planId)],
+);
+
+/** The other passages a day reads beside its own, in order (ADR 0052); the day's own stays `scriptureReferenceId`, first. */
+export const planDayScriptures = pgTable(
+  "plan_day_scriptures",
+  {
+    planDayId: uuid("plan_day_id").notNull().references(() => planDays.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    scriptureReferenceId: uuid("scripture_reference_id").notNull().references(() => scriptureReferences.id),
+  },
+  (t) => [primaryKey({ columns: [t.planDayId, t.position] })],
 );
 
 export const reflectionPrompts = pgTable(

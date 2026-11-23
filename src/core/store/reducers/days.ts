@@ -8,7 +8,8 @@ import { completed, isStudyable, startPlan, withPlan } from "./plans";
 
 type Action<Type extends AppAction["type"]> = Extract<AppAction, { type: Type }>;
 
-const ALL_STEPS: readonly StudyStep[] = ["read", "scripture", "reflect", "pray"];
+/** The steps a day can't complete without — Reflect is optional. */
+const REQUIRED_STEPS: readonly StudyStep[] = ["read", "scripture", "pray"];
 
 /** Whether every earlier day is done — a user cannot skip ahead just because its date arrived. */
 function earlierDaysDone(state: AppState, day: PlanDay): boolean {
@@ -82,7 +83,7 @@ export function completePlanDay(
   const found = workableDay(state, action.dayId, action.today);
   if (!found || !canMoveDay(found.day.status, "completed")) return state;
   const { day: before, plan } = found;
-  if (!ALL_STEPS.every((step) => before.completedSteps.includes(step))) return state;
+  if (!REQUIRED_STEPS.every((step) => before.completedSteps.includes(step))) return state;
   const quiz = listAll(state.quizzes).find((candidate) => candidate.planDayId === before.id);
   if (quiz) {
     const quizDone = listAll(state.quizAttempts).some(
@@ -93,7 +94,6 @@ export function completePlanDay(
   const day: PlanDay = {
     ...before,
     status: "completed",
-    completedSteps: [...ALL_STEPS],
     startedAt: before.startedAt ?? action.at,
     completedAt: action.at,
     updatedAt: action.at,

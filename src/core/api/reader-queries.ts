@@ -105,6 +105,9 @@ export function useUpdateSettingsMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    // One at a time, in order: a text size dragged through several steps can't
+    // have an older write's answer land after a newer one's.
+    scope: { id: "settings" },
     mutationFn: async (input: UpdateSettingsRequest) => {
       const idempotencyKey = createIdempotencyKey("settings:update");
       try {

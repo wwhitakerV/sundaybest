@@ -1,7 +1,7 @@
 import { stepBalloons } from "../logic/rise-balloons";
 import { burstBalloon, stepDamage } from "../logic/rise-damage";
 import { touchesBalloon } from "../logic/rise-drift";
-import { MODE, STRING_POINTS, type RiseGame } from "../logic/rise-rules";
+import { MODE, RISE, STRING_POINTS, type RiseGame } from "../logic/rise-rules";
 import { segmentLength } from "../logic/rise-setup";
 
 /**
@@ -14,8 +14,39 @@ import { segmentLength } from "../logic/rise-setup";
 
 /** The balloon's body, in points. */
 const BALLOON_W = 104;
-/** Where it starts, as shares of the page, and the way it's going (radians) and how fast (points/ms). */
-const START = { x: 0.32, y: 0.64, heading: -0.7, speed: 0.03 };
+/**
+ * How it comes in: somewhere along an edge (this share of it, from either
+ * end, left out), turned up to `spread` (radians) either way off straight
+ * in, at a speed between `slowest` and `fastest` (points/ms).
+ */
+const ENTRY = { inset: 0.15, spread: Math.PI / 3, slowest: 0.025, fastest: 0.045 };
+const SIDES = ["left", "right", "top", "bottom"] as const;
+/** Straight in from each edge, in radians from rightward (y runs down). */
+const INWARD = { left: 0, right: Math.PI, top: Math.PI / 2, bottom: -Math.PI / 2 };
+
+/** Where a page's balloon comes in: its edge, its place (shares of the page), its way (radians) and speed. */
+export type DrifterEntry = {
+  side: (typeof SIDES)[number];
+  x: number;
+  y: number;
+  heading: number;
+  speed: number;
+};
+
+/**
+ * A page's balloon's way in, drawn from `random` (0–1, four draws): any
+ * edge, anywhere along it, heading into the page at a slant and a pace of
+ * its own — so no two pages' balloons come in alike.
+ */
+export function drifterEntry(random: () => number): DrifterEntry {
+  const side = SIDES[Math.min(SIDES.length - 1, Math.floor(random() * SIDES.length))]!;
+  const along = ENTRY.inset + random() * (1 - ENTRY.inset * 2);
+  const heading = INWARD[side] + (random() - 0.5) * 2 * ENTRY.spread;
+  const speed = ENTRY.slowest + random() * (ENTRY.fastest - ENTRY.slowest);
+  const x = side === "left" ? 0 : side === "right" ? 1 : along;
+  const y = side === "top" ? 0 : side === "bottom" ? 1 : along;
+  return { side, x, y, heading, speed };
+}
 /** A burst one bursts this long into its page: long enough to be seen drifting. */
 const BURST_AFTER_MS = 1700;
 /** Its saved size, so at the nearest depth it's drawn at `BALLOON_W`. */
@@ -33,6 +64,7 @@ export function drifterGame(
   height: number,
   label: string,
   note: string | null,
+  entry: DrifterEntry,
 ): RiseGame {
   "worklet";
   const stage = {
@@ -46,8 +78,11 @@ export function drifterGame(
     balloonH: BALLOON_W * 1.2,
     savedScale: 1 / NEAREST,
   };
-  const x = width * START.x;
-  const y = height * START.y;
+  // At its edge, but wholly on the page: the edges are walls it bounces off.
+  const halfW = stage.balloonW / 2;
+  const halfH = stage.balloonH / 2;
+  const x = Math.min(width - halfW, Math.max(halfW, width * entry.x));
+  const y = Math.min(height - halfH * 2, Math.max(halfH, height * entry.y));
   const knotY = y + stage.balloonH / 2 + 5;
   const sx = Array.from({ length: STRING_POINTS }, () => x);
   const sy = Array.from({ length: STRING_POINTS }, (_, i) => knotY + i * segmentLength(stage, 1));
@@ -56,7 +91,15 @@ export function drifterGame(
     time: 0,
     stage,
     pairs: [
-      { question: "", right: 0, marked: -1, markedAt: 0, start: 0, outcome: 0, practice: false },
+      {
+        question: "",
+        right: 0,
+        marked: -1,
+        markedAt: 0,
+        start: 0,
+        riseMs: RISE.riseMs,
+        outcome: 0,
+      },
     ],
     balloons: [
       {
@@ -69,8 +112,8 @@ export function drifterGame(
         ...(note !== null && { note }),
         x,
         y,
-        vx: Math.cos(START.heading) * START.speed,
-        vy: Math.sin(START.heading) * START.speed,
+        vx: Math.cos(entry.heading) * entry.speed,
+        vy: Math.sin(entry.heading) * entry.speed,
         angle: 0,
         scale: 1,
         phase: 0.5,
@@ -96,10 +139,9 @@ export function drifterGame(
     scraps: [],
     glass: [],
     gains: [],
-    clearAt: -1,
     score: 0,
     stroke: { balloon: -1, lastX: 0, lastY: 0, length: 0, count: 0, startedAt: 0 },
-    events: { marks: 0, touches: 0, pops: 0, bursts: 0, saves: 0 },
+    events: { marks: 0, touches: 0, pops: 0, bursts: 0, saves: 0, shortStrokes: 0 },
   };
 }
 

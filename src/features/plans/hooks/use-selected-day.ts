@@ -1,58 +1,73 @@
 import { useState } from "react";
 
 import type { ApiPlanDaySummary } from "@/core/api/contracts";
-import type { IsoDate } from "@/types/domain";
+import { describeDaySteps, describeQuickCheckStep, isDayToday } from "../logic/day-rail";
 import {
-  describeDayHeader,
-  describeDaySteps,
-  describeDayTile,
-  describeQuickCheckStep,
-} from "../logic/day-rail";
+  describeContinue,
+  describeDayMeta,
+  describeHeaderTitle,
+  getReadingTaste,
+} from "../logic/plan-days";
 
-/** The day picked in a real API-backed Plan Detail. */
+/**
+ * The day Plan Detail shows — the day the plan's on, unless another's
+ * picked; the last day once the plan's finished: its header title, its
+ * summary, its minutes (and when it finished), its stages each with a short
+ * line naming what's in it (its Quick Check last, as one of them), and its
+ * way on.
+ */
 export function useSelectedDay(input: {
   days: readonly ApiPlanDaySummary[];
   currentDayNumber: number | null;
   quickCheckEnabled: boolean;
-  today: IsoDate;
+  /** Not started yet: its day is started, not continued, and the study isn't open to it. */
+  planReady: boolean;
+  /** Today, as a date: a locked day whose date has come waits on the day before. */
+  todayDate: string;
 }) {
-  const { days, currentDayNumber, quickCheckEnabled } = input;
+  const { days, currentDayNumber, quickCheckEnabled, planReady, todayDate } = input;
   const [pickedDay, setPickedDay] = useState<number | null>(null);
-  const selectedNumber = pickedDay ?? currentDayNumber ?? 1;
+  const selectedNumber = pickedDay ?? currentDayNumber ?? days.at(-1)?.dayNumber ?? 1;
   const day = days.find((candidate) => candidate.dayNumber === selectedNumber) ?? null;
   const pickDay = (dayNumber: number) => setPickedDay(dayNumber);
 
   if (!day) return { selectedNumber, pickDay, selected: null };
 
   const normalized = {
+    dayNumber: day.dayNumber,
     status: day.progress.status,
     completedSteps: day.progress.completedSteps,
     completedAt: day.progress.completedAt,
     scheduledOn: day.progress.scheduledOn,
-    dayNumber: day.dayNumber,
+    quickCheckStatus: quickCheckEnabled ? (day.quickCheck?.status ?? null) : null,
   } as const;
-  const locked = normalized.status === "locked";
-  const today = describeDayTile(normalized, currentDayNumber, { locked }).today;
+  const today = isDayToday(normalized, currentDayNumber);
   const steps = describeDaySteps(
     normalized,
     {
-      readingTitle: day.reading.title,
-      scriptureReference: day.scriptureReference.reference,
-      reflectionCount: day.reflectionPrompts.length,
+      reading: getReadingTaste(day.reading.paragraphs),
+      passages: day.scriptureReferences.map(({ reference }) => reference),
+      questionCount: day.reflectionPrompts.length,
+      prayer: day.prayer.title,
     },
-    { today, locked },
+    { today },
   );
+  const quickCheck = describeQuickCheckStep(normalized, quickCheckEnabled ? day.quickCheck : null);
+  const allSteps = quickCheck ? [...steps, quickCheck] : steps;
 
   return {
     selectedNumber,
     pickDay,
     selected: {
       day,
-      header: describeDayHeader(normalized, { minutes: day.estimatedMinutes, steps, locked }),
-      steps,
-      quickCheck: describeQuickCheckStep(normalized, quickCheckEnabled ? day.quickCheck : null, {
-        locked,
+      headerTitle: describeHeaderTitle(normalized, { today }),
+      summary: day.summary,
+      meta: describeDayMeta({
+        minutes: day.estimatedMinutes,
+        finishedAt: normalized.status === "completed" ? normalized.completedAt : null,
       }),
+      steps: allSteps,
+      continue: describeContinue(normalized, { planReady, todayDate }),
     },
   };
 }

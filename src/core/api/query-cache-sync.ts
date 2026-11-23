@@ -10,6 +10,7 @@ import {
   listPlansResponseSchema,
 } from "./contracts";
 import { apiQueryKeys } from "./query-keys";
+import { isStudyDayCacheable } from "./study-cacheable";
 import { offlineCacheKeys, persistServerCache } from "./offline-cache";
 import { removeCachedResource } from "@/core/storage/api-resource-cache";
 
@@ -60,7 +61,7 @@ export async function persistStudyCaches(
   const study = queryClient.getQueryData<StudyDayEnvelope>(
     apiQueryKeys.studyDay(planId, dayNumber),
   );
-  const studyPersistence = study?.day.scripture.cacheAllowed
+  const studyPersistence = study && isStudyDayCacheable(study.day)
     ? persistServerCache({
         cacheKey: offlineCacheKeys.studyDay(planId, dayNumber),
         resourceType: "studyDay",

@@ -28,6 +28,33 @@ Used by the game (`features/rise`) and Home's preview (`features/home`).
 
 ## The game
 
+Each pair rises in its own time (`RISE.pace`, carried as `Pair.riseMs`): the
+last two quicker. `rise-surge` times the surge in each pair's last moments;
+`rise-feel` the "+2.9s" spring and the sky's strength; `rise-pen` the
+scripted pen Home's preview and walkthrough draw with; `rise-run` the kept
+run (versioned: ADR 0054).
+
+**The walkthrough** (`rise-tutorial`) is one pair played on two clocks — the
+board's held while a fingertip paints over the wrong answer — and Home's
+key art draws its pair and scribble from it. `riseTimeAt` says when a
+rising pair is centred at a height, for a coach that stops the board with
+the pair in view. `riseKeyArt` (`rise-key-art`) is Home's key
+art: a run under way — a missed pair's black mess, a saved one in the sky —
+its third pair half a second from the line, scribbled over; with a bare twin
+(the run is deterministic, so played again it's the same board) and the
+stroke traced for the fingertip. `RiseStillBoard` draws any of them still — the
+board, its question, the fingertip (`RiseFingertip`). `RiseSky` carries the
+board's sky up past its top, behind a header to the top of the screen, at
+the strength the board draws it (`skyNow`). `isPracticeDone` says
+whether RISE is learned: the practice round had, or a real day played.
+`RISE_PRACTICE` is that round's two pairs, at `RISE_PRACTICE_PACE`. The
+board counts strokes too short to mark (`events.shortStrokes`, a tap) so the
+coach can say a tap won't count.
+game card: one pair on a loop, on two clocks — the walkthrough's always runs,
+the board's stops while a fingertip paints over the wrong answer and taps the
+right one (no mark), then plays on at true speed to the line. Four captions,
+leading with "Let the right answer rise."; a different mark each loop.
+
 Worklets on the UI thread, in screen points (`logic/`): `rise-setup` (the
 stage, a new game), `rise-balloons` (rising, strings), `rise-drift` (the
 saved and the survivor, adrift as in space: depth, cruise, bounces;

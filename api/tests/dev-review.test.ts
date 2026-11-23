@@ -26,7 +26,7 @@ test("the review lists recent plans, newest first", async () => {
   }
 });
 
-test("a plan's review shows every day's Read, Scripture, points, and faculties", async () => {
+test("a plan's review shows every day's Read, Scripture, and points", async () => {
   const harness = await apiHarness();
   try {
     const planId = await builtPlan(harness);
@@ -37,12 +37,10 @@ test("a plan's review shows every day's Read, Scripture, points, and faculties",
     assert.equal(days.length, 2);
     const [first] = days;
     assert.equal(first.passage, "John 3:16");
-    assert.deepEqual(first.alsoReferenced, ["Psalm 23", "Ephesians 2"]);
+    assert.deepEqual(first.alsoReferenced, ["Psalm 23:1-6", "Ephesians 2:1-22"]);
     assert.deepEqual(first.points.map((point: { id: string }) => point.id), ["p1"]);
     assert.deepEqual(first.readingParagraphs[0].pointIds, ["p1"]);
     assert.equal(first.prayer.title, "Prayer");
-    assert.deepEqual(first.faculties.map((entry: { faculty: string }) => entry.faculty), ["see", "hear", "understand", "do", "speak", "examine"]);
-    assert.equal(first.faculties[0].answer, "Wait with patience and keep trusting through the storm, as see learns on day 1.");
   } finally {
     await harness.close();
   }
@@ -67,7 +65,8 @@ test("a plan's review shows what its generation repaired", async () => {
   try {
     const planId = await builtPlan(harness, 1);
     const clean = await harness.app.inject({ method: "GET", url: `/dev/admin/plans/${planId}/review` });
-    assert.deepEqual(clean.json().notes, []);
+    // The fixture's sermon names Ephesians 2 without verses: a long chapter, read whole.
+    assert.deepEqual(clean.json().notes, ["Ephesians 2 was named without verses; it's read whole."]);
     await harness.pg.query(`update plan_generations set notes = '["Ephesians 2 was on no day; it was added to day 1."]'::jsonb`);
     const noted = await harness.app.inject({ method: "GET", url: `/dev/admin/plans/${planId}/review` });
     assert.deepEqual(noted.json().notes, ["Ephesians 2 was on no day; it was added to day 1."]);
@@ -76,7 +75,7 @@ test("a plan's review shows what its generation repaired", async () => {
   }
 });
 
-test("a plan written before the faculties shows its Read with none", async () => {
+test("a plan written before its points were kept shows its Read with none", async () => {
   const harness = await apiHarness();
   try {
     const planId = await builtPlan(harness, 1);
@@ -84,7 +83,7 @@ test("a plan written before the faculties shows its Read with none", async () =>
     await harness.pg.query("update plans set formation = null");
     const review = await harness.app.inject({ method: "GET", url: `/dev/admin/plans/${planId}/review` });
     assert.equal(review.statusCode, 200, review.body);
-    assert.deepEqual(review.json().days[0].faculties, []);
+    assert.deepEqual(review.json().days[0].points, []);
     assert.deepEqual(review.json().plan.points, []);
   } finally {
     await harness.close();

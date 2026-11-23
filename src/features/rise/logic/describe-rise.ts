@@ -1,5 +1,14 @@
-import { RISE, formatRiseDay, formatSpare, type RiseQuestion } from "@/entities/rise";
-import { scoreOf, spareMs, verdictOf, type RiseRun, type RiseVerdict } from "./rise-run";
+import {
+  formatRiseDay,
+  formatSpare,
+  questionSpareMs,
+  scoreOf,
+  spareMs,
+  verdictOf,
+  type RiseQuestion,
+  type RiseRun,
+  type RiseVerdict,
+} from "@/entities/rise";
 
 /** The bank's categories, as a reader would name them; a new one is named from its key. */
 const CATEGORY_NAMES: Record<string, string> = {
@@ -55,7 +64,7 @@ export function describeRise(run: RiseRun, questions: readonly RiseQuestion[], d
       question: question?.question ?? "",
       answer: asked.answers[asked.right],
       verdict: verdictOf(asked),
-      time: verdictOf(asked) === "right" ? formatSpare(RISE.riseMs - asked.markedAt) : null,
+      time: verdictOf(asked) === "right" ? formatSpare(questionSpareMs(run, index)) : null,
       fact: question?.fact ?? "",
     };
   });

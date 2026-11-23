@@ -3,50 +3,51 @@ import { useRouter } from "expo-router";
 
 import type { ApiPlanDetail } from "@/core/api/contracts";
 import { usePlanQuery, useStartPlanMutation } from "@/core/api/plan-queries";
-import {
-  describePlanHero,
-  describePlanStanding,
-  getHeroPalette,
-  quickCheckHref,
-  studyHref,
-} from "@/entities/plan";
+import { useStudyDayQuery } from "@/core/api/study-queries";
+import { describePlanHero, quickCheckHref, studyHref } from "@/entities/plan";
 import { selectionFeedback, tapFeedback } from "@/core/haptics/haptics";
 import { useToday } from "@/core/store";
-import { seriesLine } from "@/entities/sermon";
-import { useTheme } from "@/theme";
-import { describeDayCards } from "../logic/day-cards";
-import { describeDayTile, type DayStepKey } from "../logic/day-rail";
+import { describeDayPills, type DayStepKey } from "../logic/day-rail";
+import { describeNextStep, nextStepOf, openDayOf } from "../logic/next-step";
 import { describePlanAbout } from "../logic/plan-about";
-import { STUDY_STEPS } from "../logic/study-steps";
+import { describeFolio, describeIssue } from "../logic/plan-library";
+import { findNextStep, isStudyDone } from "../logic/study-steps";
 import { usePlanMoreMenu } from "./use-plan-more-menu";
 import { useSelectedDay } from "./use-selected-day";
 import { useClearReadyBuild } from "./use-clear-ready-build";
 import { usePrefetch } from "@/core/api/prefetch";
 
 /**
- * One plan, as its pages show it — Plan Overview, and a page of the Plans
- * tab: its hero words, its days, the day picked, About this plan, its menu,
- * and every way into its study. Backed by the API's plan detail.
+ * One plan, as its page shows it — Plan Overview, and the library's lead:
+ * its days in the dock, the day shown, the sermon it was made from and
+ * About this plan, its menu, and every way into its study; and for
+ * the library's lead (`issue`), its folio and the step waiting. Backed by
+ * the API's plan detail.
  */
 export function usePlanDetail(planId: string) {
   const router = useRouter();
-  const theme = useTheme();
   const planQuery = usePlanQuery(planId);
   useClearReadyBuild(planId);
   const startMutation = useStartPlanMutation();
   const plan = planQuery.data?.plan ?? null;
   const more = usePlanMoreMenu(planId);
-  const today = useToday();
   const days = plan?.days ?? [];
   const currentDayNumber = plan?.progress.currentDayNumber ?? null;
+  // Today's date: a locked day whose date has come waits on the day before.
+  const todayDate = useToday();
   const { selectedNumber, pickDay, selected } = useSelectedDay({
     days,
     currentDayNumber,
     quickCheckEnabled: plan?.quickCheckEnabled ?? false,
-    today,
+    planReady: plan?.status === "ready",
+    todayDate,
   });
 
   const currentDay = plan?.currentDay ?? null;
+  // The step waiting, in its own words — the day's Scripture fetched only when that's the step.
+  const waitingDay = plan ? openDayOf(plan) : null;
+  const versesWanted = waitingDay !== null && nextStepOf(waitingDay) === "scripture";
+  const studyDay = useStudyDayQuery(planId, versesWanted ? waitingDay.dayNumber : 0).data?.day;
   // Continue opens already loaded: today's study is fetched while the plan's read.
   const prefetch = usePrefetch();
   const openDay =
@@ -110,7 +111,8 @@ export function usePlanDetail(planId: string) {
     } as const;
   }
 
-  const colors = plan.sermon.thumbnailColors;
+  // Its Scripture for the folio, and its first takeaway for when no step's waiting.
+  const issueLines = describeIssue(plan);
 
   return {
     found: true,
@@ -118,46 +120,34 @@ export function usePlanDetail(planId: string) {
     error: null,
     retry: () => void planQuery.refetch(),
     planId,
-    totalDays: plan.lengthDays,
-    hero: words && {
-      title: plan.title,
-      series: seriesLine(plan.sermon),
-      church: plan.sermon.church,
-      thumbnailUrl: plan.sermon.thumbnailUrl,
-      colors,
-      words,
-      totalDays: plan.lengthDays,
-      completedDayCount: plan.progress.completedDays,
-    },
-    /** The plan featured at the top of its page on Plans (`PlanFeature`), as Home features one. */
-    feature: words && {
-      title: plan.title,
-      series: seriesLine(plan.sermon),
-      church: plan.sermon.church,
-      thumbnailUrl: plan.sermon.thumbnailUrl,
-      ...describePlanStanding({
-        status: plan.status,
-        currentDay: currentDay?.dayNumber ?? plan.lengthDays,
-        totalDays: plan.lengthDays,
-      }),
-      today: words.today,
-      action: words.action,
-      waiting,
+    /**
+     * The plan leading the library (`PlanIssue`): its folio, and the step
+     * waiting in its own words — its first takeaway when nothing is.
+     */
+    issue: words && {
+      folio: describeFolio(plan, issueLines.passage),
+      standfirst:
+        (waitingDay && describeNextStep(waitingDay, studyDay?.scripture.verses ?? null)) ??
+        issueLines.standfirst,
     },
     continueLabel: words?.action ?? null,
     continueWaiting: waiting,
     about: describePlanAbout(plan.about),
-    light: getHeroPalette(colors, theme.colors.featureBackdrop).light,
-    tiles: days.map((day) =>
-      describeDayTile(
-        {
-          dayNumber: day.dayNumber,
-          status: day.progress.status,
-          scheduledOn: day.progress.scheduledOn,
-        },
-        currentDayNumber,
-        { locked: day.progress.status === "locked" },
-      ),
+    /** The sermon it was made from, opening About this plan: its title, the channel that posted it, its artwork. */
+    sermon: {
+      title: plan.title,
+      channel: plan.sermon.church,
+      thumbnailUrl: plan.sermon.thumbnailUrl,
+    },
+    /** Its days in the dock (`DayBar`): always seven slots, and the one shown. */
+    dayPills: describeDayPills(
+      days.map((day) => ({
+        dayNumber: day.dayNumber,
+        status: day.progress.status,
+        scheduledOn: day.progress.scheduledOn,
+      })),
+      currentDayNumber,
+      todayDate,
     ),
     selectedNumber,
     selected,
@@ -166,33 +156,6 @@ export function usePlanDetail(planId: string) {
       pickDay(dayNumber);
     },
     openCurrentDay,
-    /** Its days as a plan page's cards show them. */
-    dayCards: describeDayCards(days, currentDayNumber),
-    /**
-     * A day's card tapped: an open day goes straight into its study — the
-     * plan's day where it was left — a plan not started is started first,
-     * and a day not open yet stays where it is.
-     */
-    openDay: (dayNumber: number) => {
-      const day = days.find((candidate) => candidate.dayNumber === dayNumber);
-      if (!day || startMutation.isPending) return;
-      if (day.progress.status === "locked") {
-        selectionFeedback();
-        return;
-      }
-      tapFeedback();
-      if (plan.status === "ready") {
-        startMutation.mutate(plan.id, {
-          onSuccess: ({ plan: startedPlan }) => router.push(studyHref(startedPlan.id, dayNumber)),
-        });
-        return;
-      }
-      if (dayNumber === currentDayNumber && plan.status === "active") {
-        openCurrentStudy(router, plan);
-        return;
-      }
-      router.push(studyHref(plan.id, dayNumber));
-    },
     more,
     openStep: (key: DayStepKey) => {
       if (!selected || startMutation.isPending) return;
@@ -235,13 +198,16 @@ function openCurrentStudy(router: ReturnType<typeof useRouter>, plan: ApiPlanDet
     plan.days.at(-1);
   if (!day) return;
 
-  const studyDone = STUDY_STEPS.every(({ key }) => day.progress.completedSteps.includes(key));
-  if (studyDone && day.quickCheck && day.progress.status !== "completed") {
+  // Devotion, Scripture and Pray done (Reflect's optional): on to the Quick Check's launch.
+  if (
+    isStudyDone(day.progress.completedSteps) &&
+    day.quickCheck &&
+    day.progress.status !== "completed"
+  ) {
     router.push(quickCheckHref(plan.id, day.dayNumber));
     return;
   }
 
-  const nextStep =
-    STUDY_STEPS.find(({ key }) => !day.progress.completedSteps.includes(key))?.key ?? "read";
+  const nextStep = findNextStep(day.progress.completedSteps) ?? "read";
   router.push(studyHref(plan.id, day.dayNumber, nextStep));
 }

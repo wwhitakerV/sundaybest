@@ -11,14 +11,14 @@ export type PlanHeroWords = {
 };
 
 /** Where a plan stands, in two parts: what it is ("IN PROGRESS") and how far ("DAY 3 OF 7"). */
-export type PlanStanding = { label: string; standing: string };
+type PlanStanding = { label: string; standing: string };
 
 /**
  * A plan's standing as a featured plan sets it — the label at the left, how
  * far at the right: under way, the day it's on of all of them; otherwise, its
  * length.
  */
-export function describePlanStanding(input: {
+function describePlanStanding(input: {
   status: PlanStatus;
   currentDay: number;
   totalDays: number;

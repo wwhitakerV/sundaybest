@@ -10,6 +10,8 @@ describe("ScriptureStep", () => {
       <ScriptureStep
         dayNumber={1}
         passage={studyDayContent().scripture}
+        order={1}
+        total={1}
         onChangeTranslation={jest.fn()}
       />,
     );

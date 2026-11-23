@@ -7,12 +7,15 @@ import {
   type SkPathBuilder,
 } from "@shopify/react-native-skia";
 
-import { MODE, RISE, STRING_POINTS, type Balloon, type RiseGame } from "../logic/rise-rules";
+import { MODE, STRING_POINTS, type Balloon, type RiseGame } from "../logic/rise-rules";
 import { hash01 } from "../logic/rise-setup";
 import { balloonShapes, drawBalloon, type Look } from "./draw-balloon";
+import { paintOf } from "./draw-paint";
+import { drawAtmosphere, drawGains } from "./draw-payoffs";
 
 /**
- * The whole board, one frame, back to front: the atmosphere's line; the
+ * The whole board, one frame, back to front: the atmosphere's sky, deepening
+ * with each balloon saved, and its line; the
  * paint that's landed, and the drips running from it; white flecks on the
  * glass; scraps at rest; the saved balloons far to near, each over its own
  * string; the other strings; the rising ones, each over a faint shadow; scraps still falling; and drops in the
@@ -27,23 +30,8 @@ const LINE = { width: 1, opacity: 0.22 };
 const STRING = { width: 1.1, opacity: 0.5 };
 /** A balloon's shadow: faint, soft, below and to the right of the light. */
 const SHADOW = { opacity: 0.07, blur: 9, dx: 4, dy: 8, size: 0.45 };
-/**
- * Time kept, rising off a saved pair: how far it rises, from when it starts
- * to fade (a share of its life), its plus — drawn, as the face has none —
- * as a share of the face's size, and the room after it.
- */
-const GAIN = { above: 10, rise: 44, fadeFrom: 0.6, plus: 0.5, bar: 0.12, room: 0.12 };
 /** A scrap's corners, and how flat it lies caught on the line. */
 const SCRAP = { corners: 7, draped: 0.55 };
-
-function paintOf(color: string, opacity = 1) {
-  "worklet";
-  const paint = Skia.Paint();
-  paint.setAntiAlias(true);
-  paint.setColor(Skia.Color(color));
-  paint.setAlphaf(opacity);
-  return paint;
-}
 
 /** The line between the atmosphere and the field. */
 function drawLine(canvas: SkCanvas, game: RiseGame, look: Look): void {
@@ -179,36 +167,11 @@ function drawDrops(canvas: SkCanvas, game: RiseGame, look: Look): void {
   canvas.drawPath(path.detach(), paintOf(look.ink));
 }
 
-/** Each saved pair's "+2.9s", over its balloon's top as it crosses, drifting up off it and fading. */
-function drawGains(canvas: SkCanvas, game: RiseGame, look: Look): void {
-  "worklet";
-  const font = look.font;
-  if (!font) return;
-  const size = font.getSize();
-  for (let i = 0; i < game.gains.length; i += 4) {
-    const life = (game.time - game.gains[i + 2]!) / RISE.gainMs;
-    if (life < 0 || life >= 1) continue;
-    const words = `${(game.gains[i + 3]! / 1000).toFixed(1)}s`;
-    const bounds = font.measureText(words);
-    const plus = size * GAIN.plus;
-    const b = game.balloons[game.gains[i]!];
-    if (!b) continue;
-    const top = b.y - (game.stage.balloonH / 2) * b.scale;
-    const left = b.x - (plus + size * GAIN.room + bounds.width) / 2;
-    const baseline = top - GAIN.above - GAIN.rise * (1 - (1 - life) ** 3);
-    const paint = paintOf(look.gain, life < GAIN.fadeFrom ? 1 : (1 - life) / (1 - GAIN.fadeFrom));
-    const middle = baseline - bounds.height / 2;
-    const bar = size * GAIN.bar;
-    canvas.drawRect(Skia.XYWHRect(left, middle - bar / 2, plus, bar), paint);
-    canvas.drawRect(Skia.XYWHRect(left + plus / 2 - bar / 2, middle - plus / 2, bar, plus), paint);
-    canvas.drawText(words, left + plus + size * GAIN.room - bounds.x, baseline, paint, font);
-  }
-}
-
 /** The board as it stands, drawn on `canvas`. */
 export function drawRise(canvas: SkCanvas, game: RiseGame, look: Look): void {
   "worklet";
   const shapes = balloonShapes(game.stage);
+  drawAtmosphere(canvas, game, look);
   drawLine(canvas, game, look);
   drawSplats(canvas, game, look);
   drawGlass(canvas, game, look);

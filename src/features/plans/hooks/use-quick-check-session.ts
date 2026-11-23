@@ -11,11 +11,9 @@ import {
   useStartQuizAttemptMutation,
   useSubmitQuizAnswerMutation,
 } from "@/core/api/quiz-queries";
-import { useWeekQuery } from "@/core/api/reader-queries";
 import { useCompleteStudyDayMutation } from "@/core/api/study-queries";
-import { useToday } from "@/core/store";
-import { getWeekStartSunday } from "@/utils/dates/getWeekStartSunday";
 import { successFeedback, tapFeedback, warningFeedback } from "@/core/haptics/haptics";
+import { describeQuickCheckLaunch } from "../logic/quick-check-launch";
 import {
   getQuickCheckAction,
   getQuickCheckPage,
@@ -23,6 +21,7 @@ import {
   type QuickCheckAction,
 } from "../logic/quick-check";
 import { describeQuizReview, toQuestionViews } from "../logic/quick-check-review";
+import { stepsLeftToUnlock } from "../logic/study-steps";
 import type { QuestionResult, QuickCheckQuestionView, QuizStatus } from "../types";
 import { useStudyRoute } from "./use-study-route";
 
@@ -67,14 +66,26 @@ export function useQuickCheckSession() {
   const status: QuizStatus = movingOn
     ? "inProgress"
     : (apiSession?.attempt.status ?? standing?.status ?? "notStarted");
+  // The attempt gone on into this visit. Its launch always shows first: an attempt under way, or
+  // one just taken again, opens there — never straight on a question.
+  const [launched, setLaunched] = useState<string | null>(null);
+  const atLaunch = status === "inProgress" && !movingOn && launched !== attemptId;
+  const answeredCount = apiSession?.answers.length ?? 0;
   const questionCount = apiSession?.quiz.questions.length ?? standing?.questionCount ?? 0;
   const questions = useMemo<QuickCheckQuestionView[]>(
     () => toQuestionViews(apiSession),
     [apiSession],
   );
-  // The first Quick Check the reader meets says what it's for: none finished yet, anywhere.
-  const week = useWeekQuery(getWeekStartSunday(useToday())).data;
-  const firstTime = week ? week.summary.right + week.summary.missed === 0 : false;
+  // Its launch: the day done (or the step left), and what it covers — opened from Plan Detail
+  // before the study's done, it shows locked.
+  const completedSteps = summaryDay?.progress.completedSteps ?? day?.progress.completedSteps ?? [];
+  const launch = describeQuickCheckLaunch({
+    dayNumber,
+    questionCount,
+    breakdown: standing?.breakdown,
+    stepsLeft: stepsLeftToUnlock(completedSteps),
+    answered: status === "inProgress" ? answeredCount : 0,
+  });
   const current = questions.at(currentIndex);
   const currentAnswer = current
     ? (apiSession?.answers.find((answer) => answer.questionId === current.id) ?? null)
@@ -87,7 +98,7 @@ export function useQuickCheckSession() {
   const selectedChoiceId = current ? (selectedChoices[current.id] ?? null) : null;
   const score = apiSession?.score ?? null;
   const review = describeQuizReview(questions, apiSession?.answers ?? []);
-  const page = getQuickCheckPage({ status, currentIndex, questionCount });
+  const page = getQuickCheckPage({ status, currentIndex, questionCount, atLaunch });
   const busy =
     startAttempt.isPending ||
     submitAnswer.isPending ||
@@ -98,6 +109,10 @@ export function useQuickCheckSession() {
     status,
     result: currentResult,
     isLastQuestion: currentIndex === questionCount - 1,
+    atLaunch,
+    answeredCount,
+    // Start waits for the day's study (the API refuses it before then, too), saying what's left.
+    locked: launch.status.unlocked ? null : launch.status.text,
   });
   const loading = route.loading || (shouldLoadSession && sessionQuery.isPending);
   const found = Boolean(plan && day && standing && quizId && questionCount > 0);
@@ -108,7 +123,15 @@ export function useQuickCheckSession() {
     try {
       if (nextAction.kind === "start") {
         tapFeedback();
-        await startAttempt.mutateAsync();
+        const started = await startAttempt.mutateAsync();
+        setLaunched(started.attempt.id);
+        return;
+      }
+
+      // From the launch into the attempt under way, where it was left.
+      if (nextAction.kind === "resume") {
+        tapFeedback();
+        setLaunched(attemptId);
         return;
       }
 
@@ -157,9 +180,11 @@ export function useQuickCheckSession() {
     if (busy || !quizId) return;
     tapFeedback();
     try {
-      const session = await retake.mutateAsync(quizId);
+      await retake.mutateAsync(quizId);
       setSelectedChoices({});
-      setPosition({ attemptId: session.attempt.id, index: 0 });
+      // The new attempt opens on its launch, then question 1 (`getResumeIndex`).
+      setPosition(null);
+      setLaunched(null);
     } catch {
       Alert.alert(
         "Couldn't start it again",
@@ -196,7 +221,9 @@ export function useQuickCheckSession() {
     },
     dayNumber,
     questionCount,
-    firstTime,
+    launch,
+    /** Its launch is showing — before any attempt, or before going on into one under way. */
+    atLaunch,
     questions,
     attempt: apiSession?.attempt ?? null,
     status,

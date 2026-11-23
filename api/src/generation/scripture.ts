@@ -97,6 +97,26 @@ export function namedChapters(source: string): string[] {
 }
 
 /**
+ * The verses the sermon first names in a chapter ("Ephesians 1:13" → 13–13),
+ * or null when it names the chapter only.
+ */
+export function namedVerses(source: string, chapter: string): { verseStart: number; verseEnd: number } | null {
+  const spoken = normalizeSpokenReference(source);
+  for (const match of spoken.matchAll(referencePattern())) {
+    const book = aliases.get(match[1]!)!;
+    if (`${book === "Psalms" ? "Psalm" : book} ${Number(match[2])}` !== chapter || match[3] === undefined) continue;
+    const verseStart = Number(match[3]);
+    return { verseStart, verseEnd: Math.max(verseStart, Number(match[4] ?? match[3])) };
+  }
+  return null;
+}
+
+/** "Psalm 23", as `namedChapters` names it. */
+export function chapterName(passage: { book: string; chapter: number }): string {
+  return `${passage.book === "Psalms" ? "Psalm" : passage.book} ${passage.chapter}`;
+}
+
+/**
  * A second chapter named with the first — "Genesis 1 and 2" — when the first
  * was named alone, not with verses: the chapter, or null.
  */

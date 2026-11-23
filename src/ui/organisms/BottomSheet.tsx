@@ -33,6 +33,12 @@ export type BottomSheetProps = {
   titleAccessory?: ReactNode;
   /** Its title's voice: the app's own (the default), or editorial — the serif, a size smaller. */
   titleStyle?: "app" | "editorial";
+  /**
+   * Its title drawn at its top (the default) — or only its grabber, for a
+   * sheet whose content opens with its own heading (About this plan). It's
+   * announced as `accessibilityLabel` either way.
+   */
+  showTitle?: boolean;
   children: ReactNode;
 };
 
@@ -54,6 +60,7 @@ export function BottomSheet({
   onDiscard,
   titleAccessory,
   titleStyle = "app",
+  showTitle = true,
   children,
 }: BottomSheetProps) {
   const theme = useTheme();
@@ -100,26 +107,28 @@ export function BottomSheet({
           <GestureDetector gesture={gesture}>
             <View testID={`${testID}-handle`} style={styles.handle}>
               <SheetGrabber testID={`${testID}-grabber`} />
-              <View style={styles.titleRow}>
-                {titleStyle === "editorial" ? (
-                  <SerifTitle variant="title" accessibilityRole="header" style={styles.title}>
-                    {accessibilityLabel}
-                  </SerifTitle>
-                ) : (
-                  <SFProTitle accessibilityRole="header" style={styles.title}>
-                    {accessibilityLabel}
-                  </SFProTitle>
-                )}
-                {titleAccessory}
-                {onDiscard && (
-                  <HeaderIconButton
-                    testID={`${testID}-discard`}
-                    icon={X}
-                    accessibilityLabel="Close without saving"
-                    onPress={onDiscard}
-                  />
-                )}
-              </View>
+              {showTitle && (
+                <View style={styles.titleRow}>
+                  {titleStyle === "editorial" ? (
+                    <SerifTitle variant="title" accessibilityRole="header" style={styles.title}>
+                      {accessibilityLabel}
+                    </SerifTitle>
+                  ) : (
+                    <SFProTitle accessibilityRole="header" style={styles.title}>
+                      {accessibilityLabel}
+                    </SFProTitle>
+                  )}
+                  {titleAccessory}
+                  {onDiscard && (
+                    <HeaderIconButton
+                      testID={`${testID}-discard`}
+                      icon={X}
+                      accessibilityLabel="Close without saving"
+                      onPress={onDiscard}
+                    />
+                  )}
+                </View>
+              )}
             </View>
           </GestureDetector>
           {children}

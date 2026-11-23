@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-/** The six faculties every interactive day has, in the order the board shows them. */
-export const FACULTIES = ["see", "hear", "understand", "do", "speak", "examine"] as const;
-export type Faculty = (typeof FACULTIES)[number];
-
 /** What a point of the sermon is: something it teaches, warns, promises, or calls people to do. */
 export const POINT_KINDS = ["teaching", "warning", "promise", "call"] as const;
 
@@ -33,39 +29,15 @@ export const referencedPassageSchema = z.object({
 });
 
 /**
- * One faculty of a day: a question to the reader, answered from what the
- * sermon teaches at one of the day's points — written in the plan's voice,
- * never a caption quote — with an optional transition and reflection around
- * it, and a commitment.
- */
-export const facultyEntrySchema = z.object({
-  faculty: z.enum(FACULTIES),
-  /** The day's point the answer comes from. */
-  pointId: z.string().trim().min(1).max(40),
-  transition: z.string().trim().min(1).max(120).nullable(),
-  question: z.string().trim().min(1).max(200),
-  answer: z.string().trim().min(1).max(600),
-  reflection: z.string().trim().min(1).max(120).nullable(),
-  commitment: z.string().trim().min(1).max(160),
-});
-
-/** A point of the day no faculty answers, listed at the day's end by its own statement. */
-export const endingPointSchema = z.object({
-  pointId: z.string().trim().min(1).max(40),
-  statement: z.string().trim().min(1).max(300),
-});
-
-/**
  * What a day carries of the whole sermon: its points, the passages the sermon
- * names in its part beyond the day's own, which points each Read section
- * covers, and its six faculties with the points no faculty answers at its end.
+ * names in its part beyond the day's own, and which points each Read section
+ * covers. Kept for the review and for plan reuse; days saved with more (the
+ * parked interactive mode's faculties) still read, their extra keys dropped.
  */
 export const dayJourneySchema = z.object({
-  pointIds: z.array(z.string().trim().min(1).max(40)).min(1),
+  pointIds: z.array(z.string().trim().min(1).max(40)).min(1).max(60),
   alsoReferenced: z.array(referencedPassageSchema).max(30),
-  readingPointIds: z.array(z.array(z.string().trim().min(1).max(40))),
-  faculties: z.array(facultyEntrySchema).length(FACULTIES.length),
-  ending: z.array(endingPointSchema).max(20),
+  readingPointIds: z.array(z.array(z.string().trim().min(1).max(40)).max(60)).max(60),
 });
 
 /** The plan's inventory of the sermon: every point it makes. */
@@ -74,7 +46,3 @@ export const planFormationSchema = z.object({
 });
 
 export type SermonPoint = z.infer<typeof sermonPointSchema>;
-export type EndingPoint = z.infer<typeof endingPointSchema>;
-export type FacultyEntry = z.infer<typeof facultyEntrySchema>;
-export type DayJourney = z.infer<typeof dayJourneySchema>;
-export type PlanFormation = z.infer<typeof planFormationSchema>;

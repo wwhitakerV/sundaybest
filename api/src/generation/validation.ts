@@ -1,8 +1,9 @@
+import { createBibleStore } from "../bible/bible-store.js";
 import { AppError } from "../http/errors.js";
 import type { BibleProvider } from "../providers/bible-provider.js";
 import type { PlanGenerationInput } from "../providers/plan-generation-provider.js";
 import { generatedPlanSchema, type GeneratedPlan } from "./schema.js";
-import { canonicalizeCitation, canonicalizeScripture, chapterIsNamed, referenceIsNamed, type ScriptureRange } from "./scripture.js";
+import { canonicalizeCitation, canonicalizeScripture, chapterIsNamed, chapterName, namedChapters, type ScriptureRange } from "./scripture.js";
 import { assertPassageReads, readsInEveryBundledTranslation } from "./scripture-text.js";
 import { clipIsValid } from "./clip.js";
 import { normalizeSourceText } from "./transcript.js";
@@ -14,6 +15,18 @@ const QUICK_CHECK_CHOICES = 4;
 
 function reject(message: string): never { throw new AppError("INTERNAL", message); }
 
+let bible: ReturnType<typeof createBibleStore> | null = null;
+
+/** Every chapter the sermon names (and the Bible has) is read on some day: as its passage, or beside it. */
+function assertEveryChapterRead(plan: GeneratedPlan, source: string): void {
+  bible ??= createBibleStore();
+  const store = bible;
+  const read = new Set(plan.days.flatMap((day) => [day.scripture, ...(day.journey?.alsoReferenced ?? [])].map(chapterName)));
+  for (const chapter of namedChapters(source)) {
+    if (store.chapterExists(chapter) && !read.has(chapter)) reject(`${chapter} is named in the sermon but read on no day`);
+  }
+}
+
 export function validatePlanStructure(plan: GeneratedPlan, input: PlanGenerationInput): void {
   if (!generatedPlanSchema.safeParse(plan).success) reject("Generated content failed schema validation");
   if (plan.days.length !== input.lengthDays) reject("Generated plan has the wrong number of days");
@@ -21,9 +34,11 @@ export function validatePlanStructure(plan: GeneratedPlan, input: PlanGeneration
   const real = plan.generator.provider !== "development";
   const segments = input.transcriptSegments;
   const source = normalizeSourceText(segments?.map((s) => s.text).join(" ") ?? input.transcript);
+  // About lists the days' passages; each is in a chapter the sermon names.
   for (const citation of plan.about.scripturesReferenced) {
-    if (real && !referenceIsNamed(source, canonicalizeCitation(citation))) reject(`Scriptures referenced: ${citation.reference} is not named in the transcript`);
+    if (real && !chapterIsNamed(source, canonicalizeCitation(citation))) reject(`Scriptures referenced: ${citation.reference} is not named in the transcript`);
   }
+  if (real) assertEveryChapterRead(plan, source);
   plan.days.forEach((day, index) => {
     const earlier = plan.days.slice(0, index).find((other) => other.scripture.book === day.scripture.book && other.scripture.chapter === day.scripture.chapter
       && other.scripture.verseStart <= day.scripture.verseEnd && day.scripture.verseStart <= other.scripture.verseEnd);

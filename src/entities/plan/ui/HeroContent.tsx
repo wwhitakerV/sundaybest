@@ -48,7 +48,7 @@ export type HeroPlan = {
 };
 
 /** Continue as it hands over elsewhere and back. */
-export type ContinueHandOver = {
+type ContinueHandOver = {
   style?: StyleProp<AnimatedStyle<ViewStyle>>;
   /** Whether Continue's here to press — not while it's handed over. */
   shown: boolean;

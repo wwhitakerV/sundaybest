@@ -42,10 +42,9 @@ function markGame(): RiseGame {
     scraps: [],
     glass: [],
     gains: [],
-    clearAt: -1,
     score: 0,
     stroke: { balloon: -1, lastX: 0, lastY: 0, length: 0, count: 0, startedAt: 0 },
-    events: { marks: 0, touches: 0, pops: 0, bursts: 0, saves: 0 },
+    events: { marks: 0, touches: 0, pops: 0, bursts: 0, saves: 0, shortStrokes: 0 },
   };
 }
 

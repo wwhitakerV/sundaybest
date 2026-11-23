@@ -7,6 +7,7 @@ import {
   generationJobs,
   generationSteps,
   planDays,
+  planDayScriptures,
   planGenerations,
   plans,
   prayers,
@@ -14,7 +15,6 @@ import {
   quizQuestions,
   quizzes,
   reflectionPrompts,
-  scriptureReferences,
   sermonSources,
   sermonTranscriptSegments,
 } from "../db/schema.js";
@@ -37,6 +37,8 @@ import { findReusablePlan } from "./reuse-plan.js";
 import { buildTracker } from "./build-tracker.js";
 import { buildUnderWay, lookAgainSoon } from "./build-under-way.js";
 import { sermonInventory } from "./sermon-inventory.js";
+import { readAlongside } from "../generation/day-scriptures.js";
+import { scriptureReferenceId } from "./scripture-rows.js";
 import { sermonTitle } from "./sermon-title.js";
 import { generationCheckpoint } from "./step-checkpoint.js";
 import type { TranscriptProvider } from "../providers/transcript-provider.js";
@@ -333,33 +335,7 @@ async function persistGeneratedPlan(
     await tx.delete(planDays).where(eq(planDays.planId, planId));
 
     for (const day of generated.days) {
-      let refs = await tx
-        .select()
-        .from(scriptureReferences)
-        .where(eq(scriptureReferences.canonicalReference, day.scripture.reference))
-        .limit(1);
-      if (!refs[0]) {
-        const created = await tx
-          .insert(scriptureReferences)
-          .values({
-            book: day.scripture.book,
-            chapter: day.scripture.chapter,
-            verseStart: day.scripture.verseStart,
-            verseEnd: day.scripture.verseEnd,
-            canonicalReference: day.scripture.reference,
-          })
-          .onConflictDoNothing()
-          .returning();
-        refs = created.length
-          ? created
-          : await tx
-              .select()
-              .from(scriptureReferences)
-              .where(eq(scriptureReferences.canonicalReference, day.scripture.reference))
-              .limit(1);
-      }
-      const scripture = refs[0];
-      if (!scripture) throw new AppError("INTERNAL", "Could not persist Scripture reference");
+      const scriptureId = await scriptureReferenceId(tx, day.scripture);
 
       const [planDay] = await tx
         .insert(planDays)
@@ -368,15 +344,22 @@ async function persistGeneratedPlan(
           dayNumber: day.dayNumber,
           readingTitle: day.readingTitle,
           focus: day.focus,
+          summary: day.summary,
           readingParagraphs: day.readingParagraphs,
           clipStartSeconds: day.clipStartSeconds,
           clipEndSeconds: day.clipEndSeconds,
           supportingScriptures: day.supportingScriptures,
           journey: day.journey,
-          scriptureReferenceId: scripture.id,
+          scriptureReferenceId: scriptureId,
         })
         .returning();
       if (!planDay) throw new AppError("INTERNAL", "Could not persist plan day");
+
+      // The other passages the day reads, after its own, in order (ADR 0052).
+      for (const [index, passage] of readAlongside(day).entries()) {
+        await tx.insert(planDayScriptures)
+          .values({ planDayId: planDay.id, position: index + 1, scriptureReferenceId: await scriptureReferenceId(tx, passage) });
+      }
 
       for (const [index, question] of day.reflections.entries()) {
         await tx

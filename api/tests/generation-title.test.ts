@@ -85,3 +85,9 @@ test("a title step that fails twice gives no title, so the video's own is shown"
   assert.equal(await findSermonTitle(call, { title: VIDEO, church: null }), null);
   assert.equal(requests.length, 2);
 });
+
+test("finding the title asks for no reasoning: it only copies words", async () => {
+  const { call, requests } = caller([{ title: "Faith Over Fear", series: null, part: null }]);
+  await findSermonTitle(call, { title: VIDEO, church: "VOUS Church" });
+  assert.equal(requests[0]!.reasoningEffort, "none");
+});

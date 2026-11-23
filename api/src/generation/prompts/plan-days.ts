@@ -6,7 +6,7 @@ import { READER_QUESTION, RULES, voice } from "./voice.js";
 
 export const STEP = `# THIS STEP: THE PLAN'S DAYS
 
-The sermon's points are already listed in task.points, each with the numbered transcript block where the sermon makes it. You are dividing them into the plan's days: each day's title, focus, passage, points, and the other passages the sermon names in its part. Each day's study and quiz are written separately, so make every day's focus specific enough to write a full study from.`;
+The sermon's points are already listed in task.points, each with the numbered transcript block where the sermon makes it. You are dividing them into the plan's days: each day's title with its summary, focus, passage, points, and the other passages the sermon names in its part. Each day's study and quiz are written separately, so make every day's focus specific enough to write a full study from.`;
 
 export const OUTPUT_FIELDS = `# OUTPUT FIELDS
 

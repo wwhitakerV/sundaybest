@@ -1,4 +1,4 @@
-import { MODE, RISE, STRING_POINTS, type Balloon, type RiseGame } from "./rise-rules";
+import { MODE, STRING_POINTS, type Balloon, type RiseGame, type Stage } from "./rise-rules";
 import { adrift } from "./rise-drift";
 import { floorOf, laneX, segmentLength } from "./rise-setup";
 import { outlineOf, pointAgainst, reachOf } from "./rise-shape";
@@ -139,14 +139,26 @@ function springs(b: Balloon, dt: number): void {
   b.nudge += b.nudgeV * dt;
 }
 
-/** A balloon on its rise: timed to touch the line at `RISE.riseMs`, swaying, rocking and bobbing. */
+/**
+ * When, into a pair's rise of `riseMs`, its balloons are centred at `y` on
+ * `stage` (their bob aside): their rise is steady, from under the board to
+ * touching the line. For a coach that stops the board where the pair's in view.
+ */
+export function riseTimeAt(stage: Stage, riseMs: number, y: number): number {
+  "worklet";
+  const startY = stage.height + stage.balloonH * START_BELOW;
+  const crossY = stage.lineY + stage.balloonH / 2;
+  return ((startY - y) / (startY - crossY)) * riseMs;
+}
+
+/** A balloon on its rise: timed to touch the line at the end of its pair's rise, swaying, rocking and bobbing. */
 function rising(b: Balloon, game: RiseGame, dt: number): void {
   "worklet";
   const { stage, time } = game;
   const pair = game.pairs[b.pair]!;
   const startY = stage.height + stage.balloonH * START_BELOW;
   const crossY = stage.lineY + stage.balloonH / 2;
-  const share = (time - pair.start) / RISE.riseMs;
+  const share = (time - pair.start) / pair.riseMs;
   const x =
     laneX(stage, b.pair, b.side) +
     Math.sin((time / SWAY.ms + b.phase) * TAU) * SWAY.reach +

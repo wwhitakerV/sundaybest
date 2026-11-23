@@ -1,11 +1,9 @@
 import type { ApiClient } from "./client";
 import { createPlansApi } from "./plans-api";
+import { createStudyApi } from "./study-api";
 import {
   completeOnboardingResponseSchema,
   completeQuizAttemptResponseSchema,
-  completeStudyDayResponseSchema,
-  completeStudyStepRequestSchema,
-  completeStudyStepResponseSchema,
   getMeResponseSchema,
   getPlanGenerationResponseSchema,
   listCurrentPlanGenerationsResponseSchema,
@@ -13,7 +11,6 @@ import {
   getQuizAttemptResponseSchema,
   getRemindersResponseSchema,
   getSettingsResponseSchema,
-  getStudyDayResponseSchema,
   mutationAckSchema,
   resolveSermonRequestSchema,
   resolveSermonResponseSchema,
@@ -184,35 +181,7 @@ export function createSundayBestApi(client: ApiClient) {
         }),
     },
 
-    study: {
-      getDay: (planId: string, dayNumber: number) =>
-        client.request({
-          path: `/v1/plans/${encodeURIComponent(planId)}/days/${dayNumber}`,
-          schema: getStudyDayResponseSchema,
-        }),
-      completeStep: (
-        planId: string,
-        dayNumber: number,
-        step: "read" | "scripture" | "reflect" | "pray",
-        idempotencyKey: string,
-      ) =>
-        client.request({
-          path: `/v1/plans/${encodeURIComponent(planId)}/days/${dayNumber}/steps/${step}`,
-          method: "PUT",
-          body: completeStudyStepRequestSchema.parse({ step }),
-          schema: completeStudyStepResponseSchema,
-          idempotencyKey,
-          idempotent: true,
-        }),
-      completeDay: (planId: string, dayNumber: number, idempotencyKey: string) =>
-        client.request({
-          path: `/v1/plans/${encodeURIComponent(planId)}/days/${dayNumber}/complete`,
-          method: "POST",
-          schema: completeStudyDayResponseSchema,
-          idempotencyKey,
-          idempotent: true,
-        }),
-    },
+    study: createStudyApi(client),
 
     quizzes: {
       getCurrentAttempt: (quizId: string) =>

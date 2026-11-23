@@ -23,7 +23,23 @@ export const weekdayListSchema = z
 export const bibleTranslationSchema = z.enum(["NIV", "ESV", "KJV", "NLT", "BSB"]);
 export const themePreferenceSchema = z.enum(["system", "light", "dark"]);
 export const textSizeSchema = z.enum(["small", "default", "large", "extraLarge"]);
-export const readingPaperSchema = z.enum(["white", "ivory", "cream", "sepia", "dusk", "night"]);
+/** The papers the Daily Study is read on, in the reading sheet's order. */
+const READING_PAPERS = ["cloud", "cream", "strato", "night"] as const;
+/**
+ * A paper saved before there were four, read as its nearest: white is Cloud,
+ * the warm whites are Cream, and Dusk is Night. So a stored setting, a cached
+ * one, or a change queued offline never fails to parse.
+ */
+const LEGACY_PAPERS = new Map<string, (typeof READING_PAPERS)[number]>([
+  ["white", "cloud"],
+  ["ivory", "cream"],
+  ["sepia", "cream"],
+  ["dusk", "night"],
+]);
+export const readingPaperSchema = z.preprocess(
+  (value) => (typeof value === "string" ? (LEGACY_PAPERS.get(value) ?? value) : value),
+  z.enum(READING_PAPERS),
+);
 export const readingTextOffsetSchema = z.union([
   z.literal(-4),
   z.literal(-2),
@@ -35,16 +51,28 @@ export const readingTextOffsetSchema = z.union([
 ]);
 export const studyStepSchema = z.enum(["read", "scripture", "reflect", "pray"]);
 const STUDY_STEP_ORDER = ["read", "scripture", "reflect", "pray"] as const;
-export const completedStudyStepsSchema = z.array(studyStepSchema).max(4).superRefine((steps, ctx) => {
-  if (new Set(steps).size !== steps.length) {
-    ctx.addIssue({ code: "custom", message: "Completed study steps must be unique" });
-  }
+/**
+ * The steps of a day done, in the study's order — any of them, in any order
+ * they were done (Reflect is optional), but listed in order and each once.
+ */
+export const completedStudyStepsSchema = z
+  .array(studyStepSchema)
+  .max(4)
+  .superRefine((steps, ctx) => {
+    if (new Set(steps).size !== steps.length) {
+      ctx.addIssue({ code: "custom", message: "Completed study steps must be unique" });
+    }
 
-  const ordered = steps.every((step, index) => STUDY_STEP_ORDER[index] === step);
-  if (!ordered) {
-    ctx.addIssue({ code: "custom", message: "Completed study steps must be an ordered prefix" });
-  }
-});
+    const positions = steps.map((step) => STUDY_STEP_ORDER.indexOf(step));
+    if (
+      !positions.every((position, index) => index === 0 || position > (positions[index - 1] ?? -1))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Completed study steps must be in the study's order",
+      });
+    }
+  });
 
 export const mutationAckSchema = z.object({ ok: z.literal(true) });
 export type MutationAck = z.infer<typeof mutationAckSchema>;

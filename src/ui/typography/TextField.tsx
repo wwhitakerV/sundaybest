@@ -13,7 +13,7 @@ export type TextFieldProps = Omit<TextInputProps, "style" | "placeholderTextColo
   style?: StyleProp<LayoutTextStyle>;
 };
 
-/** A text input in body type and the text colour, its placeholder muted. */
+/** A text input in body type and the text colour, its placeholder muted, its keyboard in the page's light or dark. */
 export function TextField({ style, placeholderTone = "muted", ...props }: TextFieldProps) {
   const theme = useTheme();
   const scale = useTextScale();
@@ -24,6 +24,8 @@ export function TextField({ style, placeholderTone = "muted", ...props }: TextFi
       placeholderTextColor={
         placeholderTone === "supporting" ? theme.colors.textSupporting : theme.colors.textMuted
       }
+      // The keyboard matches the page: dark on a dark theme (a dark reading paper).
+      keyboardAppearance={theme.name === "dark" ? "dark" : "light"}
       {...props}
       style={[
         scaleTypeStyle(theme.typography.body, scale, offset),

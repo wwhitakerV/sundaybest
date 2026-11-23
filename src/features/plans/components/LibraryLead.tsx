@@ -16,7 +16,7 @@ export type LibraryLeadProps = {
 
 /**
  * The plan My studies leads with, featured as an issue (`PlanIssue`). Its
- * artwork opens the plan; Continue, its day.
+ * artwork and words open the plan; Continue, its day.
  */
 export function LibraryLead({ plan, scrolled, headerFoot }: LibraryLeadProps) {
   const lead = useLibraryLead(plan, scrolled, headerFoot);
@@ -27,15 +27,16 @@ export function LibraryLead({ plan, scrolled, headerFoot }: LibraryLeadProps) {
           testID="plans-lead-issue"
           plan={lead.issue}
           onContinue={lead.openCurrentDay}
-          frameArtwork={(artwork) => (
+          frameContent={(content) => (
+            // The artwork and its words, one way into the plan: anywhere but Continue opens it.
             <Pressable
-              testID="plans-lead-artwork"
+              testID="plans-lead-open"
               accessibilityRole="button"
               accessibilityLabel={plan.title}
               accessibilityHint="Opens the plan"
               onPress={lead.open}
             >
-              {artwork}
+              {content}
             </Pressable>
           )}
           action={lead.continuePlace}

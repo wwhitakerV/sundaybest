@@ -28,10 +28,11 @@ Promote code when its **second** consumer exists; Welcome's mock screens count.
 
 | Entity      | Piece                                                                                              | What it's for                                                                                       |
 | ----------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `plan`      | `describePlanHero`                                                                                 | A plan hero's words: status, action, today                                                          |
+| `plan`      | `describePlanHero`                                                                                 | A plan's words: status, action, today                                                               |
 |             | `formatDay`, `formatDayOfTotal`, `formatPlanLength`, `getPlanEndsLine`                             | "Day 2", "Day 2 of 6", "3 days", "Ends Sunday…"                                                     |
-|             | `getHeroPalette`                                                                                   | A hero's colour, gradient, and ink from its sermon's colours                                        |
-|             | `HeroBackdrop`, `HeroContent`, `HeroContentFade`                                                   | A plan hero's backdrop, words, and the colour behind them                                           |
+|             | `getHeroPalette`, `HeroContent`                                                                    | Home's Start here hero: its colour and ink, and its words                                           |
+|             | `PlanIssue`, `PlanFeature`, `DayMarks`                                                             | A plan featured on the white page: the library's lead, Home's study, and its days as numerals       |
+|             | `IssueStandfirst`                                                                                  | The step waiting, as a run-in line: the library's lead and Plan Detail                              |
 |             | `planOverviewHref`, `studyHref`, `quickCheckHref`, `dayCompleteHref`, `HOME_HREF`, `NEW_PLAN_HREF` | Routes, built in one place                                                                          |
 |             | `parsePlanParams`, `parseStudyParams`                                                              | Route params, checked (Zod)                                                                         |
 | `scripture` | `PassageHeading`, `PassageCard`                                                                    | A passage's reference and translation; the passage set as a quote                                   |

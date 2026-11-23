@@ -1,8 +1,9 @@
 /**
  * RISE's world, in screen points: the atmosphere at the top, a thin line
  * under it, and the field below, where each question's two balloons rise
- * from under the screen's foot to the line in `RISE.riseMs` — the rise is
- * the clock. The game is stepped on the UI thread (`advanceRise`), its parts
+ * from under the screen's foot to the line in its own time — `RISE.pace`,
+ * the last two quicker, so a run builds to its end — and the rise is the
+ * clock. The game is stepped on the UI thread (`advanceRise`), its parts
  * in `rise-balloons`, `rise-paint`, `rise-damage` and `rise-step`.
  *
  * A worklet calls only worklets defined above it in its file (or imported):
@@ -12,10 +13,12 @@
 
 /** The game's timing, and how much paint marks a balloon. */
 export const RISE = {
-  /** A pair's rise from under the screen to the line. */
+  /** A pair's rise from under the screen to the line, at the start — and the practice round's. */
   riseMs: 5000,
-  /** After the practice pair resolves: a beat to see it, before the screen clears. */
-  practiceGapMs: 1800,
+  /** Each pair's rise, in order: the last two quicker, so the run builds to an edge (28.5s in all). */
+  pace: [5000, 5000, 5000, 5000, 4500, 4000] as readonly number[],
+  /** The pace runs were played at before it quickened (runs of version 1): five seconds each. */
+  legacyPace: [5000, 5000, 5000, 5000, 5000, 5000] as readonly number[],
   /** After the last pair resolves, before it's over. */
   endMs: 2200,
   /** How far a stroke must paint across a balloon to mark it, in points: a tap never does. */
@@ -25,6 +28,12 @@ export const RISE = {
   /** The grain time is kept in: a tenth of a second, as it's shown. */
   tenthMs: 100,
 };
+
+/** A pair's rise at its place in `pace` — the last pace for any past its end. */
+export function riseMsOf(pace: readonly number[], index: number): number {
+  "worklet";
+  return pace[Math.min(index, pace.length - 1)] ?? RISE.riseMs;
+}
 
 /** A balloon's state: waiting to rise, rising, surviving into the atmosphere, saved, popped, cleared. */
 export const MODE = { waiting: 0, rising: 1, crossing: 2, free: 3, popped: 4, gone: 5 } as const;
@@ -110,8 +119,9 @@ type Pair = {
   /** How long into its rise it was last marked, in ms. */
   markedAt: number;
   start: number;
+  /** Its rise from under the screen to the line: the clock it has to be marked in. */
+  riseMs: number;
   outcome: number;
-  practice: boolean;
 };
 
 /** Debris: a scrap of torn latex. `rest`: 0 flying, 1 caught on the line, 2 on the floor, 3 gone. */
@@ -148,8 +158,6 @@ export type RiseGame = {
   glass: number[];
   /** Time kept, shown as it's won: [balloon, unused, bornAt, ms], flat — rising off its balloon, fading. */
   gains: number[];
-  /** When the practice pair's mess is swept away: -1, never. */
-  clearAt: number;
   score: number;
   /** The stroke under the finger now. */
   /** The stroke under the finger now — and when it landed on its balloon, which is when a mark it makes was made. */
@@ -162,5 +170,17 @@ export type RiseGame = {
     startedAt: number;
   };
   /** Counted as they happen, for the screen's haptics. */
-  events: { marks: number; touches: number; pops: number; bursts: number; saves: number };
+  /**
+   * Counts of what's happened, for the screen to react to: marks made, brushes
+   * landing, pops, bursts, saves — and strokes too short to mark, taken back
+   * (a tap), so a coach can say a tap won't count.
+   */
+  events: {
+    marks: number;
+    touches: number;
+    pops: number;
+    bursts: number;
+    saves: number;
+    shortStrokes: number;
+  };
 };

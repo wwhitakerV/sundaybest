@@ -39,11 +39,13 @@ test("YouTube resolve → transcript → OpenAI → SQL persistence → plan/stu
       assert.equal(plan.days[0]!.reading.sermonClip?.startSeconds, 60);
       assert.equal("sermonQuote" in plan.days[0]!.reading, false);
       assert.equal(plan.days[0]!.quickCheckId !== null, quickCheck);
-      assert.deepEqual(plan.about, {
-        overview: ["This plan studies how God's love is shown in giving His Son."],
-        keyTakeaways: ["God's love is demonstrated in giving His Son.", "Love calls for a faithful response today."],
-        scripturesReferenced: [{ reference: "John 3:16", book: "John", chapter: 3, verseStart: 16, verseEnd: 16 }],
-      });
+      // Each day says in one line what it's about.
+      assert.equal(plan.days[0]!.summary, "God gives His Son, day 1");
+      // About lists exactly the passages the days read, each day's own first.
+      const dayPassages = plan.days.flatMap((day) => day.scriptureReferences.map((passage) => passage.reference));
+      assert.deepEqual(plan.about?.scripturesReferenced.map((citation) => citation.reference), [...new Set(dayPassages)]);
+      assert.deepEqual(plan.days[0]!.scriptureReferences.map((passage) => passage.reference), ["John 3:16", "Psalm 23:1-6", "Ephesians 2:1-22"]);
+      assert.deepEqual(plan.about?.keyTakeaways, ["God's love is demonstrated in giving His Son.", "Love calls for a faithful response today."]);
       const started = await mutate("POST", `/v1/plans/${planId}/start`);
       assert.equal(started.statusCode, 200, started.body);
       const study = await reader.get(`/v1/plans/${planId}/days/1`);
@@ -52,12 +54,14 @@ test("YouTube resolve → transcript → OpenAI → SQL persistence → plan/stu
       assert.equal(studyDay.scripture.translation, "BSB");
       assert.equal(studyDay.scripture.cacheAllowed, true);
       assert.match(studyDay.scripture.verses[0]!.text, /^For God so loved the world/);
+      // The day reads every passage it carries, its own first.
+      assert.deepEqual(studyDay.scriptures.map((passage) => passage.reference), ["John 3:16", "Psalm 23:1-6", "Ephesians 2:1-22"]);
+      assert.match(studyDay.scriptures[1]!.verses[0]!.text, /shepherd/i);
       // Every passage comes from the sermon: none is added.
       assert.equal(studyDay.supportingScriptures.length, 0);
-      const [stored] = (await pg.query<{ formation: { points: Array<{ id: string }> }; journey: { faculties: Array<{ faculty: string }>; alsoReferenced: Array<{ reference: string }> } }>("select p.formation, d.journey from plans p join plan_days d on d.plan_id = p.id where p.id = $1 and d.day_number = 1", [planId])).rows;
+      const [stored] = (await pg.query<{ formation: { points: Array<{ id: string }> }; journey: { alsoReferenced: Array<{ reference: string }> } }>("select p.formation, d.journey from plans p join plan_days d on d.plan_id = p.id where p.id = $1 and d.day_number = 1", [planId])).rows;
       assert.deepEqual(stored!.formation.points.map((point: { id: string }) => point.id), Array.from({ length: days }, (_, index) => `p${index + 1}`));
-      assert.deepEqual(stored!.journey.faculties.map((entry: { faculty: string }) => entry.faculty), ["see", "hear", "understand", "do", "speak", "examine"]);
-      assert.deepEqual(stored!.journey.alsoReferenced.map((passage: { reference: string }) => passage.reference), ["Psalm 23", "Ephesians 2"]);
+      assert.deepEqual(stored!.journey.alsoReferenced.map((passage: { reference: string }) => passage.reference), ["Psalm 23:1-6", "Ephesians 2:1-22"]);
       // Bundled text is served from memory, never copied into the database.
       assert.equal((await pg.query("select * from scripture_texts")).rows.length, 0);
       if (quickCheck) {
@@ -106,8 +110,8 @@ test("YouTube resolve → transcript → OpenAI → SQL persistence → plan/stu
     }
     assert.equal(counts.transcripts, 1);
     assert.equal(counts.jobPolls, 1);
-    // One plan call, then per day a study, its faculties, and its quiz when Quick Check is on: 1 + 1 + 1 + 1, then 1 + 7 + 7.
-    assert.equal(counts.openai, 19);
+    // One plan call, then per day a study, and its quiz when Quick Check is on: 1 + 1 + 1, then 1 + 7.
+    assert.equal(counts.openai, 11);
     assert.equal(await worker.runOnce(), false);
     // Finished steps are not kept once their plan is published.
     assert.equal((await pg.query("select * from generation_steps")).rows.length, 0);

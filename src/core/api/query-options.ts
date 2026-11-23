@@ -2,6 +2,7 @@ import type { SundayBestApi } from "./ApiProvider";
 import { getPlanResponseSchema, getStudyDayResponseSchema } from "./contracts";
 import { cachedServerQuery, offlineCacheKeys } from "./offline-cache";
 import { apiQueryKeys } from "./query-keys";
+import { isStudyDayCacheable } from "./study-cacheable";
 
 /**
  * How a plan and a study day are fetched, in one place: the screens' queries
@@ -31,7 +32,7 @@ export function studyDayQueryOptions(api: SundayBestApi, planId: string, dayNumb
         resourceType: "studyDay",
         schema: getStudyDayResponseSchema,
         fetcher: () => api.study.getDay(planId, dayNumber),
-        cacheable: (value) => value.day.scripture.cacheAllowed,
+        cacheable: (value) => isStudyDayCacheable(value.day),
       }),
   };
 }

@@ -115,6 +115,8 @@ export function useHomeView() {
     })),
     /** Opens one of them, in Home: Back returns here. */
     openSample: (planId: string) => router.push(tabPlanHref("home", planId)),
+    /** Loaded, with no study under way: Start here leads, not the study's double rule. */
+    startHere: !loading && active === null,
     /** No plans of their own yet: Home is one thing to do — add a sermon. */
     onboarding: !loading && error === null && !hasPlans,
     /** Today's verse, under the plan; tapped, it's shared. */

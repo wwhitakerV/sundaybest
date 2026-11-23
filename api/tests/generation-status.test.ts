@@ -25,9 +25,9 @@ test("each step runs under its own status, and progress only moves forward to 10
     const { reader, ids } = await create(harness, "status-reader");
     await harness.worker.runOnce();
     assert.deepEqual([seen[0]!.step, seen[0]!.status], ["sundaybest_plan", "findingScripture"]);
-    // The days and their faculties are written together, the quizzes as soon as the days are done.
+    // The days are written together, the quizzes as soon as the days are done.
     assert.deepEqual(seen.slice(1).map(({ step }) => step).sort(),
-      ["sundaybest_day", "sundaybest_day", "sundaybest_faculties", "sundaybest_faculties", "sundaybest_quiz", "sundaybest_quiz"]);
+      ["sundaybest_day", "sundaybest_day", "sundaybest_quiz", "sundaybest_quiz"]);
     for (const { step, status } of seen.slice(1)) {
       if (step === "sundaybest_day") assert.equal(status, "writingDays");
       if (step === "sundaybest_quiz") assert.equal(status, "buildingQuiz");

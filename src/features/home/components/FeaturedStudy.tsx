@@ -3,11 +3,8 @@ import { Link, type Href } from "expo-router";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import type { RefObject } from "react";
 
-import { PlanFeature } from "@/entities/plan";
-import { radius } from "@/theme";
-
-/** The artwork's corners, which its zoom grows from. */
-const ARTWORK_RADIUS = radius[16];
+import { PlanFeature, type FeaturePart } from "@/entities/plan";
+import { STUDY_FOOT } from "./home-sections";
 
 type AnimatedViewStyle = StyleProp<AnimatedStyle<ViewStyle>>;
 
@@ -29,7 +26,7 @@ export type FeaturedStudyProps = {
     action: string;
     waiting: boolean;
   };
-  /** The plan, opened from its artwork — which zooms into it. */
+  /** The plan, opened from its artwork, pushed as any page is. */
   href: Href;
   onContinue: () => void;
   /** Its artwork and its words: each measured where it sits, and moved with the scroll (`useStudyScroll`). */
@@ -39,6 +36,8 @@ export type FeaturedStudyProps = {
   wordsRef: RefObject<View | null>;
   onWordsLayout: () => void;
   wordsStyle: AnimatedViewStyle;
+  /** Its head — the double rule and its labels — measured, and dissolving with the words. */
+  head: FeaturePart;
   continueRef: RefObject<View | null>;
   onContinueLayout: () => void;
   continueStyle: AnimatedViewStyle;
@@ -46,7 +45,8 @@ export type FeaturedStudyProps = {
 
 /**
  * The study under way, featured on Home (`PlanFeature`, as each of Plans'
- * pages is). The artwork opens the plan, zooming into it (`Link.AppleZoom`).
+ * pages is). Its artwork and words open the plan, pushed as any page is;
+ * Continue opens the day's step.
  * As Home scrolls (`useStudyScroll`) the artwork is held back a little, and
  * the words and Continue collapse up into the bar, fading.
  */
@@ -60,6 +60,7 @@ export function FeaturedStudy({
   wordsRef,
   onWordsLayout,
   wordsStyle,
+  head,
   continueRef,
   onContinueLayout,
   continueStyle,
@@ -69,6 +70,15 @@ export function FeaturedStudy({
       plan={{ ...study, standing: study.dayOfTotal }}
       onContinue={onContinue}
       frameArtwork={(artwork) => (
+        // Held back as it scrolls, grown from its foot when pulled down, hidden while it flies.
+        <Animated.View style={[styles.lift, artworkStyle]}>
+          <View ref={artworkRef} collapsable={false} onLayout={onArtworkLayout}>
+            {artwork}
+          </View>
+        </Animated.View>
+      )}
+      frameContent={(content) => (
+        // The artwork and its words, one way into the plan: anywhere but Continue opens it.
         <Link href={href} asChild>
           <Pressable
             testID="home-tab-active-plan"
@@ -76,20 +86,14 @@ export function FeaturedStudy({
             accessibilityLabel={`${study.title}, ${study.dayOfTotal.toLowerCase()}`}
             accessibilityHint="Opens the plan"
           >
-            <Link.AppleZoom>
-              <View collapsable={false} style={styles.zoomSource}>
-                {/* Held back as it scrolls, grown from its foot when pulled down, hidden while it flies. */}
-                <Animated.View style={[styles.lift, artworkStyle]}>
-                  <View ref={artworkRef} collapsable={false} onLayout={onArtworkLayout}>
-                    {artwork}
-                  </View>
-                </Animated.View>
-              </View>
-            </Link.AppleZoom>
+            {content}
           </Pressable>
         </Link>
       )}
       words={{ ref: wordsRef, onLayout: onWordsLayout, style: wordsStyle }}
+      head={head}
+      // Down to the rule Home sets close under it, closing its frame.
+      sides={{ below: STUDY_FOOT }}
       action={{ ref: continueRef, onLayout: onContinueLayout, style: continueStyle }}
       testIDs={{
         root: "home-featured-study",
@@ -103,7 +107,6 @@ export function FeaturedStudy({
 }
 
 const styles = StyleSheet.create({
-  zoomSource: { borderRadius: ARTWORK_RADIUS },
   // Grown from its foot: pulled down, it reaches up into the room above it.
   lift: { transformOrigin: "bottom" },
 });

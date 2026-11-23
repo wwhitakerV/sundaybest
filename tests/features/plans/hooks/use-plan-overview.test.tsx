@@ -88,10 +88,9 @@ describe("usePlanOverview", () => {
     expect(result.current).toMatchObject({
       found: true,
       planId: ACTIVE.id,
-      totalDays: 6,
       continueLabel: "Continue Day 2",
       continueWaiting: false,
-      hero: { totalDays: 6, completedDayCount: 1, words: { status: "IN PROGRESS · DAY 2 OF 6" } },
+      selected: { continue: { label: "Continue · Reflect", waiting: false, opens: "reflect" } },
     });
   });
 
@@ -105,10 +104,10 @@ describe("usePlanOverview", () => {
     });
   });
 
-  it("has a tile for each day", async () => {
+  it("keeps seven day slots in the dock", async () => {
     const { result } = await renderOverview();
 
-    expect(found(result).tiles).toHaveLength(6);
+    expect(found(result).dayPills).toHaveLength(7);
   });
 
   it("starts with the plan's current day picked", async () => {

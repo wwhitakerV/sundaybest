@@ -8,14 +8,10 @@ import { PAGE_INSET } from "@/ui/organisms/Screen";
 import { SerifTitle } from "@/ui/typography/SerifTitle";
 import { SFProBody } from "@/ui/typography/SFProBody";
 
-export type RiseIntroProps = {
-  /** The first time ever: a practice pair comes first. */
-  practice: boolean;
-  onStart: () => void;
-};
+export type RiseIntroProps = { onStart: () => void };
 
-/** Before the first pair rises: the twist, said plainly — cross out the wrong one — and Start. */
-export function RiseIntro({ practice, onStart }: RiseIntroProps) {
+/** Before the first pair rises: the twist, said plainly — let the right answer rise — and Start. */
+export function RiseIntro({ onStart }: RiseIntroProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -27,12 +23,12 @@ export function RiseIntro({ practice, onStart }: RiseIntroProps) {
     >
       <View style={styles.words}>
         <SerifTitle variant="feature" accessibilityRole="header">
-          Cross out the wrong one.
+          Let the right answer rise.
         </SerifTitle>
         <SFProBody variant="rowDetail" tone="textSupporting">
-          {practice
-            ? "Paint across the wrong answer before its balloon reaches the line. Be quick: the seconds you don't use are yours to spare. First, one for practice."
-            : "Six questions. Paint across the wrong answer before its balloon reaches the line. Be quick: the seconds you don't use are yours to spare."}
+          {
+            "Six questions. Paint over the wrong answer before it reaches the line. Be quick: the seconds you don't use are yours to spare."
+          }
         </SFProBody>
       </View>
       <Button testID="rise-start" label="Start" icon={Play} onPress={onStart} />

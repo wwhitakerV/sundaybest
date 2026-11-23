@@ -1,26 +1,32 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RotateCcw, X } from "lucide-react-native";
 
-import { QuestionLine, RiseBoard } from "@/entities/rise";
+import { QuestionLine, RiseBoard, RiseSky } from "@/entities/rise";
 import { space, useTheme } from "@/theme";
 import { HeaderIconButton } from "@/ui/atoms/HeaderIconButton";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
+import { CoachLayer } from "../components/CoachLayer";
 import { LearnedSheet } from "../components/LearnedSheet";
 import { PosterSheet } from "../components/PosterSheet";
 import { RiseFinish } from "../components/RiseFinish";
 import { RiseIntro } from "../components/RiseIntro";
+import { useBoardShake } from "../hooks/use-board-shake";
 import { useRiseGame } from "../hooks/use-rise-game";
 
 /**
- * RISE, full screen on white: close at the top with the game's name and
+ * RISE, full screen, its sky running to the top of the screen behind the
+ * header (`RiseSky`): close at the top with the game's name and
  * today's number; where the day is and the twist, in small capitals; then
  * the board to the screen's foot — the atmosphere, its line, the question
  * under it, the balloons rising from below (`RiseBoard`, `useRiseGame`).
+ * The first times, and from Home's "How to play", straight into the coached
+ * practice round, its coach over the board (`CoachLayer`).
  * Before it starts, the twist and Start; once over, the board stays as the
  * run left it, the score over its foot, and what was learned a tap away.
  */
@@ -29,44 +35,51 @@ export function RiseScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const play = useRiseGame();
+  const shake = useBoardShake(play.game);
   const [learning, setLearning] = useState(false);
 
   return (
     <GestureHandlerRootView
       testID="rise-screen"
-      style={[styles.page, { backgroundColor: colors.background, paddingTop: insets.top }]}
+      style={[styles.page, { backgroundColor: colors.background }]}
     >
-      <View style={styles.header}>
-        <HeaderIconButton
-          testID="rise-close"
-          icon={X}
-          accessibilityLabel="Close"
-          onPress={() => router.back()}
-        />
-        <MonoLabel variant="labelTracked" accessibilityRole="header">
-          RISE
-        </MonoLabel>
-        {play.restart ? (
-          // Development builds: play today's six again, as often as wanted.
+      {/* The board's sky, carried up behind the header to the top of the screen. */}
+      <View style={{ paddingTop: insets.top }}>
+        <RiseSky game={play.game} />
+        <View style={styles.header}>
           <HeaderIconButton
-            testID="rise-restart"
-            icon={RotateCcw}
-            accessibilityLabel="Play again"
-            onPress={() => void play.restart?.()}
+            clear={{ edge: colors.riseChromeEdge }}
+            testID="rise-close"
+            icon={X}
+            accessibilityLabel="Close"
+            onPress={() => router.back()}
           />
-        ) : (
-          <MonoLabel variant="labelTracked" tone="textSupporting" style={styles.day}>
-            {play.day}
+          <MonoLabel variant="labelTracked" accessibilityRole="header">
+            RISE
           </MonoLabel>
-        )}
-      </View>
-      <View style={styles.status}>
-        <MonoLabel variant="labelTracked" tone="accent" testID="rise-progress">
-          {play.progress ?? play.day}
-        </MonoLabel>
-        <MonoLabel variant="labelTracked" tone="textSupporting">
-          CROSS OUT THE WRONG ONE
-        </MonoLabel>
+          {play.restart ? (
+            // Development builds: play today's six again, as often as wanted.
+            <HeaderIconButton
+              clear={{ edge: colors.riseChromeEdge }}
+              testID="rise-restart"
+              icon={RotateCcw}
+              accessibilityLabel="Play again"
+              onPress={() => void play.restart?.()}
+            />
+          ) : (
+            <MonoLabel variant="labelTracked" tone="textSupporting" style={styles.day}>
+              {play.day}
+            </MonoLabel>
+          )}
+        </View>
+        <View style={styles.status}>
+          <MonoLabel variant="labelTracked" tone="accent" testID="rise-progress">
+            {play.progress ?? play.day}
+          </MonoLabel>
+          <MonoLabel variant="labelTracked" tone="textSupporting">
+            LET THE RIGHT ANSWER RISE
+          </MonoLabel>
+        </View>
       </View>
 
       <View
@@ -81,7 +94,8 @@ export function RiseScreen() {
         )}
         {play.stage && (
           <GestureDetector gesture={play.paint}>
-            <View collapsable={false} style={StyleSheet.absoluteFill}>
+            {/* Knocked side to side by each black burst. */}
+            <Animated.View collapsable={false} style={[StyleSheet.absoluteFill, shake]}>
               <RiseBoard
                 testID="rise-board"
                 game={play.game}
@@ -89,10 +103,21 @@ export function RiseScreen() {
                 width={play.stage.width}
                 height={play.stage.height}
               />
-            </View>
+            </Animated.View>
           </GestureDetector>
         )}
-        {play.phase === "ready" && <RiseIntro practice={play.practice} onStart={play.start} />}
+        {play.stage && play.coach && (
+          <CoachLayer
+            {...play.coach}
+            width={play.stage.width}
+            height={play.stage.height}
+            lineY={play.stage.lineY}
+            balloonW={play.stage.balloonW}
+          />
+        )}
+        {play.phase === "ready" && !play.entry.opens && !play.entry.deciding && (
+          <RiseIntro onStart={play.start} />
+        )}
         {play.phase === "over" && play.result && (
           <RiseFinish
             result={play.result}

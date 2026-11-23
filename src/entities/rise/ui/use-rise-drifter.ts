@@ -1,10 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Gesture } from "react-native-gesture-handler";
 import { runOnJS, useFrameCallback, useSharedValue } from "react-native-reanimated";
 
 import type { RiseGame } from "../logic/rise-rules";
 import {
   dragDrifter,
+  drifterEntry,
   drifterGame,
   holdDrifter,
   releaseDrifter,
@@ -58,15 +59,17 @@ export function useRiseDrifter({
   const ms = useSharedValue(0);
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
+  // Its way in, drawn once a page: every page's balloon comes in from somewhere of its own.
+  const [entry] = useState(() => drifterEntry(Math.random));
 
   // Laid out, the page's game is made for its size — a still page's burst already landed.
   useEffect(() => {
     if (width === 0 || height === 0) return;
-    const made = drifterGame(width, height, label, note);
+    const made = drifterGame(width, height, label, note, entry);
     if (still) settleDrifter(made, rose);
     game.set(made);
     ms.set(0);
-  }, [width, height, label, note, still, rose, game, ms]);
+  }, [width, height, label, note, still, rose, game, ms, entry]);
 
   useFrameCallback((frame) => {
     if (!game.get()) return;

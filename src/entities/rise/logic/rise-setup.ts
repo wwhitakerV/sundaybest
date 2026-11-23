@@ -3,6 +3,7 @@ import {
   OUTCOME,
   RISE,
   STRING_POINTS,
+  riseMsOf,
   type Balloon,
   type RiseGame,
   type Stage,
@@ -127,28 +128,33 @@ function newBalloon(stage: Stage, pair: number, side: 0 | 1, label: string): Bal
 export type RisePairSpec = { question: string; answers: [string, string]; right: 0 | 1 };
 
 /**
- * A new game on `stage`: its questions' pairs, each rising as the one before
- * reaches the line — after a practice pair, when there is one, whose mess is
- * swept away before the real ones begin. Ready, until it's started.
+ * A new game on `stage`: its questions' pairs, each rising in its time from
+ * `pace` as the one before reaches the line. Ready, until it's started. A
+ * day played at the old pace is replayed with it (`RISE.legacyPace`).
  */
 export function newRiseGame(
   stage: Stage,
   questions: RisePairSpec[],
-  practice: RisePairSpec | null = null,
+  pace: readonly number[] = RISE.pace,
 ): RiseGame {
   "worklet";
-  const all = practice ? [practice, ...questions] : questions;
-  const first = practice ? RISE.riseMs + RISE.practiceGapMs : 0;
-  const pairs = all.map((spec, index) => ({
+  let start = 0;
+  const all = questions.map((spec, index) => {
+    const riseMs = riseMsOf(pace, index);
+    const pair = { spec, start, riseMs };
+    start += riseMs;
+    return pair;
+  });
+  const pairs = all.map(({ spec, start: at, riseMs }) => ({
     question: spec.question,
     right: spec.right,
     marked: -1,
-    markedAt: RISE.riseMs,
-    start: practice && index === 0 ? 0 : first + (index - (practice ? 1 : 0)) * RISE.riseMs,
+    markedAt: riseMs,
+    start: at,
+    riseMs,
     outcome: OUTCOME.pending,
-    practice: practice !== null && index === 0,
   }));
-  const balloons = all.flatMap((spec, index) => [
+  const balloons = all.flatMap(({ spec }, index) => [
     newBalloon(stage, index, 0, spec.answers[0]),
     newBalloon(stage, index, 1, spec.answers[1]),
   ]);
@@ -164,9 +170,8 @@ export function newRiseGame(
     scraps: [],
     glass: [],
     gains: [],
-    clearAt: practice ? first : -1,
     score: 0,
     stroke: { balloon: -1, lastX: 0, lastY: 0, length: 0, count: 0, startedAt: 0 },
-    events: { marks: 0, touches: 0, pops: 0, bursts: 0, saves: 0 },
+    events: { marks: 0, touches: 0, pops: 0, bursts: 0, saves: 0, shortStrokes: 0 },
   };
 }

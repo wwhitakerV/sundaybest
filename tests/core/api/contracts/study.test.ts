@@ -1,4 +1,4 @@
-import { studyDaySchema } from "@/core/api/contracts";
+import { completedStudyStepsSchema, studyDaySchema } from "@/core/api/contracts";
 
 const ID = "00000000-0000-4000-8000-000000000001";
 
@@ -38,6 +38,18 @@ function studyDay(extra: Record<string, unknown> = {}) {
 }
 
 describe("studyDaySchema", () => {
+  it("reads a study day saved before a day read several passages as reading its own alone", () => {
+    const day = studyDaySchema.parse(studyDay());
+    expect(day.scriptures).toEqual([day.scripture]);
+  });
+
+  it("keeps every passage the day reads, its own first", () => {
+    const own = studyDay().scripture;
+    const psalm = { ...own, reference: "Psalm 23:1-6", book: "Psalms", chapter: 23, verseStart: 1, verseEnd: 6 };
+    const day = studyDaySchema.parse(studyDay({ scriptures: [own, psalm] }));
+    expect(day.scriptures.map(({ reference }) => reference)).toEqual(["John 3:16", "Psalm 23:1-6"]);
+  });
+
   it("reads a study day saved before supporting Scripture existed as having none", () => {
     expect(studyDaySchema.parse(studyDay()).supportingScriptures).toEqual([]);
   });
@@ -106,5 +118,19 @@ describe("a day's reading", () => {
       }),
     );
     expect(parsed.reading).not.toHaveProperty("sermonQuote");
+  });
+});
+
+describe("a day's completed steps", () => {
+  it("reads any of them done, Reflect skipped, in the study's order", () => {
+    expect(completedStudyStepsSchema.safeParse(["read", "scripture", "pray"]).success).toBe(true);
+  });
+
+  it("refuses them out of the study's order", () => {
+    expect(completedStudyStepsSchema.safeParse(["pray", "read"]).success).toBe(false);
+  });
+
+  it("refuses one listed twice", () => {
+    expect(completedStudyStepsSchema.safeParse(["read", "read"]).success).toBe(false);
   });
 });

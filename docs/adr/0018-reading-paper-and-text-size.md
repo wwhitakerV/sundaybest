@@ -68,3 +68,20 @@ page without changing the whole app.
 - The reducer is tested to refuse off-scale and out-of-range offsets.
 - The study screen is tested end to end: a step larger, then Night, holding
   across visits.
+
+## Amendment, 2026-11-21: four papers, each designed
+
+- **The papers are Cloud, Cream, Strato and Night,** each labelled in the
+  sheet under a 3:4 swatch showing "Aa" in its own ink. Ivory, Sepia and
+  Dusk are gone.
+- **Each paper is a whole theme** (`src/theme/reading-papers.ts`), not a
+  background on light or dark: Cream and Strato set their own ink, surfaces,
+  rules, controls and tracker; only SundayBest red is shared. This replaces
+  "only the background changes".
+- **Stored papers are mapped, never rejected:** white → cloud, ivory and
+  sepia → cream, dusk → night, in `readingPaperSchema` (API and app) and in
+  migration 0018, so a saved, cached or queued setting still parses.
+- **The text-size scale's dot can be dragged and its line tapped.** Settings
+  writes run one at a time (`scope` on the settings mutation), so a drag's
+  steps land in order.
+- **The keyboard follows the page:** dark on a dark theme.

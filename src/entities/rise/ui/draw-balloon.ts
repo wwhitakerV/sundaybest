@@ -28,6 +28,8 @@ export type Look = {
   paint: Rgb;
   /** The page. */
   paper: string;
+  /** The atmosphere over the line, at its deepest. */
+  sky: string;
   ink: string;
   glass: string;
   scrap: string;

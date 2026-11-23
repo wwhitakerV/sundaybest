@@ -77,6 +77,20 @@ table must be updated when it lands, along with the export-compliance answer.
 | Sentry ingest (via the DSN)                  | An unhandled render error, or an explicit `logger.error(...)` call                       | Redacted stack trace, error message, breadcrumbs, release/dist tag — see "Diagnostics" below                 | Crash visibility during setup and early builds              |
 | Talsec (freeRASP), directly to `watcherMail` | A detected threat signal — but freeRASP isn't mounted anywhere yet, so never fires today | Whatever Talsec's native SDK includes in its own threat report; not something app code constructs or redacts | App-integrity monitoring, once mounted (see PLATFORM-3 gap) |
 
+### Study progress (SundayBest's own API)
+
+A reader's progress through a plan is kept on SundayBest's server, against
+the anonymous installation user the app attests as — no account, name or
+contact detail: **Reader steps done** (read, scripture, reflect, pray) and
+**days finished**.
+
+What a reader writes — reflection answers, and their lines added later —
+never leaves the phone.
+
+**This file predates the app's API.** Its summary ("nothing … leaves the
+device") and the table above are out of date; a full re-audit is owed before
+the App Store privacy questionnaire.
+
 `watcherMail` (`src/core/security/integrity/freerasp-integrity.ts`) is an
 email address Talsec's native SDK sends a threat report to directly — not a
 request this app's own client code makes, and not something

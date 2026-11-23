@@ -9,7 +9,12 @@ export type StudyReading = ApiStudyDay["reading"];
 
 export type StudyDayContent = {
   day: Pick<ApiStudyDay, "id" | "planId" | "dayNumber" | "reading" | "progress">;
+  /** What the day's title means, in one short line written with it; none on an older plan. */
+  summary: string | null;
+  /** The day's own passage. */
   scripture: StudyScripture;
+  /** Every passage the day reads, its own first: a Scripture page each (ADR 0052). */
+  scriptures: StudyScripture[];
   reflections: StudyReflection[];
   prayer: StudyPrayer;
 };

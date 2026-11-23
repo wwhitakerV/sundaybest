@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { generateStagedPlan } from "../src/generation/pipeline.js";
 import { DAY_INSTRUCTIONS } from "../src/generation/prompts/day.js";
-import { FORMATION_INSTRUCTIONS } from "../src/generation/prompts/formation.js";
 import { OUTLINE_INSTRUCTIONS } from "../src/generation/prompts/outline.js";
 import { QUIZ_INSTRUCTIONS } from "../src/generation/prompts/quiz.js";
 import { canonicalizeScripture, referenceIsNamed } from "../src/generation/scripture.js";
@@ -101,11 +100,10 @@ test("each step's prompt is what the step is, the voice, its rules, then its out
   assert.deepEqual(sections(OUTLINE_INSTRUCTIONS).map((line) => line?.slice(0, 20)), ["# THIS STEP: THE PLA", VOICE_OPENING.slice(0, 20), "# RULES", "# OUTPUT FIELDS"]);
   assert.deepEqual(sections(DAY_INSTRUCTIONS).map((line) => line?.slice(0, 20)), ["# THIS STEP: ONE DAY", VOICE_OPENING.slice(0, 20), "# RULES", "# OUTPUT FIELDS"]);
   assert.deepEqual(sections(QUIZ_INSTRUCTIONS).map((line) => line?.slice(0, 20)), ["# THIS STEP: ONE DAY", VOICE_OPENING.slice(0, 20), "# RULES", "# FINISH THE VERSE", "# OUTPUT FIELDS"]);
-  assert.deepEqual(sections(FORMATION_INSTRUCTIONS).map((line) => line?.slice(0, 20)), ["# THIS STEP: ONE DAY", VOICE_OPENING.slice(0, 20), "# RULES", "# HOW TO WRITE THE D", "# OUTPUT FIELDS"]);
 });
 
 test("every step's voice is the custom prompt, whole", () => {
-  for (const instructions of [OUTLINE_INSTRUCTIONS, DAY_INSTRUCTIONS, QUIZ_INSTRUCTIONS, FORMATION_INSTRUCTIONS]) {
+  for (const instructions of [OUTLINE_INSTRUCTIONS, DAY_INSTRUCTIONS, QUIZ_INSTRUCTIONS]) {
     assert.match(instructions, /Use the exact tone, voice, semantic, linguistic detail, intonation, and all other writing cues exactly as they appear in the transcript\./);
     assert.match(instructions, /You aren't talking in third person\./);
     assert.match(instructions, /It is as if the you already are the pastor and you're speaking directly to someone if they asked you/);
@@ -116,13 +114,13 @@ test("every step's voice is the custom prompt, whole", () => {
 
 test("only the plan step is told the overview must say what the plan is about", () => {
   assert.match(OUTLINE_INSTRUCTIONS, /The reader of this overview should understand exactly what the plan is about\./);
-  for (const instructions of [DAY_INSTRUCTIONS, QUIZ_INSTRUCTIONS, FORMATION_INSTRUCTIONS]) {
+  for (const instructions of [DAY_INSTRUCTIONS, QUIZ_INSTRUCTIONS]) {
     assert.doesNotMatch(instructions, /The reader of this overview/);
   }
 });
 
 test("no step makes up the pastor's stories", () => {
-  for (const instructions of [OUTLINE_INSTRUCTIONS, DAY_INSTRUCTIONS, FORMATION_INSTRUCTIONS]) {
+  for (const instructions of [OUTLINE_INSTRUCTIONS, DAY_INSTRUCTIONS]) {
     assert.match(instructions, /Never make up personal stories or experiences/);
   }
 });
@@ -134,7 +132,7 @@ test("each step's voice answers the reader's own question", () => {
 });
 
 test("no step may add Scripture or leave out what the sermon gives", () => {
-  for (const instructions of [OUTLINE_INSTRUCTIONS, DAY_INSTRUCTIONS, FORMATION_INSTRUCTIONS]) {
+  for (const instructions of [OUTLINE_INSTRUCTIONS, DAY_INSTRUCTIONS]) {
     assert.match(instructions, /Never invent Scripture/);
   }
   assert.match(OUTLINE_INSTRUCTIONS, /Never leave out any Scripture, teaching, warning, promise, or call to action the sermon gives/);
@@ -147,4 +145,15 @@ test("missing OpenAI key fails closed; fixture generation requires explicit non-
   assert.equal(fixture.generator.provider, "development");
   assert.throws(() => testEnv({ NODE_ENV: "production", SUPADATA_API_KEY: "test", DEV_PLAN_GENERATION_ENABLED: "true" }), /Development generation/);
   assert.doesNotThrow(() => testEnv({ NODE_ENV: "production", SUPADATA_API_KEY: "test" }));
+});
+
+test("the final check rejects a plan that leaves out a chapter the sermon names", async () => {
+  const input = generationInput();
+  const generated = await plan();
+  generated.days[0]!.journey!.alsoReferenced = generated.days[0]!.journey!.alsoReferenced.filter((passage) => passage.book !== "Psalms");
+  assert.throws(() => validatePlanStructure(generated, input), /Psalm 23 is named in the sermon but read on no day/);
+});
+
+test("the final check accepts a plan that reads every chapter the sermon names", async () => {
+  assert.doesNotThrow(async () => validatePlanStructure(await plan(), generationInput()));
 });

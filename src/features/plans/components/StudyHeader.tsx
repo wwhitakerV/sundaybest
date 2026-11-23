@@ -6,7 +6,6 @@ import { ScreenHeader } from "@/ui/molecules/ScreenHeader";
 import { StepProgress } from "@/ui/atoms/StepProgress";
 import { getStepState } from "@/utils/steps/getStepState";
 import { STUDY_STEPS, STUDY_STEP_COUNT } from "../logic/study-steps";
-import { formatDayOfTotal } from "@/entities/plan";
 import { space } from "@/theme";
 import { SFProLabel } from "@/ui/typography/SFProLabel";
 
@@ -18,8 +17,6 @@ const STEP_LABEL_TOP_GAP = space[8];
 const STEP_PROGRESS_SEGMENT_GAP = space[4];
 
 export type StudyHeaderProps = {
-  day: number;
-  totalDays: number;
   /** Dismisses the whole Daily Study modal. */
   onClose: () => void;
   onTextSize: () => void;
@@ -33,27 +30,19 @@ export type StudyHeaderProps = {
 
 /**
  * Shared by Read, Scripture, Reflect, and Pray — every screen in the daily
- * study flow has an identical close + "Day X of Y" + text-size header, plus
- * the 4-segment step tracker beneath it. Local to this slice rather than
+ * study flow has an identical close + text-size header, with no title, and
+ * the 4-segment step tracker beneath it: the tracker says where you are and
+ * what's left, which a title would only repeat. Local to this slice rather than
  * `src/ui`: the day/step content is specific to the plan/day study
  * experience, though it's built from `src/ui`'s generic header/progress
  * primitives.
  */
-export function StudyHeader({
-  day,
-  totalDays,
-  onClose,
-  onTextSize,
-  step,
-  pages,
-  page,
-  testID,
-}: StudyHeaderProps) {
+export function StudyHeader({ onClose, onTextSize, step, pages, page, testID }: StudyHeaderProps) {
   return (
     <View style={styles.container}>
       <ScreenHeader
         testID={testID}
-        title={formatDayOfTotal(day, totalDays)}
+        title=""
         left={
           <HeaderIconButton
             testID={`${testID}-close-button`}

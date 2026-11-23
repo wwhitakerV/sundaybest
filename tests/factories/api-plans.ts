@@ -106,6 +106,14 @@ function dayOf(
         : { status: "notStarted" as const }
     : null;
   const scheduledOn = plan.startDate ? addDays(plan.startDate, dayNumber - 1) : null;
+  const passage = {
+    id: id.scripture(dayNumber),
+    reference: `John 3:${dayNumber}`,
+    book: "John",
+    chapter: 3,
+    verseStart: dayNumber,
+    verseEnd: dayNumber,
+  };
   return {
     id: id.day(dayNumber),
     dayNumber,
@@ -115,14 +123,8 @@ function dayOf(
       paragraphs: [{ heading: `Idea ${dayNumber}`, content: `The reading for day ${dayNumber}.` }],
       sermonClip: null,
     },
-    scriptureReference: {
-      id: id.scripture(dayNumber),
-      reference: `John 3:${dayNumber}`,
-      book: "John",
-      chapter: 3,
-      verseStart: dayNumber,
-      verseEnd: dayNumber,
-    },
+    scriptureReference: passage,
+    scriptureReferences: [passage],
     reflectionPrompts: [
       { id: id.reflection(dayNumber, 1), order: 1, question: `Question 1 for day ${dayNumber}?` },
       { id: id.reflection(dayNumber, 2), order: 2, question: `Question 2 for day ${dayNumber}?` },

@@ -25,7 +25,27 @@ describe("MIGRATIONS", () => {
       [4, "reflection-lines"],
       [5, "searches-shown"],
       [6, "liked-verses"],
+      [7, "moments-seen"],
+      [8, "game-results"],
+      [9, "game-results-saved"],
+      [10, "game-results-detail"],
+      [11, "plans-opened"],
+      [12, "plan-modes"],
+      [13, "drop-plan-modes"],
     ]);
+  });
+
+  /**
+   * Development phones that ran the parked interactive build are at version
+   * 12, with a `plan_modes` table. Migrations only go forward, so version 13
+   * drops it on those phones.
+   */
+  it("drops the parked plan_modes table on a phone at version 12", async () => {
+    const db = createFakeDatabase({ userVersion: 12 });
+
+    await runMigrations(db, MIGRATIONS);
+
+    expect(db.statements.map(({ sql }) => sql.trim())).toContain("DROP TABLE IF EXISTS plan_modes");
   });
 });
 

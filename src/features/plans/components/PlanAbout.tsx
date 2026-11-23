@@ -1,15 +1,13 @@
 import { StyleSheet, View } from "react-native";
 
-import { radius, space, useTheme } from "@/theme";
+import { space } from "@/theme";
+import { AccentRule } from "@/ui/atoms/AccentRule";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
 import { SerifBody } from "@/ui/typography/SerifBody";
 import { SerifTitle } from "@/ui/typography/SerifTitle";
 import { SFProBody } from "@/ui/typography/SFProBody";
 import type { PlanAboutLook } from "../logic/plan-about";
 import { TakeawayDeck } from "./TakeawayDeck";
-
-/** The short accent rule that opens the section, as a magazine marks a new one. */
-const RULE = { width: 28, height: 3 } as const;
 
 export type PlanAboutProps = PlanAboutLook & {
   /** One part alone, under a heading of its own (a plan page's drawer): no heading of the part's. */
@@ -18,10 +16,11 @@ export type PlanAboutProps = PlanAboutLook & {
 };
 
 /**
- * Plan Overview's "About this plan", set as a magazine feature: an accent
- * rule and the serif heading; the overview's first paragraph as a standfirst
- * and the rest under it; the Scriptures the sermon references as chips; and
- * the key takeaways dealt one to a card, swiped through one at a time.
+ * About this plan, in its sheet, set as a magazine feature: an accent rule
+ * and the serif heading; the overview's first paragraph as a standfirst and
+ * the rest under it, in ink; the Scriptures the sermon references as one line
+ * of references; and the key takeaways dealt one to a card, swiped through
+ * one at a time.
  */
 export function PlanAbout({ overview, scriptures, takeaways, only, testID }: PlanAboutProps) {
   if (only === "overview") return <Overview overview={overview} testID={testID} headed={false} />;
@@ -49,17 +48,11 @@ function Overview({
   /** Its rule and heading — left out under a drawer's own. */
   headed?: boolean;
 }) {
-  const theme = useTheme();
   const [standfirst, ...rest] = overview;
 
   return (
     <View style={styles.overview}>
-      {headed && (
-        <View
-          testID={testID && `${testID}-rule`}
-          style={[styles.rule, { backgroundColor: theme.colors.accent }]}
-        />
-      )}
+      {headed && <AccentRule testID={testID && `${testID}-rule`} />}
       {headed && <SerifTitle accessibilityRole="header">About this plan</SerifTitle>}
       {standfirst !== undefined && (
         <SerifBody variant="standfirst" tone="text" testID={testID && `${testID}-standfirst`}>
@@ -67,7 +60,7 @@ function Overview({
         </SerifBody>
       )}
       {rest.map((paragraph) => (
-        <SFProBody variant="reading" tone="textInactive" key={paragraph}>
+        <SFProBody variant="reading" tone="text" key={paragraph}>
           {paragraph}
         </SFProBody>
       ))}
@@ -99,7 +92,7 @@ function SectionLabel({
   );
 }
 
-/** The Scriptures the sermon references, each a chip, in the sermon's order. */
+/** The Scriptures the sermon references, in the sermon's order, as one line in tracked capitals. */
 function Scriptures({
   scriptures,
   testID,
@@ -110,8 +103,6 @@ function Scriptures({
   /** Its label and count — left out under a drawer's own heading. */
   headed?: boolean;
 }) {
-  const theme = useTheme();
-
   return (
     <View testID={testID && `${testID}-scriptures`} style={styles.list}>
       {headed && (
@@ -121,25 +112,10 @@ function Scriptures({
           testID={testID && `${testID}-scriptures-count`}
         />
       )}
-      <View style={styles.chips}>
-        {scriptures.map((reference) => (
-          <View
-            key={reference}
-            testID={testID && `${testID}-scripture-chip`}
-            style={[
-              styles.chip,
-              {
-                backgroundColor: theme.colors.segmentBackground,
-                borderColor: theme.colors.containerBorder,
-              },
-            ]}
-          >
-            <SFProBody variant="label" tone="text" testID={testID && `${testID}-scripture`}>
-              {reference}
-            </SFProBody>
-          </View>
-        ))}
-      </View>
+      {/* Read, not pressed: one line of references, no chips — an outline would say it does something. */}
+      <MonoLabel variant="labelTracked" tone="text" testID={testID && `${testID}-scripture`}>
+        {scriptures.join(" · ").toUpperCase()}
+      </MonoLabel>
     </View>
   );
 }
@@ -163,15 +139,7 @@ function Takeaways({
 const styles = StyleSheet.create({
   about: { gap: space[40] },
   overview: { gap: space[16] },
-  rule: { width: RULE.width, height: RULE.height, borderRadius: radius.pill },
   list: { gap: space[14] },
   labelRow: { flexDirection: "row", alignItems: "baseline", gap: space[8] },
   label: { textTransform: "uppercase" },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: space[8] },
-  chip: {
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    paddingHorizontal: space[14],
-    paddingVertical: space[8],
-  },
 });

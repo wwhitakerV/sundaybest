@@ -83,6 +83,31 @@ export function popFeedback(): void {
   quietly(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
 }
 
+/**
+ * Expo's impacts from lightest to firmest: the surge steps through them on a
+ * build without our haptics module, which sets any strength itself.
+ */
+const SURGE_STEPS = [
+  Haptics.ImpactFeedbackStyle.Soft,
+  Haptics.ImpactFeedbackStyle.Light,
+  Haptics.ImpactFeedbackStyle.Medium,
+  Haptics.ImpactFeedbackStyle.Rigid,
+  Haptics.ImpactFeedbackStyle.Heavy,
+] as const;
+
+/**
+ * One tap of RISE's surge, `level` 0–1 strong: the buzz building in a pair's
+ * last moments before the line (`surgeTicks`). Our module taps at that
+ * strength; without it, Expo's impacts stand in, stepped by it — there's no
+ * continuous haptic to swell instead.
+ */
+export function surgeFeedback(level: number): void {
+  const strength = Math.min(1, Math.max(0, level));
+  const step =
+    SURGE_STEPS[Math.min(SURGE_STEPS.length - 1, Math.floor(strength * SURGE_STEPS.length))];
+  quietly(fine ? fine.tap(strength) : Haptics.impactAsync(step));
+}
+
 /** A RISE balloon bursting in black paint: the heaviest knock. */
 export function burstFeedback(): void {
   quietly(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));

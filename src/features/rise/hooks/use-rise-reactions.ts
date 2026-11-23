@@ -6,17 +6,21 @@ import {
   popFeedback,
   selectionFeedback,
   successFeedback,
+  surgeFeedback,
 } from "@/core/haptics/haptics";
-import { activePair, type RiseGame } from "@/entities/rise";
+import { activePair, surgeStep, type RiseGame } from "@/entities/rise";
 
-/** A finished board's marks, the practice left out: what's kept of the run. */
+/** A surge tap's place, as one number: its pair, then its tap (a pair has fewer than this). */
+const SURGE_KEY = 1000;
+
+/** A finished board's marks: what's kept of the run. */
 export type BoardMarks = { marked: number; markedAt: number }[];
 
 /**
  * What the board tells the screen as it plays, from the UI thread: each
  * haptic as it happens — the brush landing, a mark made or moved, a clean
- * pop, a black burst, a balloon saved — which pair is rising now, and, once
- * it's over, its marks.
+ * pop, a black burst, a balloon saved, and the surge building to the line —
+ * which pair is rising now, and, once it's over, its marks.
  */
 export function useRiseReactions(
   game: SharedValue<RiseGame>,
@@ -42,6 +46,18 @@ export function useRiseReactions(
       }
     },
   );
+  // The surge: each of its taps as the clock passes it, stopping dead at the line.
+  useAnimatedReaction(
+    () => {
+      const step = surgeStep(game.get());
+      return step ? step.pair * SURGE_KEY + step.tick : -1;
+    },
+    (next, previous) => {
+      if (next < 0 || next === previous) return;
+      const step = surgeStep(game.get());
+      if (step) runOnJS(surgeFeedback)(step.level);
+    },
+  );
   useAnimatedReaction(
     () => activePair(game.get()),
     (next, previous) => {
@@ -53,10 +69,9 @@ export function useRiseReactions(
     (next, previous) => {
       if (previous !== "play" || next !== "over") return;
       try {
-        const marks: BoardMarks = [];
-        for (const pair of game.get().pairs) {
-          if (!pair.practice) marks.push({ marked: pair.marked, markedAt: pair.markedAt });
-        }
+        const marks: BoardMarks = game
+          .get()
+          .pairs.map((pair) => ({ marked: pair.marked, markedAt: pair.markedAt }));
         runOnJS(onOver)(marks);
       } catch (error) {
         runOnJS(onError)("over", String(error));

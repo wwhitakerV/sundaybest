@@ -15,7 +15,7 @@ import { createBibleProvider } from "../../src/providers/bible-provider.js";
 import { createTranscriptProvider } from "../../src/providers/transcript-provider.js";
 import { createPlanGenerationProvider } from "../../src/providers/plan-generation-provider.js";
 import { createGenerationWorker } from "../../src/worker/generation-worker.js";
-import { dayOutput, finishTheVerseQuestion, formationOutput, generationInput, outlineOutput, quizOutput, testEnv } from "./generation.js";
+import { dayOutput, finishTheVerseQuestion, generationInput, outlineOutput, quizOutput, testEnv } from "./generation.js";
 
 /** The search result Supadata's fake returns for every term. */
 export const SEARCH_HIT = "searchHit01";
@@ -99,8 +99,6 @@ export async function apiHarness() {
       output = { days };
     } else if (step === "sundaybest_day") {
       output = dayOutput(task.day.dayNumber);
-    } else if (step === "sundaybest_faculties") {
-      output = formationOutput(task.day.dayNumber);
     } else {
       const quiz = quizOutput(task.day.dayNumber);
       if (task.day.dayNumber === 1) quiz.questions.push(finishTheVerseQuestion());

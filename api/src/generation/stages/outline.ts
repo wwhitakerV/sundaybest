@@ -8,11 +8,10 @@ import { POINT_KINDS, referencedPassageSchema, sermonPointSchema, type SermonPoi
 import { generatedAboutSchema, generatedScriptureSchema } from "../schema.js";
 import { containsExcerpt, hasTranscriptTiming, type TranscriptSegment } from "../transcript.js";
 import { sermonWords } from "../sermon-quotes.js";
-import { daysOutput, mapDays, plainly, referenceOutput, sermonSource } from "./plan-days.js";
+import { daysOutput, mapDays, plainly, sermonSource } from "./plan-days.js";
 
 // Structured Outputs supports only plain JSON Schema constraints; cross-field
 // rules are checked in `mapOutline`.
-const citation = referenceOutput.extend({ evidenceQuote: z.string().min(1).max(2000) });
 
 export const outlineOutputSchema = z.object({
   /** The preacher's name, exactly as the transcript or the video's title gives it; null when neither does. */
@@ -27,7 +26,6 @@ export const outlineOutputSchema = z.object({
   about: z.object({
     overview: z.array(z.string().min(1).max(3000)).min(1).max(5),
     keyTakeaways: z.array(z.string().min(1).max(500)).min(1).max(7),
-    scripturesReferenced: z.array(citation).max(30),
   }),
   days: daysOutput,
 });
@@ -39,6 +37,8 @@ const outlineDaySchema = z.object({
   title: z.string().min(1),
   /** The day's central idea; guides the day and quiz steps, never shown. */
   focus: z.string().min(1),
+  /** The day in one short line, shown under its title on Plan Detail; none on a step kept from before it was written. */
+  summary: z.string().min(1).nullable().default(null),
   scripture: generatedScriptureSchema,
   /** The sermon's points this day carries. */
   pointIds: z.array(z.string().min(1)).min(1),
@@ -88,7 +88,7 @@ export function mapOutline(raw: unknown, input: PlanGenerationInput): Outline {
   const speakerName = verifiedSpeaker(output.speakerName, source, input);
   const words = sermonWords(input, speakerName ?? output.speakerName);
   const days = mapDays(output.days, input, points, { blocks, source, segmentOf, words }, notes);
-  const about = mapAbout(output.about, source, days.map((day) => day.scripture));
+  const about = mapAbout(output.about, days);
   return {
     speakerName,
     points,

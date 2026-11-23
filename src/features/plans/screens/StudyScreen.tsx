@@ -56,7 +56,7 @@ function StudyPending({ onClose }: { onClose: () => void }) {
       header={
         <ScreenHeader
           testID="study-loading-header"
-          title="Daily study"
+          title=""
           left={
             <HeaderIconButton
               testID="study-loading-close-button"
@@ -97,8 +97,6 @@ function StudyPage({ view }: { view: FoundStudy }) {
           header={
             <StudyHeader
               testID="study"
-              day={view.dayNumber}
-              totalDays={view.totalDays}
               step={view.position.step}
               pages={view.pages}
               page={view.position.page}

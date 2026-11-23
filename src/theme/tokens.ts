@@ -1,17 +1,10 @@
 /** Design tokens. Every colour has a light and a dark value. */
-import type { ReadingPaper } from "@/types/domain";
 
 import { fonts } from "./fonts";
 import { LAUNCH_PAGE } from "./launch-colors";
 
 const palette = {
   white: "#FFFFFF",
-  // Reading papers (READING_PAPERS): three warm off-whites, and a dark one
-  // softer than night's.
-  paperIvory: "#FBF8F1",
-  paperCream: "#F5EEDF",
-  paperSepia: "#EBDFC6",
-  paperDusk: "#2A2B30",
   ink900: "#10131A",
   ink600: "#4A5160",
   ink300: "#9AA1B1",
@@ -26,6 +19,15 @@ const palette = {
   // a burst one's torn latex, matte and a step darker than the red.
   balloonGreen: "#1A7044",
   balloonScrap: "#9E1C1C",
+  // RISE's atmosphere: the faintest cool sky over the line, deepening as balloons are saved into it.
+  riseSky: "#E6EFFA",
+  riseSkyOnDark: "#18212E",
+  // A header button's edge over RISE's sky: the sky a few steps deeper, so it reads as the app's edge, cool.
+  riseSkyEdge: "#C3D2E6",
+  riseSkyEdgeOnDark: "#2E3C51",
+  // The double rule over Home's game card's sky: the sky, a tad deeper.
+  riseSkyRule: "#D6E2F2",
+  riseSkyRuleOnDark: "#243146",
   lightIcon: "#d2d2d0",
   // A quiet grey that still reads as a line on white — lighter than
   // `lightIcon`, firmer than `mist`. Not from the brand
@@ -41,6 +43,8 @@ const palette = {
   grey: "#8A8A92",
   // Supporting copy on a dark page: a step softer than white, well clear of `grey`.
   silver: "#B4B4BB",
+  /** Body text on the dark page: a soft light grey, 12.7:1 on slate900 — quieter than white, as darkgrey is under black. */
+  bodyOnDark: "#D0D0D6",
   // A waiting control's words: grey enough to read as not yet, dark enough
   // to read on its grey fill.
   waitingInk: "#71717A",
@@ -52,9 +56,12 @@ const palette = {
   // last. Each has a dark twin, the same steps up from a dark surface.
   mist: "#EFF0F3",
   cardEdge: "#E7E8EB",
+  /** A rule that frames, between a container's edge and the grabber: Home's study's sides and foot. */
+  frameRule: "#DCDDE1",
   grabber: "#C5C6CA",
   mistOnDark: "#24272E",
   cardEdgeOnDark: "#33363C",
+  frameRuleOnDark: "#3D4046",
   grabberOnDark: "#52555E",
   // Overlay tints used by header icon buttons, the tab bar, and segmented
   // controls in the light theme — black-on-white, per spec.
@@ -114,8 +121,11 @@ const palette = {
   // white on a dark one, black on a light one, each full, muted, and faint.
   whiteMuted: "rgba(255, 255, 255, 0.72)",
   whiteFaint: "rgba(255, 255, 255, 0.28)",
+  // Fainter still: a control's edge on a dark colour, there without drawing the eye.
+  whiteHairline: "rgba(255, 255, 255, 0.14)",
   blackMuted: "rgba(8, 9, 10, 0.6)",
   blackFaint: "rgba(8, 9, 10, 0.18)",
+  blackHairline: "rgba(8, 9, 10, 0.1)",
   // A floating button's fill over content's own colour: dark on a dark
   // colour, light on a light one — so it sits in, not on.
   blackVeil: "rgba(8, 9, 10, 0.5)",
@@ -178,6 +188,8 @@ type ColorTokens = {
   containerBorder: string;
   /** An edge that holds against the soft `surface` grey, where `containerBorder` fades into it: a pill on Text size's preview. */
   edgeOnSurface: string;
+  /** A light rule that frames a feature — a step darker than `containerBorder`: Home's study's sides and the rule under it. */
+  frameRule: string;
   /** Behind a popover that dims the page a little while it's open (Progress's weeks). */
   popoverDim: string;
   /** A sheet's drag indicator: quiet, but plainly there. */
@@ -192,8 +204,9 @@ type ColorTokens = {
    */
   onAccent: string;
   /**
-   * The quiet line a sequence runs along — joining the steps of Plan
-   * Detail's day — and the ring of a step still to come on it.
+   * The quiet line a sequence runs along — Plan Detail's track, joining its
+   * stages — and the ring of a step still to come on it, or while a plan
+   * builds.
    */
   sequenceLine: string;
   /** Filled primary controls — the button fill, not the page background. */
@@ -204,6 +217,8 @@ type ColorTokens = {
   onControlPrimaryMuted: string;
   /** Lines and tracks on `controlPrimary` — the generation bar's divider and progress track. */
   onControlPrimaryFaint: string;
+  /** A control's edge on `controlPrimary`, fainter than its lines — About this plan's footer buttons. */
+  onControlPrimaryEdge: string;
   /** Something finished and ready — the generation bar once a plan is built. The brand green. */
   success: string;
   /** Text and icons on `success`; the green is light, so its ink is dark. */
@@ -266,6 +281,12 @@ type ColorTokens = {
   balloonSaved: string;
   /** RISE: a burst balloon's torn latex, left where it fell. */
   balloonScrap: string;
+  /** RISE: the atmosphere over the line, at its deepest — drawn fading to nothing at the line. */
+  riseSky: string;
+  /** A header button's edge over RISE's sky, its fill left clear. */
+  riseChromeEdge: string;
+  /** The double rule along the top of Home's game card's sky. */
+  riseSkyRule: string;
   /** A right answer: its check, and the words saying so. */
   correct: string;
   /** Behind a right answer, and its verdict panel. */
@@ -361,6 +382,7 @@ const lightColors: ColorTokens = {
   divider: palette.mist,
   containerBorder: palette.cardEdge,
   edgeOnSurface: palette.grabber,
+  frameRule: palette.frameRule,
   popoverDim: palette.dimLight,
   grabber: palette.grabber,
   progressTrack: palette.greyLight,
@@ -372,6 +394,7 @@ const lightColors: ColorTokens = {
   onControlPrimary: palette.white,
   onControlPrimaryMuted: palette.whiteMuted,
   onControlPrimaryFaint: palette.whiteFaint,
+  onControlPrimaryEdge: palette.whiteHairline,
   success: palette.green,
   onSuccess: palette.black,
   onSuccessMuted: palette.blackMuted,
@@ -402,6 +425,9 @@ const lightColors: ColorTokens = {
   frostedRim: palette.frost,
   balloonSaved: palette.balloonGreen,
   balloonScrap: palette.balloonScrap,
+  riseSky: palette.riseSky,
+  riseChromeEdge: palette.riseSkyEdge,
+  riseSkyRule: palette.riseSkyRule,
   correct: palette.correctInk,
   correctSurface: palette.correctMist,
   correctBorder: palette.correctLine,
@@ -451,13 +477,14 @@ const darkColors: ColorTokens = {
   surface: palette.slate700,
   text: palette.white,
   textMuted: palette.grey,
-  textInactive: palette.darkgrey,
+  textInactive: palette.bodyOnDark,
   textSupporting: palette.silver,
   border: palette.ink600,
   borderStrong: palette.grey,
   divider: palette.mistOnDark,
   containerBorder: palette.cardEdgeOnDark,
   edgeOnSurface: palette.grabberOnDark,
+  frameRule: palette.frameRuleOnDark,
   popoverDim: palette.dimOnDark,
   grabber: palette.grabberOnDark,
   progressTrack: palette.ink600,
@@ -469,6 +496,7 @@ const darkColors: ColorTokens = {
   onControlPrimary: palette.black,
   onControlPrimaryMuted: palette.blackMuted,
   onControlPrimaryFaint: palette.blackFaint,
+  onControlPrimaryEdge: palette.blackHairline,
   success: palette.green,
   onSuccess: palette.black,
   onSuccessMuted: palette.blackMuted,
@@ -500,6 +528,9 @@ const darkColors: ColorTokens = {
   frostedRim: palette.frostOnDark,
   balloonSaved: palette.balloonGreen,
   balloonScrap: palette.balloonScrap,
+  riseSky: palette.riseSkyOnDark,
+  riseChromeEdge: palette.riseSkyEdgeOnDark,
+  riseSkyRule: palette.riseSkyRuleOnDark,
   correct: palette.correctInk,
   correctSurface: palette.correctMistOnDark,
   correctBorder: palette.correctLineOnDark,
@@ -606,6 +637,13 @@ export const motion = {
   slide: { damping: 18, stiffness: 220, mass: 0.8 },
   /** A sheet rising from the bottom edge, as iOS's own do. */
   sheet: { duration: 380, dampingRatio: 1, overshootClamping: true },
+  /**
+   * Something following the scroll at a little distance — Home's artwork in
+   * flight: critically damped, never past its mark, settling in about a third
+   * of a second, so a slow drag keeps it close and a hard flick lets it glide
+   * in after the page.
+   */
+  follow: { damping: 40, stiffness: 400, mass: 1, overshootClamping: true },
   /** How long anything takes to leave: a sheet sliding down, a menu fading. */
   exitMs: 200,
   /**
@@ -691,6 +729,33 @@ export const motion = {
    * remounted. Under Reduce Motion, they settle without moving.
    */
   results: { moveMs: 240, enterMs: 200 },
+  /**
+   * RISE's board knocked by a black burst: side to side through `offsets`
+   * (points), each `stepMs`, dying away to rest. None under Reduce Motion.
+   */
+  shake: { offsets: [6, -5, 3, -2, 0], stepMs: 56 },
+  /**
+   * RISE's practice coach's ghost paint, on a loop: a fingertip scribbling
+   * white paint over the wrong answer (`strokeMs`), the paint held a beat
+   * (`holdMs`), fading (`fadeMs`), a rest (`restMs`), and again. Shown
+   * painted, still, under Reduce Motion.
+   */
+  ghostPaint: { strokeMs: 1100, holdMs: 600, fadeMs: 260, restMs: 380 },
+  /**
+   * RISE's key art on Home, the first time it's seen in a session: the
+   * fingertip painting over the wrong answer (`paintMs`), then each sticker
+   * slapped on in turn — from a little too big and turned (`from`, `turn`
+   * degrees), settling on a lively spring — `staggerMs` apart. Never under
+   * Reduce Motion: it shows as it ends.
+   */
+  keyArtReveal: {
+    paintMs: 800,
+    beatMs: 120,
+    staggerMs: 170,
+    from: 1.4,
+    turn: 9,
+    slap: { damping: 11, stiffness: 260, mass: 0.7 },
+  },
 } as const;
 
 /**
@@ -863,6 +928,8 @@ const typography = {
     fontWeight: "500",
     letterSpacing: 1,
   },
+  /** `metaLabelTrackedStrong` untracked: a numeral centred in a circle (Plan Detail's track), which tracking would push off-centre. */
+  stageNumeral: { fontFamily: fonts.metaEmphasis, fontSize: 13, fontWeight: "600" },
   /** `metaLabelTracked` in the semibold cut: a tracked label that's also a control (Progress's week dates). */
   metaLabelTrackedStrong: {
     fontFamily: fonts.metaEmphasis,
@@ -939,6 +1006,31 @@ const typography = {
     fontWeight: "500",
     lineHeight: 31,
   },
+  /**
+   * A stage's line on Plan Detail's order of service — the reading's title,
+   * the passage, the prayer's title — in Canela Deck: roomy where the screen
+   * has room, a size down on most phones, and a point over the iOS body size
+   * on the shortest (never smaller), so the whole day fits without scrolling:
+   * the row's largest type, so it, not the label row above, carries the stage.
+   */
+  stageLine: {
+    fontFamily: fonts.editorialHeading,
+    fontSize: 22,
+    fontWeight: "500",
+    lineHeight: 28,
+  },
+  stageLineRegular: {
+    fontFamily: fonts.editorialHeading,
+    fontSize: 20,
+    fontWeight: "500",
+    lineHeight: 26,
+  },
+  stageLineCompact: {
+    fontFamily: fonts.editorialHeading,
+    fontSize: 18,
+    fontWeight: "500",
+    lineHeight: 23,
+  },
   /** Hero sentence: Canela, leaded just over its own 1.22× so iOS never trims its tops. */
   display: {
     fontFamily: fonts.display,
@@ -947,13 +1039,14 @@ const typography = {
     lineHeight: 46,
     letterSpacing: -1.11,
   },
-  /**
-   * A title set to fill its box (Formation's header): Canela at its largest,
-   * shrunk by iOS until the whole title fits — two words fill it, seven sit
-   * smaller. No leading of its own: the face's own line, which scales with it,
-   * so a shrunk title never opens wide gaps or trims its tops.
-   */
-  fitTitle: { fontFamily: fonts.display, fontSize: 50, fontWeight: "500", letterSpacing: -0.6 },
+  /** A page's own title at the hero's size (Plan Detail's day): set looser, so its words never nearly touch. */
+  displayPage: {
+    fontFamily: fonts.display,
+    fontSize: 37,
+    fontWeight: "500",
+    lineHeight: 46,
+    letterSpacing: -0.5,
+  },
   /**
    * The static weekday strip. Spec 17/-0.01em, IBM Plex Mono Medium — set a
    * touch under the spec's scaled 21, so the strip sits quieter under the
@@ -1005,8 +1098,6 @@ const typography = {
   },
   /** A title on a tile or a small card (Fun's games): bold, set close. */
   tileTitle: { fontFamily: fonts.uiBold, fontSize: 17, fontWeight: "700", lineHeight: 22 },
-  /** A short note set narrow beside artwork (Formation's journey): small, leaded close. */
-  note: { fontFamily: fonts.ui, fontSize: 12, fontWeight: "400", lineHeight: 16 },
   /** Supporting copy on a card, under its title: a line or two, quiet. */
   cardDetail: { fontFamily: fonts.ui, fontSize: 15, fontWeight: "400", lineHeight: 20 },
   /** A row's description under its name (Settings' options, About's rows): leaded, so two or three lines still read easily. */
@@ -1049,6 +1140,8 @@ const typography = {
   fallbackAction: { fontFamily: fonts.uiSemibold, fontSize: 15, fontWeight: "600" },
   /** The clock in a drawn phone's status bar (the Welcome tour's phones). */
   statusTime: { fontFamily: fonts.uiSemibold, fontSize: 17, fontWeight: "600" },
+  /** A sticker's words, in capitals: heavy and tracked a little, so a callout reads at a glance (RISE's key art). */
+  sticker: { fontFamily: fonts.uiBold, fontSize: 14, fontWeight: "700", letterSpacing: 0.6 },
   /** A message's title on an emptied page (Plans' search): medium, a step under a page's own title. */
   messageTitle: {
     fontFamily: fonts.uiMedium,
@@ -1073,6 +1166,8 @@ const typography = {
   segmentLabelActive: { fontFamily: fonts.uiSemibold, fontSize: 15, fontWeight: "600" },
   /** A borderless filter-tabs label (Plans' All/In progress/Done/Saved row). Spec 13/400. */
   filterLabel: { fontFamily: fonts.ui, fontSize: 16, fontWeight: "400" },
+  /** Plan Detail's day bar: each day's number (and "Day 3" on its pill), at the filter's size, semibold. */
+  dayBarLabel: { fontFamily: fonts.uiSemibold, fontSize: 16, fontWeight: "600" },
   /** A filter tab's superscript count. Spec 9pt. */
   filterCount: { fontFamily: fonts.ui, fontSize: 11, fontWeight: "400", letterSpacing: 0.11 },
   /** A Daily Study step label (Read/Scripture/Reflect/Pray) below the progress line. */
@@ -1177,22 +1272,3 @@ export const darkTheme = {
 } as const;
 
 export type Theme = typeof lightTheme | typeof darkTheme;
-
-/**
- * The papers the Daily Study can be read on, in the reading sheet's order: a
- * light paper keeps the light theme's ink, a dark one takes the dark theme's
- * (`getReadingTheme`). Fixed colours, the same whatever the app's theme.
- */
-export const READING_PAPERS: readonly {
-  id: ReadingPaper;
-  label: string;
-  background: string;
-  dark: boolean;
-}[] = [
-  { id: "white", label: "White", background: palette.white, dark: false },
-  { id: "ivory", label: "Ivory", background: palette.paperIvory, dark: false },
-  { id: "cream", label: "Cream", background: palette.paperCream, dark: false },
-  { id: "sepia", label: "Sepia", background: palette.paperSepia, dark: false },
-  { id: "dusk", label: "Dusk", background: palette.paperDusk, dark: true },
-  { id: "night", label: "Night", background: palette.slate900, dark: true },
-];

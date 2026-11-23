@@ -35,19 +35,27 @@ const supportingScriptureSchema = translatedScriptureSchema
   .omit({ id: true, cacheAllowed: true })
   .extend({ connection: z.string().min(1).max(600) });
 
-export const studyDaySchema = z.object({
+export const studyDaySchema = z
+  .object({
   id: apiIdSchema,
   planId: apiIdSchema,
   dayNumber: z.number().int().min(1).max(7),
   reading: dayReadingSchema,
   scripture: translatedScriptureSchema,
+  /**
+   * Every passage the day reads, translated: its own first, then the others
+   * the sermon names in its part (ADR 0052). A day cached before it existed
+   * reads its own alone.
+   */
+  scriptures: z.array(translatedScriptureSchema).min(1).optional(),
   // Defaulted so study days cached on a device before this field existed still parse.
   supportingScriptures: z.array(supportingScriptureSchema).default([]),
   reflectionPrompts: z.array(reflectionPromptSchema),
   prayer: prayerContentSchema,
   quickCheckId: apiIdSchema.nullable(),
   progress: planDayProgressSchema,
-});
+})
+  .transform((day) => ({ ...day, scriptures: day.scriptures ?? [day.scripture] }));
 
 export const getStudyDayResponseSchema = z.object({ day: studyDaySchema });
 

@@ -148,7 +148,6 @@ const LONG_DATA_FILES = [
   "src/theme/tokens.ts",
   "src/core/mock-data/**",
   "src/core/plan-builder/day-templates.ts",
-  "src/features/formation/logic/formation-ideal.ts",
 ];
 
 /** Style keys that space things out, and the ones that round corners. */
@@ -225,6 +224,8 @@ module.exports = defineConfig([
     "legacy-home-hero/**",
     "legacy-the-99/**",
     "legacy-plans-library/**",
+    "legacy-interactive-mode/**",
+    "legacy-plan-detail-v1/**",
   ]),
 
   // 1. Expo's recommended config (registers import, expo, react, react-hooks,

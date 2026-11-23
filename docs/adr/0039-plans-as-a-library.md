@@ -49,7 +49,7 @@ It has to read well on every supported iPhone, the SE (375 × 667pt) included.
 ## Consequences
 
 - The pager, its dots (`PageDots` and its paging utils), the per-page drawers
-  and `PlanPage` are gone. `PlanLead` stays for Formation.
+  and `PlanPage` are gone. `PlanLead` stayed for Formation, and went when interactive mode was parked (ADR 0049).
 - Each entry fetches its plan's own page for its Scripture, the first few
   ahead of view. Until it arrives, the folio shows the issue and length.
 - **"Study again"** (starting a finished plan from Day 1) needs a server

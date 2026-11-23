@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { namedChapters } from "../src/generation/scripture.js";
 import { mapOutline } from "../src/generation/stages/outline.js";
-import { generationInput, outlineOutput, sourceQuote } from "./fixtures/generation.js";
+import { formatTranscript } from "../src/generation/transcript.js";
+import { generationInput, outlineOutput } from "./fixtures/generation.js";
 
 test("the plan step keeps About this plan and each day's passage in canonical form", () => {
   const outline = mapOutline(outlineOutput(2), generationInput(2));
@@ -29,7 +30,6 @@ test("a day's passage may continue past the verse where the sermon starts readin
   raw.days[0]!.scripture = { book: "Luke", chapter: 16, verseStart: 19, verseEnd: 31, reference: "Luke 16:19-31" };
   raw.days[0]!.alsoReferenced = [];
   raw.points[0]!.evidenceBlocks = ["b1"];
-  raw.about.scripturesReferenced = [];
   assert.equal(mapOutline(raw, input).days[0]!.scripture.reference, "Luke 16:19-31");
 });
 
@@ -45,31 +45,32 @@ test("a passage whose written reference disagrees with its numbers takes the num
   assert.equal(mapOutline(raw, generationInput()).days[0]!.scripture.reference, "John 3:16");
 });
 
-test("Scriptures referenced are canonical and deduplicated", () => {
-  const raw = outlineOutput();
-  raw.about.scripturesReferenced.push({ ...raw.about.scripturesReferenced[0]!, book: "john", reference: "john 3:16" });
-  assert.deepEqual(mapOutline(raw, generationInput()).about.scripturesReferenced, [{ book: "John", chapter: 3, verseStart: 16, verseEnd: 16, reference: "John 3:16" }]);
+test("About lists exactly the days' passages, each day's own first, in day order", () => {
+  const outline = mapOutline(outlineOutput(2), generationInput(2));
+  assert.deepEqual(outline.about.scripturesReferenced.map((citation) => citation.reference), ["John 3:16", "Psalm 23:1-6", "Ephesians 2:1-22", "John 3:17"]);
 });
 
-test("a Scripture named only by chapter is listed as the chapter", () => {
-  const raw = outlineOutput();
-  raw.about.scripturesReferenced = [{ book: "John", chapter: 3, verseStart: null, verseEnd: null, reference: "John 3", evidenceQuote: sourceQuote }];
-  assert.deepEqual(mapOutline(raw, generationInput()).about.scripturesReferenced, [{ book: "John", chapter: 3, verseStart: null, verseEnd: null, reference: "John 3" }]);
+test("a short chapter the sermon names without verses is read whole", () => {
+  const passage = mapOutline(outlineOutput(1), generationInput(1)).days[0]!.alsoReferenced[0]!;
+  assert.deepEqual(passage, { book: "Psalms", chapter: 23, verseStart: 1, verseEnd: 6, reference: "Psalm 23:1-6" });
 });
 
-test("a day's passage missing from Scriptures referenced is added as its chapter", () => {
-  const raw = outlineOutput();
-  raw.about.scripturesReferenced = [];
-  assert.deepEqual(mapOutline(raw, generationInput()).about.scripturesReferenced, [{ book: "John", chapter: 3, verseStart: null, verseEnd: null, reference: "John 3" }]);
+test("a long chapter named without verses, its verses not given, is read whole and noted", () => {
+  const outline = mapOutline(outlineOutput(1), generationInput(1));
+  assert.equal(outline.days[0]!.alsoReferenced[1]!.reference, "Ephesians 2:1-22");
+  assert.match(outline.notes.join(" "), /Ephesians 2 was named without verses/);
 });
 
-test("Scriptures referenced that the transcript never names, or whose fields disagree, are left out", () => {
-  const raw = outlineOutput();
-  raw.about.scripturesReferenced.push(
-    { book: "Romans", chapter: 8, verseStart: 28, verseEnd: 28, reference: "Romans 8:28", evidenceQuote: sourceQuote },
-    { ...raw.about.scripturesReferenced[0]!, verseStart: 17, verseEnd: 17 },
-  );
-  assert.deepEqual(mapOutline(raw, generationInput()).about.scripturesReferenced.map((citation) => citation.reference), ["John 3:16"]);
+test("a long chapter's verses, when the plan step gives them, are the ones read", () => {
+  const raw = outlineOutput(1);
+  raw.days[0]!.alsoReferenced[1] = { book: "Ephesians", chapter: 2, verseStart: 8, verseEnd: 9, reference: "Ephesians 2:8-9" };
+  assert.equal(mapOutline(raw, generationInput(1)).days[0]!.alsoReferenced[1]!.reference, "Ephesians 2:8-9");
+});
+
+test("a chapter named without verses that a day already studies is not read again", () => {
+  const raw = outlineOutput(1);
+  raw.days[0]!.alsoReferenced.push({ book: "John", chapter: 3, verseStart: null, verseEnd: null, reference: "John 3" });
+  assert.deepEqual(mapOutline(raw, generationInput(1)).days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23:1-6", "Ephesians 2:1-22"]);
 });
 
 test("malformed plan step output is rejected", () => {
@@ -91,6 +92,12 @@ test("a point on two days stays on the first, noted", () => {
   const outline = mapOutline(raw, generationInput(2));
   assert.deepEqual(outline.days.map((day) => day.pointIds), [["p1"], ["p2"]]);
   assert.match(outline.notes.join(" "), /p1 was on two days/);
+});
+
+test("a day left with none of the sermon's points is written again", () => {
+  const raw = outlineOutput(2);
+  raw.days[1]!.pointIds = ["p1"];
+  assert.throws(() => mapOutline(raw, generationInput(2)), /Day 2 carries none of the sermon's points/);
 });
 
 test("a day listing a point the sermon doesn't make drops it", () => {
@@ -125,19 +132,30 @@ test("a chapter the sermon names that no day carries is added where the sermon n
   const raw = outlineOutput(1);
   raw.days[0]!.alsoReferenced = [{ book: "Psalm", chapter: 23, verseStart: null, verseEnd: null, reference: "Psalm 23" }];
   const outline = mapOutline(raw, generationInput(1));
-  assert.deepEqual(outline.days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23", "Ephesians 2"]);
+  assert.deepEqual(outline.days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23:1-6", "Ephesians 2:1-22"]);
   assert.match(outline.notes.join(" "), /Ephesians 2 was on no day/);
+});
+
+test("a chapter no day carries is read in the verses the sermon names, when it names them", () => {
+  const input = generationInput(1);
+  const last = input.transcriptSegments!.at(-1)!;
+  last.text += " You are sealed with the Holy Spirit according to Ephesians 1:13.";
+  input.transcript = formatTranscript(input.transcriptSegments!);
+  const outline = mapOutline(outlineOutput(1), input);
+  assert.ok(outline.days[0]!.alsoReferenced.some((passage) => passage.reference === "Ephesians 1:13"));
+  assert.match(outline.notes.join(" "), /Ephesians 1 was on no day/);
+  assert.doesNotMatch(outline.notes.join(" "), /Ephesians 1 was named without verses/);
 });
 
 test("a day carries the other passages the sermon names in its part, in canonical form", () => {
   const outline = mapOutline(outlineOutput(1), generationInput(1));
-  assert.deepEqual(outline.days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23", "Ephesians 2"]);
+  assert.deepEqual(outline.days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23:1-6", "Ephesians 2:1-22"]);
 });
 
 test("a passage the sermon never names is left out, never added", () => {
   const raw = outlineOutput(1);
   raw.days[0]!.alsoReferenced.push({ book: "Romans", chapter: 8, verseStart: null, verseEnd: null, reference: "Romans 8" });
-  assert.deepEqual(mapOutline(raw, generationInput(1)).days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23", "Ephesians 2"]);
+  assert.deepEqual(mapOutline(raw, generationInput(1)).days[0]!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23:1-6", "Ephesians 2:1-22"]);
 });
 
 test("the speaker's name is kept only as the sermon or its video gives it", () => {
@@ -146,6 +164,23 @@ test("the speaker's name is kept only as the sermon or its video gives it", () =
   assert.equal(mapOutline(raw, generationInput(1)).speakerName, "Test");
   raw.speakerName = "Pastor Mike";
   assert.equal(mapOutline(raw, generationInput(1)).speakerName, null);
+});
+
+test("each day keeps its one-line summary", () => {
+  const outline = mapOutline(outlineOutput(2), generationInput(2));
+  assert.deepEqual(outline.days.map((day) => day.summary), ["God gives His Son, day 1", "God gives His Son, day 2"]);
+});
+
+test("a day's summary never quotes the sermon: its words stay, plain", () => {
+  const raw = outlineOutput(1);
+  raw.days[0]!.summary = "“Wait with patience”";
+  assert.equal(mapOutline(raw, generationInput(1)).days[0]!.summary, "Wait with patience");
+});
+
+test("a day whose summary comes out empty has none, rather than failing the plan at its end", () => {
+  const raw = outlineOutput(1);
+  raw.days[0]!.summary = "   ";
+  assert.equal(mapOutline(raw, generationInput(1)).days[0]!.summary, null);
 });
 
 test("About this plan and the days never quote the sermon: its words stay, plain, noted", () => {

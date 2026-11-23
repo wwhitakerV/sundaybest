@@ -20,8 +20,13 @@ import {
 import { planAboutSchema } from "../contracts/plans.js";
 import { addCalendarDays, localDateInTimeZone } from "../domain/time.js";
 import { AppError } from "../http/errors.js";
+import { loadAlongside, scriptureReferenceForApi } from "./day-scriptures.js";
 import { toSermon } from "./sermon-service.js";
-import { readingParagraphForApi, readingParagraphText, type StoredReadingParagraph } from "../generation/reading.js";
+import {
+  readingParagraphForApi,
+  readingParagraphText,
+  type StoredReadingParagraph,
+} from "../generation/reading.js";
 
 const STEP_ORDER = ["read", "scripture", "reflect", "pray"] as const;
 const WORDS_PER_MINUTE = 150;
@@ -47,7 +52,11 @@ export function createPlanService(db: Database) {
       .where(
         and(
           eq(plans.id, planId),
-          or(eq(plans.ownerUserId, userId), eq(plans.visibility, "sample"), eq(userPlanEnrollments.userId, userId)),
+          or(
+            eq(plans.ownerUserId, userId),
+            eq(plans.visibility, "sample"),
+            eq(userPlanEnrollments.userId, userId),
+          ),
         ),
       )
       .limit(1);
@@ -66,9 +75,29 @@ export function createPlanService(db: Database) {
     if (!quiz) return null;
 
     const questions = await db
-      .select({ id: quizQuestions.id })
+      .select({
+        id: quizQuestions.id,
+        kind: quizQuestions.kind,
+        source: quizQuestions.source,
+        scriptureReference: quizQuestions.scriptureReference,
+      })
       .from(quizQuestions)
-      .where(eq(quizQuestions.quizId, quiz.id));
+      .where(eq(quizQuestions.quizId, quiz.id))
+      .orderBy(asc(quizQuestions.position));
+    // What it covers, told before it's started: counts and cited chapters, never the questions —
+    // nor a verse, which would say which one a finish-the-verse question blanks.
+    const breakdown = {
+      sermon: questions.filter((question) => question.source === "sermon").length,
+      scripture: questions.filter((question) => question.source === "scripture").length,
+      finishTheVerse: questions.filter((question) => question.kind === "finishTheVerse").length,
+      scriptureReferences: [
+        ...new Set(
+          questions.flatMap((question) =>
+            question.scriptureReference ? [question.scriptureReference.split(":")[0]!.trim()] : [],
+          ),
+        ),
+      ],
+    };
 
     const attemptRows = await db
       .select()
@@ -84,6 +113,7 @@ export function createPlanService(db: Database) {
         questionCount: questions.length,
         answeredCount: 0,
         correctCount: 0,
+        breakdown,
       };
     }
 
@@ -98,6 +128,7 @@ export function createPlanService(db: Database) {
       questionCount: questions.length,
       answeredCount: answers.length,
       correctCount: answers.filter((answer) => answer.correct).length,
+      breakdown,
     };
   }
 
@@ -111,7 +142,7 @@ export function createPlanService(db: Database) {
     today: string,
     priorIncomplete: boolean,
   ) {
-    const [prompts, prayerRows, progressRows, stepRows, quickCheck] = await Promise.all([
+    const [prompts, prayerRows, progressRows, stepRows, quickCheck, alongside] = await Promise.all([
       db
         .select()
         .from(reflectionPrompts)
@@ -122,17 +153,29 @@ export function createPlanService(db: Database) {
         ? db
             .select()
             .from(planDayProgress)
-            .where(and(eq(planDayProgress.enrollmentId, base.enrollment.id), eq(planDayProgress.planDayId, row.day.id)))
+            .where(
+              and(
+                eq(planDayProgress.enrollmentId, base.enrollment.id),
+                eq(planDayProgress.planDayId, row.day.id),
+              ),
+            )
             .limit(1)
         : Promise.resolve([]),
       base.enrollment
         ? db
             .select({ step: planStepProgress.step })
             .from(planStepProgress)
-            .where(and(eq(planStepProgress.enrollmentId, base.enrollment.id), eq(planStepProgress.planDayId, row.day.id)))
+            .where(
+              and(
+                eq(planStepProgress.enrollmentId, base.enrollment.id),
+                eq(planStepProgress.planDayId, row.day.id),
+              ),
+            )
         : Promise.resolve([]),
       buildQuickCheckStanding(userId, row.day.id),
+      loadAlongside(db, row.day.id),
     ]);
+    const passages = [row.scripture, ...alongside];
 
     const prayer = prayerRows[0];
     if (!prayer) throw new AppError("INTERNAL", "Plan day is missing prayer content");
@@ -153,13 +196,17 @@ export function createPlanService(db: Database) {
       readingParagraphs: row.day.readingParagraphs,
       reflectionQuestions: prompts.map((prompt) => prompt.question),
       prayerText: prayer.text,
-      verseCount: Math.max(1, row.scripture.verseEnd - row.scripture.verseStart + 1),
+      verseCount: passages.reduce(
+        (count, passage) => count + Math.max(1, passage.verseEnd - passage.verseStart + 1),
+        0,
+      ),
     });
 
     return {
       id: row.day.id,
       dayNumber: row.day.dayNumber,
       estimatedMinutes,
+      summary: row.day.summary,
       reading: {
         title: row.day.readingTitle,
         paragraphs: row.day.readingParagraphs.map(readingParagraphForApi),
@@ -168,15 +215,13 @@ export function createPlanService(db: Database) {
             ? null
             : { startSeconds: row.day.clipStartSeconds, endSeconds: row.day.clipEndSeconds },
       },
-      scriptureReference: {
-        id: row.scripture.id,
-        reference: row.scripture.canonicalReference,
-        book: row.scripture.book,
-        chapter: row.scripture.chapter,
-        verseStart: row.scripture.verseStart,
-        verseEnd: row.scripture.verseEnd,
-      },
-      reflectionPrompts: prompts.map((prompt) => ({ id: prompt.id, order: prompt.position, question: prompt.question })),
+      scriptureReference: scriptureReferenceForApi(row.scripture),
+      scriptureReferences: passages.map(scriptureReferenceForApi),
+      reflectionPrompts: prompts.map((prompt) => ({
+        id: prompt.id,
+        order: prompt.position,
+        question: prompt.question,
+      })),
       prayer: { id: prayer.id, title: prayer.title, text: prayer.text },
       quickCheckId: quickCheck?.id ?? null,
       quickCheck,
@@ -190,7 +235,11 @@ export function createPlanService(db: Database) {
     } as const;
   }
 
-  async function buildPlan(userId: string, base: Awaited<ReturnType<typeof getVisibleBase>>, timezone: string) {
+  async function buildPlan(
+    userId: string,
+    base: Awaited<ReturnType<typeof getVisibleBase>>,
+    timezone: string,
+  ) {
     if (!base.plan.readyAt) throw new AppError("PLAN_NOT_READY", "Plan is still being generated");
     const today = localDateInTimeZone(new Date(), timezone);
     const rows = await db
@@ -217,7 +266,10 @@ export function createPlanService(db: Database) {
       title: base.plan.title,
       status,
       lengthDays,
-      estimatedMinutes: Math.max(1, apiDays.reduce((total, day) => total + day.estimatedMinutes, 0)),
+      estimatedMinutes: Math.max(
+        1,
+        apiDays.reduce((total, day) => total + day.estimatedMinutes, 0),
+      ),
       quickCheckEnabled: base.plan.quickCheckEnabled,
       isSample: base.plan.visibility === "sample",
       saved: Boolean(base.savedUserId),
@@ -301,16 +353,24 @@ export function createPlanService(db: Database) {
         .where(inArray(planDays.planId, planIds))
         .orderBy(asc(planDays.planId), asc(planDays.dayNumber));
 
-      const enrollmentIds = readyBases.flatMap((base) => (base.enrollment ? [base.enrollment.id] : []));
+      const enrollmentIds = readyBases.flatMap((base) =>
+        base.enrollment ? [base.enrollment.id] : [],
+      );
       const dayIds = dayRows.map((row) => row.day.id);
 
       const [progressRows, promptRows, prayerRows] = await Promise.all([
         enrollmentIds.length > 0
-          ? db.select().from(planDayProgress).where(inArray(planDayProgress.enrollmentId, enrollmentIds))
+          ? db
+              .select()
+              .from(planDayProgress)
+              .where(inArray(planDayProgress.enrollmentId, enrollmentIds))
           : Promise.resolve([]),
         dayIds.length > 0
           ? db
-              .select({ planDayId: reflectionPrompts.planDayId, question: reflectionPrompts.question })
+              .select({
+                planDayId: reflectionPrompts.planDayId,
+                question: reflectionPrompts.question,
+              })
               .from(reflectionPrompts)
               .where(inArray(reflectionPrompts.planDayId, dayIds))
           : Promise.resolve([]),
@@ -340,7 +400,9 @@ export function createPlanService(db: Database) {
         current.push(prompt.question);
         questionsByDay.set(prompt.planDayId, current);
       }
-      const prayerByDay = new Map(prayerRows.map((prayer) => [prayer.planDayId, prayer.text] as const));
+      const prayerByDay = new Map(
+        prayerRows.map((prayer) => [prayer.planDayId, prayer.text] as const),
+      );
       const today = localDateInTimeZone(new Date(), timezone);
 
       const summaries = readyBases.map((base) => {
@@ -428,7 +490,10 @@ export function createPlanService(db: Database) {
       await Promise.all(
         summaries.map(async (summary) => {
           if (!summary.currentDay) return;
-          summary.currentDay.quickCheck = await buildQuickCheckStanding(userId, summary.currentDay.id);
+          summary.currentDay.quickCheck = await buildQuickCheckStanding(
+            userId,
+            summary.currentDay.id,
+          );
         }),
       );
 
@@ -479,7 +544,11 @@ export function createPlanService(db: Database) {
           enrollment = updated;
         }
 
-        const days = await tx.select().from(planDays).where(eq(planDays.planId, planId)).orderBy(asc(planDays.dayNumber));
+        const days = await tx
+          .select()
+          .from(planDays)
+          .where(eq(planDays.planId, planId))
+          .orderBy(asc(planDays.dayNumber));
         for (const day of days) {
           await tx
             .insert(planDayProgress)
@@ -515,7 +584,10 @@ export function createPlanService(db: Database) {
       const base = await getVisibleBase(userId, planId);
       const enrollment = base.enrollment;
       await db.transaction(async (tx) => {
-        const planQuizzes = tx.select({ id: quizzes.id }).from(quizzes).where(eq(quizzes.planId, planId));
+        const planQuizzes = tx
+          .select({ id: quizzes.id })
+          .from(quizzes)
+          .where(eq(quizzes.planId, planId));
         await tx
           .delete(quizAttempts)
           .where(and(eq(quizAttempts.userId, userId), inArray(quizAttempts.quizId, planQuizzes)));
@@ -551,7 +623,9 @@ export function createPlanService(db: Database) {
       await db.insert(savedPlans).values({ userId, planId }).onConflictDoNothing();
     },
     async unsave(userId: string, planId: string) {
-      await db.delete(savedPlans).where(and(eq(savedPlans.userId, userId), eq(savedPlans.planId, planId)));
+      await db
+        .delete(savedPlans)
+        .where(and(eq(savedPlans.userId, userId), eq(savedPlans.planId, planId)));
     },
     getVisibleBase,
   };
@@ -572,8 +646,7 @@ export function estimateDayMinutes(input: {
     ...input.readingParagraphs.map(readingParagraphText),
     ...input.reflectionQuestions,
     input.prayerText,
-  ]
-    .reduce((total, text) => total + countWords(text), 0);
+  ].reduce((total, text) => total + countWords(text), 0);
   const scriptureWords = Math.max(1, input.verseCount) * APPROX_WORDS_PER_VERSE;
   return Math.max(1, Math.round((textWords + scriptureWords) / WORDS_PER_MINUTE) + PAUSE_MINUTES);
 }

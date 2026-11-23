@@ -17,7 +17,7 @@ function rgbOf(color: string): Rgb {
 
 /**
  * How the board is drawn, from the theme: the balloons' red and saved
- * green, the paint's white, the page, the black ink, the torn latex, and
+ * green, the paint's white, the page and its sky, the black ink, the torn latex, and
  * the answers' face — the same for the board on screen and its poster.
  */
 export function useRiseLook(): Look {
@@ -29,6 +29,7 @@ export function useRiseLook(): Look {
       green: rgbOf(colors.balloonSaved),
       paint: rgbOf(colors.onAccent),
       paper: colors.background,
+      sky: colors.riseSky,
       ink: colors.text,
       glass: colors.onAccent,
       scrap: colors.balloonScrap,

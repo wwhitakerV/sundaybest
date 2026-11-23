@@ -59,7 +59,7 @@ function balloonAt(game: RiseGame, x: number, y: number): number {
     const b = game.balloons[index]!;
     if (b.mode !== MODE.rising) continue;
     const pair = game.pairs[b.pair]!;
-    if (game.time < pair.start || game.time >= pair.start + RISE.riseMs) continue;
+    if (game.time < pair.start || game.time >= pair.start + pair.riseMs) continue;
     const at = toLocal(b, x, y);
     if (onBody(game, at.x * HIT, at.y * HIT)) return index;
   }
@@ -186,6 +186,7 @@ function leave(game: RiseGame): void {
   if (!b) return;
   if (b.tentative >= 0) {
     dropTentative(b);
+    game.events.shortStrokes += 1;
     return;
   }
   const end = b.paint.length - 4;

@@ -591,6 +591,12 @@ utils -> types
   analytics) may be imported only inside `src/core`.
 - `src/utils` is pure: no React, no I/O.
 - `src/app` is the only place default exports are allowed (Expo Router needs them).
+- **Interactive mode is parked** in `legacy-interactive-mode/` (ADR 0049) so
+  the first release ships only Read: the plan board, the six faculties, and
+  the API's faculties step, masterplan writer, voice profile and word bank.
+  Plans are Read only. Its README says where it stopped, what's open, and how
+  to bring it back; `shared-files/` there holds each shared file as it stood
+  with interactive mode wired in.
 - **Most of Fun's games are not built yet.** Everything Fun opens that isn't
   built — each unbuilt game, Play now's "See all", and Challenge friends — goes
   to `/(tabs)/fun/[destination]`, a "Coming soon" page whose param is parsed by
@@ -721,6 +727,10 @@ installed package when the dev server runs with `EXPO_UNSTABLE_MCP_SERVER=1`
 
 - **Long lists run on FlashList** (`@shopify/flash-list` 2.3.2, the version Expo SDK 58 pins; JavaScript only, MIT, one dependency, `tslib`). `ListScreen` draws Plans, All reflections, Weeks and All Quick Checks on it: only the rows near view are drawn, and reused as the list scrolls. Plans' search results stay on Reanimated's `Animated.FlatList`, because reuse would break their rows' fades and glides.
 - **Search earns its place.** Plans offers search from 10 plans, All reflections from 2, Weeks from 8 and All Quick Checks from 10; once a list has offered it, it always does, recorded on the phone (`searches_shown`). The rules are in `.claude/rules/ui.md` (Search).
+
+## Gestures and worklets
+
+- **Define a worklet before the gesture that calls it.** The Worklets Babel plugin compiles `function name() { "worklet"; … }` to `var name = …`, which isn't hoisted, so a gesture built above it captures `undefined`. The first touch then calls it on the UI thread and Expo Go closes outright, with no red screen. `StepScale` did this once. Worklets at module level are safe.
 
 ## Layout
 

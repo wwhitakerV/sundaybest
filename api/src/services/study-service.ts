@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Database } from "../db/client.js";
@@ -17,8 +17,9 @@ import {
 import { generatedSupportingScriptureSchema } from "../generation/schema.js";
 import { AppError } from "../http/errors.js";
 import type { BibleProvider } from "../providers/bible-provider.js";
+import { loadAlongside, scriptureReferenceForApi } from "./day-scriptures.js";
 import { sortSteps } from "./plan-service.js";
-import { requireStudyAccess } from "./study-access.js";
+import { REQUIRED_STEPS, requireStudyAccess } from "./study-access.js";
 import { readingParagraphForApi } from "../generation/reading.js";
 
 const STEP_ORDER = ["read", "scripture", "reflect", "pray"] as const;
@@ -28,7 +29,7 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
   return {
     async getDay(userId: string, planId: string, dayNumber: number, timezone: string) {
       const access = await requireStudyAccess({ db, userId, planId, dayNumber, timezone });
-      const [scriptureRows, promptRows, prayerRows, quizRows, stepRows, settingsRows] =
+      const [scriptureRows, promptRows, prayerRows, quizRows, stepRows, settingsRows, alongside] =
         await Promise.all([
           db
             .select()
@@ -56,6 +57,7 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
               ),
             ),
           db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1),
+          loadAlongside(db, access.day.id),
         ]);
       const scripture = scriptureRows[0];
       const prayer = prayerRows[0];
@@ -70,6 +72,13 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
         scripture,
         translation,
       );
+      const main = {
+        ...scriptureReferenceForApi(scripture),
+        translation,
+        verses,
+        cacheAllowed: scriptureCacheAllowed,
+      };
+      const others = await loadEach(db, bibleProvider, alongside, translation);
       const supportingScriptures = await loadSupporting(
         bibleProvider,
         access.day.supportingScriptures,
@@ -91,17 +100,8 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
                   endSeconds: access.day.clipEndSeconds,
                 },
         },
-        scripture: {
-          id: scripture.id,
-          reference: scripture.canonicalReference,
-          book: scripture.book,
-          chapter: scripture.chapter,
-          verseStart: scripture.verseStart,
-          verseEnd: scripture.verseEnd,
-          translation,
-          verses,
-          cacheAllowed: scriptureCacheAllowed,
-        },
+        scripture: main,
+        scriptures: [main, ...others],
         supportingScriptures,
         reflectionPrompts: promptRows.map((prompt) => ({
           id: prompt.id,
@@ -157,12 +157,10 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
             eq(planStepProgress.planDayId, access.day.id),
           ),
         );
+      // Any step, in any order: a page is done when it's landed on (Reflect when it's answered).
       const completed = sortSteps(existing.map((row) => row.step));
       if (completed.includes(step))
         return { completedSteps: completed, updatedAt: new Date().toISOString() };
-      const expected = STEP_ORDER[completed.length];
-      if (expected !== step)
-        throw new AppError("STUDY_INCOMPLETE", `Complete ${expected ?? "the previous step"} first`);
 
       const now = new Date();
       await db.transaction(async (tx) => {
@@ -173,15 +171,20 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
             planDayId: access.day.id,
             step,
             completedAt: now,
-          });
+          })
+          // Two requests for the same step at once: the second is already recorded, not an error.
+          .onConflictDoNothing();
         if (!access.progress.startedAt) {
+          // Two first steps at once: the first to arrive starts the day.
           await tx
             .update(planDayProgress)
             .set({ startedAt: now })
-            .where(eq(planDayProgress.id, access.progress.id));
+            .where(
+              and(eq(planDayProgress.id, access.progress.id), isNull(planDayProgress.startedAt)),
+            );
         }
       });
-      return { completedSteps: [...completed, step], updatedAt: now.toISOString() };
+      return { completedSteps: sortSteps([...completed, step]), updatedAt: now.toISOString() };
     },
 
     async completeDay(userId: string, planId: string, dayNumber: number, timezone: string) {
@@ -202,8 +205,10 @@ export function createStudyService(db: Database, bibleProvider: BibleProvider) {
             eq(planStepProgress.planDayId, access.day.id),
           ),
         );
-      if (sortSteps(steps.map((row) => row.step)).length !== STEP_ORDER.length) {
-        throw new AppError("STUDY_INCOMPLETE", "Complete Read, Scripture, Reflect and Pray first");
+      // Reflect is optional: the day needs its Devotion, Scripture and Pray.
+      const recorded = new Set(steps.map((row) => row.step));
+      if (!REQUIRED_STEPS.every((required) => recorded.has(required))) {
+        throw new AppError("STUDY_INCOMPLETE", "Complete Devotion, Scripture and Pray first");
       }
 
       if (access.plan.quickCheckEnabled) {
@@ -313,6 +318,32 @@ export async function loadScripture(
       });
   }
   return { verses: passage.verses, cacheAllowed: passage.cacheAllowed };
+}
+
+/**
+ * The other passages a day reads, translated, in order. One that isn't in
+ * the reader's translation is left out, never the day; any other failure
+ * (the gateway down, the database) fails the day, as the day's own passage
+ * does — never a passage dropped unseen.
+ */
+export async function loadEach(
+  db: Database,
+  bibleProvider: BibleProvider,
+  passages: readonly (typeof scriptureReferences.$inferSelect)[],
+  translation: (typeof scriptureTexts.$inferSelect)["translation"],
+) {
+  const loaded = await Promise.all(
+    passages.map(async (passage) => {
+      try {
+        const text = await loadScripture(db, bibleProvider, passage, translation);
+        return { ...scriptureReferenceForApi(passage), translation, ...text };
+      } catch (error) {
+        if (error instanceof AppError && error.permanent) return null;
+        throw error;
+      }
+    }),
+  );
+  return loaded.filter((passage) => passage !== null);
 }
 
 /**

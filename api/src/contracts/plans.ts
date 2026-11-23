@@ -13,12 +13,26 @@ export const planStatusSchema = z.enum(["ready", "active", "completed", "archive
 export const planDayStatusSchema = z.enum(["locked", "available", "inProgress", "completed"]);
 export const quickCheckStatusSchema = z.enum(["notStarted", "inProgress", "completed"]);
 
+/**
+ * What a Quick Check covers, told before it's started — never its questions'
+ * wording: how many come from the sermon and from Scripture, how many are
+ * finish-the-verse, and the chapters its Scripture questions cite ("Genesis
+ * 16", never a verse), distinct, in question order.
+ */
+export const quickCheckBreakdownSchema = z.object({
+  sermon: z.number().int().nonnegative(),
+  scripture: z.number().int().nonnegative(),
+  finishTheVerse: z.number().int().nonnegative(),
+  scriptureReferences: z.array(z.string().min(1).max(100)).max(50),
+});
+
 export const quickCheckStandingSchema = z.object({
   id: apiIdSchema,
   status: quickCheckStatusSchema,
   questionCount: z.number().int().nonnegative(),
   answeredCount: z.number().int().nonnegative(),
   correctCount: z.number().int().nonnegative(),
+  breakdown: quickCheckBreakdownSchema,
 });
 
 export const planProgressSchema = z.object({
@@ -104,8 +118,12 @@ export const planDaySummarySchema = z.object({
   id: apiIdSchema,
   dayNumber: z.number().int().min(1).max(7),
   estimatedMinutes: z.number().int().positive(),
+  /** The day in one short line, under its title; none for a day written before it was. */
+  summary: z.string().min(1).max(200).nullable(),
   reading: dayReadingSchema,
   scriptureReference: scriptureReferenceSchema,
+  /** Every passage the day reads, its own first, then the others the sermon names in its part (ADR 0052). */
+  scriptureReferences: z.array(scriptureReferenceSchema).min(1),
   reflectionPrompts: z.array(reflectionPromptSchema),
   prayer: prayerContentSchema,
   quickCheckId: apiIdSchema.nullable(),

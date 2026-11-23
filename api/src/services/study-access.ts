@@ -5,6 +5,9 @@ import { planDayProgress, planDays, plans, userPlanEnrollments } from "../db/sch
 import { localDateInTimeZone } from "../domain/time.js";
 import { AppError } from "../http/errors.js";
 
+/** The steps a day can't finish, nor its Quick Check start, without: Reflect is optional. */
+export const REQUIRED_STEPS = ["read", "scripture", "pray"] as const;
+
 export interface StudyAccess {
   plan: typeof plans.$inferSelect;
   day: typeof planDays.$inferSelect;
@@ -21,16 +24,27 @@ export async function requireStudyAccess(input: {
   timezone: string;
 }): Promise<StudyAccess> {
   const rows = await input.db
-    .select({ plan: plans, day: planDays, enrollment: userPlanEnrollments, progress: planDayProgress })
+    .select({
+      plan: plans,
+      day: planDays,
+      enrollment: userPlanEnrollments,
+      progress: planDayProgress,
+    })
     .from(plans)
-    .innerJoin(planDays, and(eq(planDays.planId, plans.id), eq(planDays.dayNumber, input.dayNumber)))
+    .innerJoin(
+      planDays,
+      and(eq(planDays.planId, plans.id), eq(planDays.dayNumber, input.dayNumber)),
+    )
     .innerJoin(
       userPlanEnrollments,
       and(eq(userPlanEnrollments.planId, plans.id), eq(userPlanEnrollments.userId, input.userId)),
     )
     .innerJoin(
       planDayProgress,
-      and(eq(planDayProgress.enrollmentId, userPlanEnrollments.id), eq(planDayProgress.planDayId, planDays.id)),
+      and(
+        eq(planDayProgress.enrollmentId, userPlanEnrollments.id),
+        eq(planDayProgress.planDayId, planDays.id),
+      ),
     )
     .where(eq(plans.id, input.planId))
     .limit(1);
@@ -42,14 +56,18 @@ export async function requireStudyAccess(input: {
   }
 
   const localDate = localDateInTimeZone(new Date(), input.timezone);
-  if (row.progress.scheduledOn > localDate) throw new AppError("DAY_LOCKED", "This study day is scheduled for a future date");
+  if (row.progress.scheduledOn > localDate)
+    throw new AppError("DAY_LOCKED", "This study day is scheduled for a future date");
 
   const previous = await input.db
     .select({ completedAt: planDayProgress.completedAt })
     .from(planDays)
     .innerJoin(
       planDayProgress,
-      and(eq(planDayProgress.planDayId, planDays.id), eq(planDayProgress.enrollmentId, row.enrollment.id)),
+      and(
+        eq(planDayProgress.planDayId, planDays.id),
+        eq(planDayProgress.enrollmentId, row.enrollment.id),
+      ),
     )
     .where(and(eq(planDays.planId, input.planId), lt(planDays.dayNumber, input.dayNumber)))
     .orderBy(asc(planDays.dayNumber));

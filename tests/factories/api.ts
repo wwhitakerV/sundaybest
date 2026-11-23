@@ -43,7 +43,7 @@ export const someSettings = defineFactory<z.infer<typeof getSettingsResponseSche
     quickCheckByDefault: true,
     hapticsEnabled: true,
     readingTextOffset: 0,
-    readingPaper: "white",
+    readingPaper: "cloud",
     createdAt: NOW,
     updatedAt: NOW,
   }),

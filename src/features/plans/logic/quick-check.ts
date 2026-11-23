@@ -28,14 +28,15 @@ export function getChoiceLook(input: {
 
 /** What the Quick Check's one button does now. */
 export type QuickCheckAction = {
-  kind: "start" | "next" | "finish" | "done";
+  kind: "start" | "resume" | "next" | "finish" | "done";
   label: string;
   testID: string;
   enabled: boolean;
 };
 
 /**
- * The button for where the user is: start a quiz not taken; on a question,
+ * The button for where the user is: start a quiz not taken; at the launch of
+ * an attempt under way (or one just taken again), go on into it; on a question,
  * move on — to the next, or to the score after the last — once it's answered
  * (a tap on an answer checks it, so there's no separate check); and Done on
  * the score.
@@ -44,8 +45,25 @@ export function getQuickCheckAction(input: {
   status: QuizStatus;
   result: QuestionResult;
   isLastQuestion: boolean;
+  /** Its launch is showing: an attempt under way opens there first, never straight on a question. */
+  atLaunch?: boolean;
+  /** How many of the attempt's questions are answered. */
+  answeredCount?: number;
+  /** Why it can't start yet ("Finish Pray to unlock"): Start disabled, saying so. */
+  locked?: string | null;
 }): QuickCheckAction {
-  const { status, result, isLastQuestion } = input;
+  const { status, result, isLastQuestion, atLaunch = false, answeredCount = 0, locked } = input;
+  if (status === "notStarted" && locked) {
+    return { kind: "start", label: locked, testID: "quick-check-start-button", enabled: false };
+  }
+  if (status === "inProgress" && atLaunch) {
+    return {
+      kind: "resume",
+      label: answeredCount > 0 ? "Continue Quick Check" : "Start Quick Check",
+      testID: "quick-check-start-button",
+      enabled: true,
+    };
+  }
   if (status === "notStarted") {
     return {
       kind: "start",
@@ -140,23 +158,10 @@ export function getQuickCheckPage(input: {
   status: QuizStatus;
   currentIndex: number;
   questionCount: number;
+  /** Its launch is showing (an attempt under way, not yet opened this visit). */
+  atLaunch?: boolean;
 }): number {
-  const { status, currentIndex, questionCount } = input;
-  if (status === "notStarted") return 0;
+  const { status, currentIndex, questionCount, atLaunch = false } = input;
+  if (status === "notStarted" || atLaunch) return 0;
   return status === "completed" ? questionCount + 1 : Math.max(0, currentIndex) + 1;
-}
-
-/** About how long a question takes, read and answered. */
-const SECONDS_PER_QUESTION = 15;
-
-/**
- * What the Quick Check's first page says, as facts: how many questions and
- * about how long — and, the first time the reader meets one, what it's for.
- */
-export function describeQuickCheckIntro(questionCount: number, firstTime: boolean): string {
-  const minutes = Math.max(1, Math.round((questionCount * SECONDS_PER_QUESTION) / 60));
-  const facts = `${questionCount} ${questionCount === 1 ? "question" : "questions"} · about ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
-  return firstTime
-    ? `A few questions on what you just read, to help it stay with you. ${facts}.`
-    : facts;
 }

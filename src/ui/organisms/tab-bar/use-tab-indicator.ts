@@ -11,11 +11,12 @@ const INDICATOR_FADE_OUT_MS = 150;
 /**
  * The tab bar's active-tab pill: springs to the active tab's measured
  * `x`/`width` and fades in whenever it has somewhere to go, and fades out
- * when the focused route has no tab of its own. Shared
+ * when the focused route has no tab of its own — or, `faded`, springs out
+ * where it is while something else marks the active item. Shared
  * values persist, so a rapid re-tap re-targets the in-flight spring instead
  * of restarting it. `withSpring` respects the system reduce-motion setting.
  */
-export function useTabIndicator(activeLayout: TabLayout | undefined) {
+export function useTabIndicator(activeLayout: TabLayout | undefined, faded = false) {
   const indicatorX = useSharedValue(0);
   const indicatorWidth = useSharedValue(0);
   const indicatorOpacity = useSharedValue(0);
@@ -29,8 +30,9 @@ export function useTabIndicator(activeLayout: TabLayout | undefined) {
     }
     indicatorX.value = withSpring(activeLayout.x, INDICATOR_SPRING);
     indicatorWidth.value = withSpring(activeLayout.width, INDICATOR_SPRING);
-    indicatorOpacity.value = withSpring(1, INDICATOR_SPRING);
-  }, [activeLayout, indicatorX, indicatorWidth, indicatorOpacity]);
+    // Faded, it still goes where it's going, unseen, and springs back in from there.
+    indicatorOpacity.value = withSpring(faded ? 0 : 1, INDICATOR_SPRING);
+  }, [activeLayout, faded, indicatorX, indicatorWidth, indicatorOpacity]);
 
   return useAnimatedStyle(() => ({
     opacity: indicatorOpacity.value,

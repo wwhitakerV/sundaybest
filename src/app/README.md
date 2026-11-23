@@ -33,8 +33,6 @@ root's `plan/[planId]`, with the Settings pages' copies at the root
 (`daily-reminder`, …). Links build them with `@/entities/tabs` and where the
 reader is (`useFocusedPlace(PLACE_ROUTES)`); a new place goes in `PLACE_OF`
 (`src/entities/tabs/logic/place.ts`).
-Home's plan card also needs this for iOS's zoom transition (`Link.AppleZoom`),
-which only runs within a stack, never across tabs.
 
 Every tab layout sets `unstable_settings = { anchor: "index" }`, so a deep link,
 or a link with `withAnchor`, puts the tab's first page underneath. A tab tapped

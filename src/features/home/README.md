@@ -1,17 +1,55 @@
 # home
 
 The Home tab, set as an editorial page on white: the masthead, then the study
-under way (`FeaturedStudy`): its 16:9 artwork alone (opening the plan, which it
-zooms into), a restrained label with the day opposite, the title in Canela,
-today's study and minutes in Söhne, and Continue, black (grey while the next
-day waits). Or, with none under way, the way to start one. Under it, the verse
-of the day, open on the page.
+under way (`FeaturedStudy`), framed as a front page's feature:
+
+- **Its head:** a heavy rule over a fine one in ink (`DoubleRule`: 2pt, then
+  0.6pt 3pt under it, the welcome button's own inner rule), straight under
+  the masthead — about 24pt under the wordmark — so the two read as one head;
+  under it "IN PROGRESS" in the accent and "DAY 2 OF 7" in ink.
+- **Its frame:** light rules (`frameRule`, a step darker than a card's edge)
+  down its sides from the double rule's ends, meeting the ends of the page's
+  rule 20pt under Continue, which closes it before the daily game. The frame
+  and that rule run 14pt out into the page's margin each side; everything
+  inside keeps the page's column.
+- **Inside:** its 16:9 artwork (opening the plan, which it zooms into), the
+  title in Canela, today's study and minutes in Söhne, and Continue, black
+  (grey while the next day waits).
+
+Or, with none under way, the way to start one. Under it, today's game, then
+the verse of the day, open on the page.
+
+**Today's game** (`DailyGame`) is RISE's game card (`RiseCard`), set as a
+game's store screenshot (`RiseKeyArt`): a run under way, from the game
+itself (`riseKeyArt`: a missed pair's black mess, a saved one in the sky, the
+third pair under the line, the wrong answer scribbled over), the question in
+the sky, and the rules stuck on as stacked stickers (`RiseCallouts`, placed
+by `riseCallouts`): "LET THE CORRECT ONE RISE" over the correct answer,
+"PAINT OVER THE WRONG ONE" under the wrong one. The first time it's in view
+each session (`useKeyArtReveal`, on Home's scroll), the fingertip paints the
+scribble on (`logic/key-art-reveal.ts`) and the stickers slap on; then it's
+still. The card is flat and square (`Card` `feature`: no edge, no shadow,
+no corners; its words in line with the page's). Its sky runs up over the art
+for room at the top, under the app's double rule in the sky a tad deeper
+(`CardSky`, `DoubleRule` `color`, `riseSkyRule`). Under the
+art, "DAILY TRIVIA GAME" in red capitals; "RISE" large with a red "30 SEC" sticker; "Six questions.
+Thirty seconds. New every day."; and one button (`riseCardAction`) — "How to
+play" until the practice round's done (`useSeenMoment("rise-practice")`, or
+any real day already played), then "Play today's six", then "See your result"
+with today's board as it was left. Once learned, "How to play" stays a quiet
+link. "How to play" opens the game straight into its practice round. The whole card does what its button does. The live preview
+(`DailyRise`) is kept behind the developer menu's "Home: Switch game card /
+live preview" (`useGameMode`).
 
 As Home scrolls (`useStudyScroll`, `logic/study-scroll.ts`): the artwork is
 held back a little (parallax) and stretches from its foot when pulled down;
-the words fade as they reach the top; and a white plan bar (`StudyBar`) comes
+the words, and its head (the double rule and labels) with them (`getHeadOpacity`, which
+also gives way to the artwork pulled down), fade as they reach the top; and a white plan bar (`StudyBar`) comes
 in under the status bar as the artwork leaves, the artwork flying up into its
-thumbnail (`ArtworkFlight`) and the masthead giving way to it. The bar's foot
+thumbnail (`ArtworkFlight`). The masthead fades as the double rule rises,
+gone the moment the rule touches the wordmark's paint (`getMastheadOpacity`), and the bar's words and button come
+in only once the double rule reaches the top of the screen
+(`getBarWordsOpacity`), whole as the artwork lands. The bar's foot
 arches inward at both sides, so the page scrolls up into a rounded window. Let
 go halfway and it glides to one end. Under Reduce Motion there's no parallax,
 stretch or flight; the bar simply fades in. The previous hero is in

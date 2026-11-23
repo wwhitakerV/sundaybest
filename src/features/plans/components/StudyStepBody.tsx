@@ -8,7 +8,7 @@ import { ScriptureStep } from "./ScriptureStep";
 
 export type StudyStepBodyProps = {
   stepKey: StudyStepKey;
-  /** The page within the step — which question, on Reflect. */
+  /** The page within the step — which passage on Scripture, which question on Reflect. */
   page: number;
   content: StudyDayContent;
   answerFor: (reflectionId: Id) => string;
@@ -26,24 +26,27 @@ export function StudyStepBody({
   onAnswerChange,
   onChangeTranslation,
 }: StudyStepBodyProps) {
-  const { day, scripture, reflections, prayer } = content;
+  const { day, scripture, scriptures, reflections, prayer } = content;
+  const passage = scriptures.at(page);
   const reflection = reflections.at(page);
 
   switch (stepKey) {
     case "read":
       return (
         <ReadStep
-          dayNumber={day.dayNumber}
           reading={day.reading}
+          summary={content.summary}
           passageReference={scripture?.reference ?? ""}
         />
       );
     case "scripture":
       return (
-        scripture && (
+        passage && (
           <ScriptureStep
             dayNumber={day.dayNumber}
-            passage={scripture}
+            passage={passage}
+            order={page + 1}
+            total={scriptures.length}
             onChangeTranslation={onChangeTranslation}
           />
         )
@@ -62,6 +65,6 @@ export function StudyStepBody({
         )
       );
     case "pray":
-      return prayer && <PrayStep dayNumber={day.dayNumber} prayer={prayer} />;
+      return prayer && <PrayStep prayer={prayer} />;
   }
 }

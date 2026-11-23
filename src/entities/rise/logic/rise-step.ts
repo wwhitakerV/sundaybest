@@ -1,5 +1,5 @@
 import { stepBalloons } from "./rise-balloons";
-import { burstBalloon, clearMess, popBalloon, stepDamage } from "./rise-damage";
+import { burstBalloon, popBalloon, stepDamage } from "./rise-damage";
 import { endStroke } from "./rise-paint";
 import { MODE, OUTCOME, RISE, type RiseGame } from "./rise-rules";
 
@@ -10,17 +10,17 @@ const MOST_STEP_MS = 34;
 export function activePair(game: RiseGame): number {
   "worklet";
   return game.pairs.findIndex(
-    (pair) => game.time >= pair.start && game.time < pair.start + RISE.riseMs,
+    (pair) => game.time >= pair.start && game.time < pair.start + pair.riseMs,
   );
 }
 
 /**
- * What a right answer keeps: the rest of its pair's rise after its final
- * mark, to the tenth — as the run keeps it, so what's shown always adds up.
+ * What a right answer keeps: the rest of its pair's rise (`riseMs`) after its
+ * final mark, to the tenth — as the run keeps it, so what's shown always adds up.
  */
-function kept(markedAt: number): number {
+export function keptMs(markedAt: number, riseMs: number): number {
   "worklet";
-  return RISE.riseMs - Math.round(markedAt / RISE.tenthMs) * RISE.tenthMs;
+  return riseMs - Math.round(markedAt / RISE.tenthMs) * RISE.tenthMs;
 }
 
 /**
@@ -42,8 +42,8 @@ function resolve(game: RiseGame, index: number): void {
     game.balloons[right]!.mode = MODE.crossing;
     game.balloons[right]!.spin = 0;
     // What it kept, rising off it as it crosses: "+2.9s".
-    game.gains.push(right, 0, game.time, kept(pair.markedAt));
-    if (!pair.practice) game.score += 1;
+    game.gains.push(right, 0, game.time, keptMs(pair.markedAt, pair.riseMs));
+    game.score += 1;
   } else if (pair.marked === game.balloons[right]!.side) {
     pair.outcome = OUTCOME.wrong;
     burstBalloon(game, wrong);
@@ -63,8 +63,7 @@ export function startRise(game: RiseGame): void {
 
 /**
  * One frame of RISE, `frameMs` long: pairs reaching the line resolved, the
- * practice's mess swept away when its time comes, the balloons and the mess
- * moved on — and, a beat after the last pair, it's over. Over, it carries on
+ * balloons and the mess moved on — and, a beat after the last pair, it's over. Over, it carries on
  * moving: the saved keep floating, the last paint lands.
  */
 export function advanceRise(game: RiseGame, frameMs: number): void {
@@ -74,19 +73,15 @@ export function advanceRise(game: RiseGame, frameMs: number): void {
   if (dt === 0) return;
   game.time += dt;
   game.pairs.forEach((pair, index) => {
-    if (pair.outcome === OUTCOME.pending && game.time >= pair.start + RISE.riseMs) {
+    if (pair.outcome === OUTCOME.pending && game.time >= pair.start + pair.riseMs) {
       resolve(game, index);
     }
   });
-  if (game.clearAt >= 0 && game.time >= game.clearAt) {
-    clearMess(game);
-    game.clearAt = -1;
-  }
   stepBalloons(game, dt);
   stepDamage(game, dt);
   if (game.gains.length > 0 && game.time - game.gains[2]! > RISE.gainMs) game.gains.splice(0, 4);
   const last = game.pairs.at(-1);
-  if (game.phase === "play" && last && game.time >= last.start + RISE.riseMs + RISE.endMs) {
+  if (game.phase === "play" && last && game.time >= last.start + last.riseMs + RISE.endMs) {
     game.phase = "over";
   }
 }
@@ -102,7 +97,7 @@ export function replayRise(
   "worklet";
   game.pairs.forEach((pair, index) => {
     pair.marked = marks.at(index)?.marked ?? -1;
-    pair.markedAt = marks.at(index)?.markedAt ?? RISE.riseMs;
+    pair.markedAt = marks.at(index)?.markedAt ?? pair.riseMs;
   });
   startRise(game);
   while (game.phase === "play") advanceRise(game, 1000 / 60);

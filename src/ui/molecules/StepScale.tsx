@@ -1,16 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   ReduceMotion,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  type SharedValue,
 } from "react-native-reanimated";
 import { Minus, Plus, type LucideIcon } from "lucide-react-native";
 
 import { controlHeight, motion, space, useTheme } from "@/theme";
 import { SFProBody } from "@/ui/typography/SFProBody";
 import { SFProTitle } from "@/ui/typography/SFProTitle";
+import { getNearestStep } from "@/utils/steps/getNearestStep";
 
 /** The step buttons: a full 44pt target, round. */
 const BUTTON = controlHeight.hitTarget;
@@ -40,7 +44,9 @@ export type StepScaleProps = {
 /**
  * A size picked along a ruled line, between a small A and a large one: a dot
  * at the current step, a mark for every step, and − and + to move it — each
- * stopping at its end. One adjustable control to VoiceOver.
+ * stopping at its end. The dot can be dragged, following the finger and
+ * picking each step it passes, then landing on the nearest; a tap on the
+ * line moves it straight there. One adjustable control to VoiceOver.
  */
 export function StepScale({
   value,
@@ -59,6 +65,52 @@ export function StepScale({
   const canIncrease = value + step <= max;
   const [width, setWidth] = useState(0);
   const target = count > 1 ? (index / (count - 1)) * width : 0;
+  const position = useSharedValue(target);
+  const dragging = useSharedValue(false);
+  const picked = useSharedValue(index);
+  const placed = useRef(false);
+
+  // To its step: springing there once it's in place; never while a finger holds it.
+  useEffect(() => {
+    picked.set(index);
+    if (width <= 0 || dragging.get()) return;
+    position.set(placed.current ? withSpring(target, DOT_SPRING) : target);
+    placed.current = true;
+  }, [index, target, width, position, dragging, picked]);
+
+  function pick(next: number) {
+    const nextValue = min + next * step;
+    if (nextValue !== value) onChange(nextValue);
+  }
+
+  /**
+   * The dot under the finger, kept to the line, and the step nearest it picked.
+   * Defined before the gesture that calls it: the Worklets plugin compiles a
+   * worklet function to a `var`, which isn't hoisted — the gesture would
+   * capture it as undefined, and the first touch would crash the app.
+   */
+  function follow(x: number) {
+    "worklet";
+    const left = Math.min(width, Math.max(0, x - DOT / 2));
+    position.set(left);
+    const nearest = getNearestStep(left, width, count);
+    if (nearest === picked.get()) return;
+    picked.set(nearest);
+    runOnJS(pick)(nearest);
+  }
+
+  const drag = Gesture.Pan()
+    .minDistance(0)
+    .onBegin((event) => {
+      dragging.set(true);
+      follow(event.x);
+    })
+    .onUpdate((event) => follow(event.x))
+    .onFinalize(() => {
+      dragging.set(false);
+      const landed = count > 1 ? (picked.get() / (count - 1)) * width : 0;
+      position.set(withSpring(landed, DOT_SPRING));
+    });
 
   function decrease() {
     if (canDecrease) onChange(value - step);
@@ -88,27 +140,30 @@ export function StepScale({
         onPress={decrease}
       />
       <SFProBody variant="label">A</SFProBody>
-      <View
-        testID={`${testID}-track`}
-        style={styles.track}
-        onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - DOT)}
-      >
-        <View
-          testID={`${testID}-line`}
-          style={[styles.line, { backgroundColor: theme.colors.progressTrack }]}
-        />
-        <View style={styles.ticks}>
-          {Array.from({ length: count }, (_, tick) => (
+      <GestureHandlerRootView style={styles.track}>
+        <GestureDetector gesture={drag}>
+          <View
+            testID={`${testID}-track`}
+            style={styles.trackArea}
+            onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width - DOT)}
+          >
             <View
-              key={tick}
-              testID={`${testID}-tick-${tick}`}
-              style={[styles.tick, { backgroundColor: theme.colors.progressTrack }]}
+              testID={`${testID}-line`}
+              style={[styles.line, { backgroundColor: theme.colors.progressTrack }]}
             />
-          ))}
-        </View>
-        {/* Remade once the track is measured, so it starts in its place. */}
-        <ScaleDot key={width > 0 ? "measured" : "unmeasured"} x={target} testID={`${testID}-dot`} />
-      </View>
+            <View style={styles.ticks}>
+              {Array.from({ length: count }, (_, tick) => (
+                <View
+                  key={tick}
+                  testID={`${testID}-tick-${tick}`}
+                  style={[styles.tick, { backgroundColor: theme.colors.progressTrack }]}
+                />
+              ))}
+            </View>
+            <ScaleDot position={position} testID={`${testID}-dot`} />
+          </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
       <SFProTitle variant="headline">A</SFProTitle>
       <StepButton
         testID={`${testID}-increase`}
@@ -120,13 +175,9 @@ export function StepScale({
   );
 }
 
-/** The scale's dot: in place from the start, then springing from step to step. */
-function ScaleDot({ x, testID }: { x: number; testID: string }) {
+/** The scale's dot, where the scale puts it: on its step, or under the finger. */
+function ScaleDot({ position, testID }: { position: SharedValue<number>; testID: string }) {
   const theme = useTheme();
-  const position = useSharedValue(x);
-  useEffect(() => {
-    position.set(withSpring(x, DOT_SPRING));
-  }, [position, x]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: position.get() }] }));
 
   return (
@@ -177,7 +228,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   disabled: { opacity: 0.4 },
-  track: { flex: 1, height: BUTTON, justifyContent: "center" },
+  // The full 44pt tall to touch, though only its line and dot are drawn.
+  track: { flex: 1, height: BUTTON },
+  trackArea: { flex: 1, justifyContent: "center" },
   line: { position: "absolute", left: DOT / 2, right: DOT / 2, height: LINE },
   // Marks sit under the dot's centre at each step, so it lands on one.
   ticks: {

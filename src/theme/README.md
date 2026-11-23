@@ -12,15 +12,13 @@ light and a dark value.
   native chrome matches. App-wide dark mode gets designed later.
 - `theme-scope.tsx` — `ThemeScope`: everything inside draws with the theme it's
   given. Used for the Daily Study's reading paper.
-- Reading papers — `READING_PAPERS` (White, Ivory, Cream, Sepia, Dusk, Night) in
-  `tokens.ts`, and `getReadingTheme(paper)`: a light paper is `lightTheme` with
-  that background, a dark one `darkTheme` with it, so every ink and surface on it
-  stays readable. Fixed colours, the same whatever the app's theme.
-- `formation-paper.ts` — Formation vIdeal's paper and materials, sampled from
-  its reference: the page (also the tab bar's while vIdeal is shown, through
-  `useTabBarPaper`), pencil, threads, shadow and bounce colours, and the
-  ceramic, red and stone tones each object is shaded in, light to deep.
-  `formationPaperTheme` is `lightTheme` laid on that page.
+- Reading papers — `READING_PAPERS` (Cloud, Cream, Strato, Night) in
+  `reading-papers.ts`, and `getReadingTheme(paper)`: each paper is a whole
+  theme. Cloud is `lightTheme` and Night `darkTheme`; Cream (built on the light
+  theme) and Strato (on the dark) are designed papers of their own — ink,
+  surfaces, rules, controls, tracker — with only SundayBest red kept. Fixed
+  colours, the same whatever the app's theme. A new token a study screen reads
+  needs a value on Cream and Strato too.
 
 ## Spacing, corners, and control heights
 
@@ -38,8 +36,11 @@ Greys are neutral or cool, never warm: a grey with more red than green or blue
 reads as pink beside the white page (`tests/theme/colors.test.ts` holds every
 neutral to it). On the light theme they step darker in one order — `surface`,
 then `divider` (the hairline between rows), then `containerBorder` (the edge
-of every card, grouped list, and soft button) — so a row's line always sits
-quieter than its container's edge. `progressTrack` is the unfilled part of a
+of every card, grouped list, and soft button), then `frameRule` (the light
+rules framing a feature: Home's study's sides and the rule under it) — so a
+row's line always sits quieter than its container's edge. `riseChromeEdge` is a header button's edge over RISE's sky (its fill clear). `riseSky` is RISE's atmosphere at its deepest, drawn fading to nothing at
+its line; `riseSkyRule` is the double rule over Home's game card's sky.
+`progressTrack` is the unfilled part of a
 ring or scale; `grabber` is a sheet's drag indicator.
 
 ## Motion
@@ -50,7 +51,10 @@ tab bar, Plans' filter — quick, with the least give. `snap` and `sheet` are
 critically damped and clamped (`dampingRatio: 1`, `overshootClamping`): a
 marker that must land dead still (the text-size dot), and a sheet rising from
 the bottom edge. `exitMs` is how long anything takes to leave. Spread one into
-`withSpring` with `reduceMotion: ReduceMotion.System`.
+`withSpring` with `reduceMotion: ReduceMotion.System`. `shake` knocks RISE's
+board at a black burst; `ghostPaint` times the practice coach's ghost finger
+scribbling white paint over the wrong answer, still under Reduce Motion; `keyArtReveal`
+is Home's key art painting on and its stickers slapping on, once a session.
 
 ## Typography
 

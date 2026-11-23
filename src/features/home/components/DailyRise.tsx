@@ -54,7 +54,7 @@ export function DailyRise({
       <Pressable
         testID="home-daily-game-board"
         accessibilityRole="button"
-        accessibilityLabel="Rise. Cross out the wrong answer before its balloon rises."
+        accessibilityLabel="Rise. Let the right answer rise: paint over the wrong one before it reaches the line."
         accessibilityHint="Opens today's game"
         onPress={onOpen}
       >
@@ -74,7 +74,7 @@ export function DailyRise({
         </SerifTitle>
         <SFProBody variant="rowDetail" tone="textSupporting">
           {played ??
-            "Six questions, two answers each. Cross out the wrong one before its balloon rises. Thirty seconds · New every day."}
+            "Six questions, two answers each. Let the right answer rise: paint over the wrong one before it reaches the line. Thirty seconds · New every day."}
         </SFProBody>
       </View>
       <Button

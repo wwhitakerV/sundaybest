@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 import type { Database } from "../db/client.js";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../db/schema.js";
 import { questionVariantsSchema } from "../generation/schema.js";
 import { AppError } from "../http/errors.js";
-import { requireStudyAccess } from "./study-access.js";
+import { REQUIRED_STEPS, requireStudyAccess } from "./study-access.js";
 
 export function createQuizService(db: Database) {
   /** The reader's translation; finish-the-verse falls back to the BSB wording for any other. */
@@ -175,7 +175,10 @@ export function createQuizService(db: Database) {
     };
   }
 
-  /** The reader may take this Quick Check: its day is open to them and its Pray is done. */
+  /**
+   * The reader may take this Quick Check: its day is open to them and its
+   * Devotion, Scripture and Pray are done, in any order — Reflect is optional.
+   */
   async function requireQuizAccess(userId: string, quizId: string, timezone: string) {
     const quizRows = await db.select().from(quizzes).where(eq(quizzes.id, quizId)).limit(1);
     const quiz = quizRows[0];
@@ -195,18 +198,21 @@ export function createQuizService(db: Database) {
         dayNumber: day.dayNumber,
         timezone,
       });
-      const prayed = await db
+      const done = await db
         .select({ step: planStepProgress.step })
         .from(planStepProgress)
         .where(
           and(
             eq(planStepProgress.enrollmentId, access.enrollment.id),
             eq(planStepProgress.planDayId, access.day.id),
-            eq(planStepProgress.step, "pray"),
+            inArray(planStepProgress.step, [...REQUIRED_STEPS]),
           ),
-        )
-        .limit(1);
-      if (!prayed[0]) throw new AppError("STUDY_INCOMPLETE", "Complete Pray before Quick Check");
+        );
+      if (new Set(done.map((row) => row.step)).size < REQUIRED_STEPS.length)
+        throw new AppError(
+          "STUDY_INCOMPLETE",
+          "Complete Devotion, Scripture and Pray before Quick Check",
+        );
     }
   }
 

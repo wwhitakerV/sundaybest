@@ -2,8 +2,12 @@ import { z } from "zod";
 
 import { getAppDatabase } from "./database/app-database";
 
-/** The one-time moments: played once on a phone, and never again. */
-const MOMENTS = ["welcome"] as const;
+/**
+ * The one-time moments: played once on a phone, and never again — Home's
+ * welcome, and RISE's coached practice round (until it's done, the game
+ * opens straight into the practice first).
+ */
+const MOMENTS = ["welcome", "rise-practice"] as const;
 export type Moment = (typeof MOMENTS)[number];
 
 const seenRowSchema = z.object({ moment: z.enum(MOMENTS) });

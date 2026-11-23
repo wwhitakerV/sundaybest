@@ -5,6 +5,8 @@
 - **Deciders:** @wwhitakerv
 - **Amends:** ADR 0020 (staged plan generation): a faculties step, and the prompts' shape
 - **Amended by:** ADR 0042 (readers never see the sermon quoted): the quoted stories, point quotes and attributed-quote checks below are replaced
+- **Amended by:** ADR 0049 (interactive mode parked): its faculties parts are parked in `legacy-interactive-mode/`; Read is unchanged
+- **Amended by:** ADR 0052 (a plan reads every Scripture its sermon cites): every cited passage is read on a day's Scripture step, not only listed; About's Scriptures are the days' passages
 
 ## Context
 
@@ -37,7 +39,7 @@ Interactive mode adds six faculties a day, which must meet the same standard.
   - The custom-prompt switch and the long standard rules are removed.
 - **No made-up stories.** The pastor's own stories appear only as real quotes
   from the transcript, attributed (`speakerName: "…"`, or `From the sermon:
-  "…"`). The speaker's name is kept only if the transcript or video names
+"…"`). The speaker's name is kept only if the transcript or video names
   them. Attributed quotes must be in the transcript.
 - **Every Scripture, every point, on some day.**
   - **Points:** the plan step inventories every point the sermon teaches,

@@ -9,6 +9,7 @@ export function createDevelopmentGenerator(): PlanGenerationProvider {
         return {
           dayNumber,
           readingTitle: `Development Day ${dayNumber}`,
+          summary: "Grace meets us before we look for it",
           readingParagraphs: [
             {
               heading: "Development Content",

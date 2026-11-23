@@ -185,6 +185,14 @@ export function createBibleStore(directory = DEFAULT_DIRECTORY) {
     return !!book && Number(match![2]) >= 1 && Number(match![2]) <= book.chapterCount;
   }
 
+  /** How many verses a chapter ("Psalm 23") has: the most any bundled translation gives it; 0 when the Bible has no such chapter. */
+  function chapterVerseCount(chapterName: string): number {
+    const match = /^(.+?)\s+(\d+)$/.exec(chapterName.trim());
+    const book = match ? data.byName.get(normalized(match[1]!)) : undefined;
+    if (!book) return 0;
+    return Math.max(0, ...BIBLE_TRANSLATIONS.map((translation) => Object.keys(data.assets[translation].books[String(book.id)]?.[match![2]!] ?? {}).length));
+  }
+
   /** A chapter ("Psalm 23") in every bundled translation, its verses joined; empty when the Bible has no such chapter. */
   function chapterText(chapterName: string): string {
     const match = /^(.+?)\s+(\d+)$/.exec(chapterName.trim());
@@ -201,6 +209,7 @@ export function createBibleStore(directory = DEFAULT_DIRECTORY) {
     verseText,
     citation,
     chapterExists,
+    chapterVerseCount,
     chapterText,
   };
 }

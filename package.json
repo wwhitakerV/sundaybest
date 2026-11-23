@@ -17,7 +17,6 @@
     "icons": "node scripts/generate-icons.mjs",
     "render:intro": "node --no-warnings scripts/intro-movie/render.mjs",
     "build:verses": "node scripts/daily-verses/build.mjs",
-    "build:formation": "node scripts/formation/whiten.mjs",
     "build:rise": "api/node_modules/.bin/tsx scripts/rise/build.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -32,8 +31,7 @@
     "test:related": "jest --findRelatedTests",
     "doctor": "expo-doctor",
     "validate": "npm run typecheck && npm run lint && npm run format:check && npm run knip:check && npm run check:env && npm run test && npm run doctor",
-    "postinstall": "patch-package",
-    "build:formation-icons": "node scripts/formation/icons.mjs"
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo/app-integrity": "58.0.2",
@@ -104,7 +102,6 @@
     "prettier": "3.9.6",
     "react-native-svg-transformer": "1.5.3",
     "react-test-renderer": "19.3.0",
-    "sharp": "0.35.5",
     "typescript": "~6.0.3",
     "typescript-eslint": "8.72.0"
   },

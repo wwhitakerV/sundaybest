@@ -7,8 +7,10 @@ import { ScreenLoadError } from "@/ui/organisms/ScreenLoadError";
 import { FLOATING_NAV_BAR_CLEARANCE } from "@/ui/organisms/floatingNavBar";
 import { HomeSkeleton } from "../components/HomeSkeleton";
 import { ArtworkFlight } from "../components/ArtworkFlight";
-import { DailyRise } from "../components/DailyRise";
+import { DailyGame } from "../components/DailyGame";
+import { FEATURE_SIDE_INSET } from "@/entities/plan";
 import { FeaturedStudy } from "../components/FeaturedStudy";
+import { HOME_SECTION_GAP, STUDY_FOOT } from "../components/home-sections";
 import { StudyBar } from "../components/StudyBar";
 import { useDailyRise } from "../hooks/use-daily-rise";
 import { useStudyScroll } from "../hooks/use-study-scroll";
@@ -48,10 +50,10 @@ const HEADER_HEIGHT = controlHeight.hitTarget;
  */
 export function HomeScreen() {
   const view = useHomeView();
-  // Today's game, under the study: playing itself while it's on screen.
-  const dailyGame = useDailyRise(!view.onboarding && !view.loading);
   // The featured study answering the scroll: parallax, fading words, the bar coming in.
   const { artworkRef, wordsRef, continueRef, mastheadRef, ...studyScroll } = useStudyScroll();
+  // Today's game, under the study: its key art, or the live preview playing while it's seen.
+  const dailyGame = useDailyRise(!view.onboarding && !view.loading);
   // Before a first plan: a blank beat, then the masthead, the note and the button in turn.
   const welcome = useWelcomeEntrance(view.onboarding);
   // Development builds: Home's states and the welcome's replay, in the developer menu.
@@ -82,16 +84,13 @@ export function HomeScreen() {
             pointerEvents={studyScroll.barTouchable ? "none" : "auto"}
             style={studyScroll.mastheadStyle}
           >
-            <View
-              ref={mastheadRef}
-              collapsable={false}
-              onLayout={studyScroll.onMastheadLayout}
-              testID="home-tab-header"
-              style={styles.header}
-            >
+            <View testID="home-tab-header" style={styles.header}>
               {/* Before a first plan, the wordmark then the date rise in after a blank beat. */}
               <Animated.View style={[styles.wordmark, wordmarkRise]}>
-                <HomeWordmark onPress={view.devActions} />
+                {/* Measured: the masthead's gone as the study's double rule touches the paint. */}
+                <View ref={mastheadRef} collapsable={false} onLayout={studyScroll.onMastheadLayout}>
+                  <HomeWordmark onPress={view.devActions} />
+                </View>
               </Animated.View>
               <Animated.View style={[styles.dateSlot, dateRise]}>
                 <MonoLabel
@@ -129,13 +128,8 @@ export function HomeScreen() {
             testID="home-tab-scroll"
             onScroll={studyScroll.onScroll}
             scrollEventThrottle={16}
-            snapToOffsets={studyScroll.snapOffsets}
-            snapToStart={false}
-            snapToEnd={false}
-            onContentSizeChange={studyScroll.onContentSizeChange}
-            onLayout={(event) => studyScroll.onScrollLayout(event.nativeEvent.layout.height)}
             style={styles.scroll}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, view.startHere && styles.startHere]}
             showsVerticalScrollIndicator={false}
           >
             <Arrive from="below" order={1}>
@@ -156,6 +150,7 @@ export function HomeScreen() {
                     wordsRef={wordsRef}
                     onWordsLayout={studyScroll.onWordsLayout}
                     wordsStyle={studyScroll.wordsStyle}
+                    head={studyScroll.head}
                     continueRef={continueRef}
                     onContinueLayout={studyScroll.onContinueLayout}
                     continueStyle={studyScroll.continueStyle}
@@ -163,8 +158,13 @@ export function HomeScreen() {
                 ) : (
                   <StartHereHero onAddSermon={view.addSermon} />
                 )}
-                <Divider testID="home-game-rule" />
-                <DailyRise {...dailyGame} />
+                {/* Under the study, as wide as its frame, so its side rules meet this one's ends. */}
+                <Divider
+                  testID="home-game-rule"
+                  framing={Boolean(view.active)}
+                  style={view.active && styles.studyRule}
+                />
+                <DailyGame {...dailyGame} scrolled={studyScroll.scrolled} />
                 {/* A rule between the two sections, as a page sets apart its next story. */}
                 {view.verse && <Divider testID="home-section-rule" />}
                 {view.verse && (
@@ -192,6 +192,7 @@ export function HomeScreen() {
             study={view.active.study}
             topInset={studyScroll.insetTop}
             style={studyScroll.barStyle}
+            wordsStyle={studyScroll.barWordsStyle}
             thumbStyle={studyScroll.barThumbStyle}
             touchable={studyScroll.barTouchable}
             href={view.active.href}
@@ -209,7 +210,6 @@ export function HomeScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-
   header: {
     minHeight: HEADER_HEIGHT,
     flexDirection: "row",
@@ -221,26 +221,24 @@ const styles = StyleSheet.create({
 
   // The wordmark comes in from beyond the screen's left edge: the header's inset is the date's alone.
   wordmark: { marginLeft: -(PAGE_INSET + WORDMARK_BLEED) },
-
   // When the row is tight, the date gives way; the wordmark never does.
   dateSlot: { flexShrink: 1 },
   date: { flexShrink: 1, paddingBottom: space[2] },
-
   scroll: {
     flex: 1,
     overflow: "visible",
   },
 
-  content: {
-    paddingHorizontal: PAGE_INSET,
-    paddingTop: space[20],
-    paddingBottom: FLOATING_NAV_BAR_CLEARANCE,
-  },
+  // The study's double rule straight under the masthead, as a front page's: one head.
+  content: { paddingHorizontal: PAGE_INSET, paddingBottom: FLOATING_NAV_BAR_CLEARANCE },
+  startHere: { paddingTop: space[20] },
 
   // The study, the rule and the verse: two sections of a page, with generous room between.
   home: {
-    gap: space[40],
+    gap: HOME_SECTION_GAP,
   },
+  // As wide as the study's frame, and close under its Continue: the frame's foot.
+  studyRule: { marginHorizontal: -FEATURE_SIDE_INSET, marginTop: STUDY_FOOT - HOME_SECTION_GAP },
 
   onboarding: { flex: 1 },
 });

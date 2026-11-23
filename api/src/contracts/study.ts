@@ -41,6 +41,8 @@ export const studyDaySchema = z.object({
   dayNumber: z.number().int().min(1).max(7),
   reading: dayReadingSchema,
   scripture: translatedScriptureSchema,
+  /** Every passage the day reads, translated: its own first (`scripture`), then the others the sermon names in its part (ADR 0052). */
+  scriptures: z.array(translatedScriptureSchema).min(1),
   // Defaulted so study days cached on a device before this field existed still parse.
   supportingScriptures: z.array(supportingScriptureSchema).default([]),
   reflectionPrompts: z.array(reflectionPromptSchema),

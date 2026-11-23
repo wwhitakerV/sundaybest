@@ -11,6 +11,10 @@ const GAP = space[12];
 export type ScreenHeaderProps = {
   /** Centered title. A plain string renders with the standard `navTitle` role. */
   title: string;
+  /** A last part of the title set in the accent — "this one, now" ("Day 1 · Today"). */
+  titleAccent?: string;
+  /** The title's ink: the chrome's grey, or `text` for a page whose title names what's on it (Plan Detail's day). */
+  titleTone?: "chromeTitle" | "text";
   /** Left slot — typically a `HeaderIconButton` (back or close). */
   left?: ReactNode;
   /** Right slot — typically a `HeaderIconButton` or a step-count `Text`. */
@@ -27,14 +31,26 @@ export type ScreenHeaderProps = {
  * Tells each slot which side it's on (`useHeaderSide`), so a button arrives
  * from its own edge.
  */
-export function ScreenHeader({ title, left, right, testID }: ScreenHeaderProps) {
+export function ScreenHeader({
+  title,
+  titleAccent,
+  titleTone = "chromeTitle",
+  left,
+  right,
+  testID,
+}: ScreenHeaderProps) {
   return (
     <View testID={testID} style={styles.row}>
       <View style={styles.side}>
         <HeaderSideContext.Provider value="leading">{left}</HeaderSideContext.Provider>
       </View>
-      <SFProTitle variant="nav" tone="chromeTitle" style={styles.title} numberOfLines={1}>
+      <SFProTitle variant="nav" tone={titleTone} style={styles.title} numberOfLines={1}>
         {title}
+        {titleAccent && (
+          <SFProTitle variant="nav" tone="accent">
+            {titleAccent}
+          </SFProTitle>
+        )}
       </SFProTitle>
       <View style={[styles.side, styles.sideEnd]}>
         <HeaderSideContext.Provider value="trailing">{right}</HeaderSideContext.Provider>
@@ -51,7 +67,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: GAP,
   },
+  // Both sides share the room equally, however wide their buttons, so the title sits at the
+  // screen's exact centre — as iOS centres a navigation title.
   side: {
+    flex: 1,
     minWidth: 49,
     alignItems: "flex-start",
   },
@@ -59,7 +78,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   title: {
-    flex: 1,
+    flexShrink: 1,
     textAlign: "center",
   },
 });

@@ -13,7 +13,7 @@ import { tabPlanHref, toAppTab } from "@/entities/tabs";
 import { useFocusedTab } from "@/hooks/use-focused-tab";
 import type { PlanGenerationStatus } from "@/types/domain";
 import { toBuild } from "../data/current-builds";
-import { getGenerationBar } from "../logic/generation-bar";
+import { getGenerationBar, type GenerationBarView } from "../logic/generation-bar";
 import { GENERATION_SHEET_HREF } from "../logic/routes";
 
 /** What the bar's build is building: enough to list its steps. */
@@ -70,11 +70,12 @@ export function useGenerationBar() {
     else if (start) setHiddenStarts((hidden) => new Set(hidden).add(start.key));
   }
 
-  function open() {
-    if (view?.kind !== "ready") return;
+  /** Opens a ready plan — the bar's, or the one its sheet is still showing after the bar let it go. */
+  function openShown(shown: GenerationBarView | null) {
+    if (shown?.kind !== "ready") return;
     // In the tab the bar is showing over: Back returns there, as iOS does.
-    router.push(tabPlanHref(toAppTab(focusedTab(), "plans"), view.planId));
-    dismissBuild(view.id);
+    router.push(tabPlanHref(toAppTab(focusedTab(), "plans"), shown.planId));
+    dismissBuild(shown.id);
   }
 
   function retry() {
@@ -99,7 +100,8 @@ export function useGenerationBar() {
     view,
     subject,
     dismiss,
-    open,
+    open: () => openShown(view),
+    openShown,
     retry,
     chooseAnother,
     expand: () => router.push(GENERATION_SHEET_HREF),

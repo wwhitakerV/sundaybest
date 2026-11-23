@@ -393,7 +393,8 @@ describe("StudyScreen", () => {
   });
 
   describe("reading sheet", () => {
-    const nightBackground = () => READING_PAPERS.find((paper) => paper.id === "night")?.background;
+    const nightBackground = () =>
+      READING_PAPERS.find((paper) => paper.id === "night")?.theme.colors.background;
 
     it("is closed until the text-size button is pressed", async () => {
       await openStudy();
@@ -475,14 +476,14 @@ describe("StudyScreen", () => {
     });
 
     it("leaves the status bar alone on a light paper", async () => {
-      await openStudy(STILL_PRAYING, { readingPaper: "white" });
+      await openStudy(STILL_PRAYING, { readingPaper: "cloud" });
 
       expect(screen.UNSAFE_queryByType(StatusBarTone)).toBeNull();
     });
   });
 
   describe("the step tracker follows the paper", () => {
-    async function onScripture(readingPaper: "night" | "white") {
+    async function onScripture(readingPaper: "night" | "cloud") {
       await openStudy(STILL_PRAYING, { readingPaper });
       await goToStep("scripture");
     }
@@ -504,7 +505,7 @@ describe("StudyScreen", () => {
     });
 
     it("draws the same on a light paper in the light text and divider colours", async () => {
-      await onScripture("white");
+      await onScripture("cloud");
 
       expect(screen.getByTestId("study-progress-segment-0")).toHaveStyle({
         backgroundColor: lightTheme.colors.text,

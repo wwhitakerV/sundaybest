@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { controlHeight, pillHitSlop, radius, space, useTheme } from "@/theme";
 import { SFProBody } from "@/ui/typography/SFProBody";
 import { SFProTitle } from "@/ui/typography/SFProTitle";
+import { formatReference } from "@/utils/text/formatReference";
 
 export type PassageHeadingProps = {
   /** "Ephesians 2:8-10". */
@@ -45,7 +46,7 @@ export function PassageHeading({
 
   return (
     <View testID={testID} style={styles.row}>
-      <SFProTitle style={styles.reference}>{reference}</SFProTitle>
+      <SFProTitle style={styles.reference}>{formatReference(reference)}</SFProTitle>
       {onChangeTranslation ? (
         <Pressable
           testID={testID && `${testID}-translation`}

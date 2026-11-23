@@ -108,4 +108,29 @@ export const DEVICE_MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 12,
+    name: "plan-modes",
+    async up(db) {
+      // The mode a reader picked for each plan in the parked interactive mode
+      // (ADR 0049). Kept as it ran, since migrations only go forward; 13 drops it.
+      await db.execute(`
+        CREATE TABLE plan_modes (
+          user_id TEXT NOT NULL,
+          plan_id TEXT NOT NULL,
+          mode TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, plan_id)
+        )
+      `);
+    },
+  },
+  {
+    version: 13,
+    name: "drop-plan-modes",
+    async up(db) {
+      // Interactive mode is parked (ADR 0049): nothing reads plan_modes now.
+      await db.execute(`DROP TABLE IF EXISTS plan_modes`);
+    },
+  },
 ];

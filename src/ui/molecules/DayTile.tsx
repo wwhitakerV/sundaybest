@@ -21,7 +21,7 @@ export type DayTileLook = {
   accessibilityLabel: string;
 };
 
-/** Every day's width — and the selected day's outline's, which a rail draws over it. */
+/** Every day's width — and the selected day's outline's, which its row draws over it. */
 export const DAY_TILE_WIDTH = 58;
 /** …and its height. */
 export const DAY_TILE_HEIGHT = 80;
@@ -52,7 +52,7 @@ export type DayTileProps = {
  * the plan's on, a lock while it's not open — then its number, large, and
  * its date small in capitals. A finished day sits on a soft off-white
  * surface; the rest have none, a locked day quieter. The day picked is
- * outlined by the rail (`DayRail`), over it.
+ * outlined over it by its row (`DayTileRow`).
  * Tapping picks it.
  */
 export function DayTile({ look, selected, onPress, width, height, testID }: DayTileProps) {

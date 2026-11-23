@@ -5,7 +5,6 @@ import type { BibleProvider } from "../providers/bible-provider.js";
 import type { PlanGenerationInput } from "../providers/plan-generation-provider.js";
 import { sourceContext } from "./prompts/context.js";
 import { DAY_INSTRUCTIONS, dayTask } from "./prompts/day.js";
-import { FORMATION_INSTRUCTIONS, formationTask } from "./prompts/formation.js";
 import { OUTLINE_INSTRUCTIONS, outlineTask } from "./prompts/outline.js";
 import { PLAN_DAYS_INSTRUCTIONS, planDaysTask } from "./prompts/plan-days.js";
 import { QUIZ_INSTRUCTIONS, quizTask } from "./prompts/quiz.js";
@@ -15,7 +14,6 @@ import { namedChapters } from "./scripture.js";
 import { dayClips } from "./day-clip.js";
 import { assertPassageReads } from "./scripture-text.js";
 import { dayContentSchema, dayOutputSchema, mapDay, type DayContent } from "./stages/day.js";
-import { formationContentSchema, formationOutputSchema, mapFormation, type FormationContent } from "./stages/formation.js";
 import { mapOutline, outlineOutputSchema, outlineSchema, sermonInventorySchema, type Outline, type OutlineDay, type SermonInventory } from "./stages/outline.js";
 import { mapPlanDays, planDaysOutputSchema } from "./stages/plan-days.js";
 import { QUICK_CHECK_MIN, mapQuiz, quizContentSchema, quizOutputSchema, type PassageText, type QuizContent } from "./stages/quiz.js";
@@ -23,14 +21,15 @@ import { stepRunner, type PipelineDeps, type StepRunner } from "./step-runner.js
 import { normalizeSourceText } from "./transcript.js";
 import { validatePlanStructure } from "./validation.js";
 import type { ReadingParagraph } from "./reading.js";
+import { failedFields } from "./failed-fields.js";
 
 export type { InventoryStore, PipelineDeps, StageCaller, StageEvent, StageKind, StageRequest, StageResponse, StepCheckpoint } from "./step-runner.js";
 
 /**
  * Writes a plan in steps so each gets the model's full attention: the plan
  * (title, About this plan, the sermon's points, each day's passages and
- * points), then each day's study and every day's six faculties in parallel,
- * then each day's quiz from that day's finished reading. Every step's output
+ * points), then each day's study in parallel, then each day's quiz from that
+ * day's finished reading. Every step's output
  * is verified before the next uses it, and steps an earlier run finished are
  * reused.
  */
@@ -77,26 +76,14 @@ export async function generateStagedPlan(input: PlanGenerationInput, deps: Pipel
       return { ...content, reflections: unseen(content.reflections, avoid, "reflections", day) };
     },
   });
-  // Each day's faculties on their own, alongside the days: each day has its own points, so
-  // no two days repeat each other, and a day that needs another try costs only itself.
-  const writeFaculties = (day: OutlineDay) => run.step({
-    kind: "formation", stage: `faculties ${day.dayNumber}`, key: `faculties ${day.dayNumber}@${outlineMark}`, resumable: true,
-    instructions: FORMATION_INSTRUCTIONS, task: (rejected) => formationTask(input, outline, day, rejected),
-    schema: formationOutputSchema, schemaName: "sundaybest_faculties", saved: formationContentSchema, ...LIMITS.step,
-    map: (raw, attempt) => mapFormation(raw, input, outline, day, attempt),
-  });
-  // The quizzes follow the days they test, never the faculties.
-  const studies = (async () => {
-    const drafts = await Promise.all(outline.days.map((day) => writeDay(day, [])));
-    const contents = await keepDistinct(outline.days, drafts, (content) => content.reflections,
-      (content, reflections) => ({ ...content, reflections }), 1, writeDay);
-    const quizzes = input.quickCheckEnabled
-      ? await writeQuizzes(input, outline.days, contents.map((content) => content.readingParagraphs), run, deps.bible)
-      : outline.days.map(() => null);
-    return { contents, quizzes };
-  })();
-  const [{ contents, quizzes }, formation] = await Promise.all([studies, Promise.all(outline.days.map(writeFaculties))]);
-  const plan = assemble(input, outline, contents, formation, quizzes, run.model());
+  // The quizzes follow the days they test.
+  const drafts = await Promise.all(outline.days.map((day) => writeDay(day, [])));
+  const contents = await keepDistinct(outline.days, drafts, (content) => content.reflections,
+    (content, reflections) => ({ ...content, reflections }), 1, writeDay);
+  const quizzes = input.quickCheckEnabled
+    ? await writeQuizzes(input, outline.days, contents.map((content) => content.readingParagraphs), run, deps.bible)
+    : outline.days.map(() => null);
+  const plan = assemble(input, outline, contents, quizzes, run.model());
   // Kept only from a finished plan; keeping them only speeds up the sermon's other lengths, so a failed save never fails the plan.
   if (!kept) await deps.inventory?.save(sermonInventorySchema.parse(outline)).catch(() => undefined);
   return plan;
@@ -113,7 +100,7 @@ async function keptInventory(input: PlanGenerationInput, deps: PipelineDeps): Pr
  * as they are: a reused plan needs only its quizzes written.
  */
 export async function addStagedQuickChecks(input: PlanGenerationInput, plan: GeneratedPlan, deps: PipelineDeps): Promise<GeneratedPlan> {
-  const days = plan.days.map((day): OutlineDay => ({ dayNumber: day.dayNumber, title: day.readingTitle, focus: day.focus ?? day.readingTitle, scripture: day.scripture,
+  const days = plan.days.map((day): OutlineDay => ({ dayNumber: day.dayNumber, title: day.readingTitle, focus: day.focus ?? day.readingTitle, summary: day.summary, scripture: day.scripture,
     pointIds: day.journey?.pointIds ?? [], alsoReferenced: day.journey?.alsoReferenced ?? [] }));
   const quizzes = await writeQuizzes(input, days, plan.days.map((day) => day.readingParagraphs), runner(input, deps), deps.bible);
   const withQuizzes = { ...plan, days: plan.days.map((day, index) => ({ ...day, quickCheck: quizzes[index]! })) };
@@ -124,7 +111,7 @@ export async function addStagedQuickChecks(input: PlanGenerationInput, plan: Gen
 /**
  * What each call may take: as many tokens as it may write, reasoning
  * included, and as long as it may run — each well over what it normally takes
- * (the plan about 6,000 tokens and 40 seconds, a day, its faculties or a quiz
+ * (the plan about 6,000 tokens and 40 seconds, a day or a quiz
  * about 2,000 and 20), so only a runaway or stuck call is cut off, and tried
  * again, in a minute or two rather than three.
  */
@@ -225,7 +212,6 @@ function assemble(
   input: PlanGenerationInput,
   outline: Outline,
   contents: readonly DayContent[],
-  formation: readonly FormationContent[],
   quizzes: ReadonlyArray<QuizContent | null>,
   model: string | null,
 ): GeneratedPlan {
@@ -235,24 +221,24 @@ function assemble(
     generator: { version: GENERATOR_VERSION, promptVersion: PROMPT_VERSION, provider: "openai", model },
     about: outline.about,
     formation: { points: outline.points },
-    notes: [...outline.notes, ...contents.flatMap((content) => content.notes), ...formation.flatMap((day) => day.notes)],
+    notes: [...outline.notes, ...contents.flatMap((content) => content.notes)],
     days: outline.days.map((day, index) => {
       const { readingPointIds, notes: _notes, ...content } = contents[index]!;
-      const faculties = formation[index]!;
       return {
         dayNumber: day.dayNumber,
         readingTitle: day.title,
         focus: day.focus,
+        summary: day.summary,
         scripture: day.scripture,
         ...content,
         ...clips[index]!,
         supportingScriptures: [],
-        journey: { pointIds: day.pointIds, alsoReferenced: day.alsoReferenced, readingPointIds, faculties: faculties.faculties, ending: faculties.ending },
+        journey: { pointIds: day.pointIds, alsoReferenced: day.alsoReferenced, readingPointIds },
         quickCheck: quizzes[index] ?? null,
       };
     }),
   });
-  if (!plan.success) throw new AppError("INTERNAL", "The assembled plan failed domain validation");
+  if (!plan.success) throw new AppError("INTERNAL", `The assembled plan failed domain validation at ${failedFields(plan.error)}`);
   validatePlanStructure(plan.data, input);
   return plan.data;
 }

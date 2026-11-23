@@ -1,5 +1,4 @@
-import { ScrollView } from "react-native";
-import { act, render, screen, fireEvent, waitFor, within } from "@tests/helpers/render";
+import { render, screen, fireEvent, waitFor } from "@tests/helpers/render";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
@@ -8,7 +7,6 @@ import { servePlans } from "@tests/mocks/plans-api";
 import { selectionFeedback } from "@/core/haptics/haptics";
 import { quickCheckHref, studyHref } from "@/entities/plan";
 import { PlanOverviewScreen } from "@/features/plans/screens/PlanOverviewScreen";
-import { ScrollToTopProvider, useScrollToTop } from "@/ui/organisms/status-bar/scroll-to-top";
 
 jest.mock("@/core/haptics/haptics", () => ({
   tapFeedback: jest.fn(),
@@ -109,223 +107,60 @@ describe("PlanOverviewScreen", () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it("puts the plan in context: where it stands, its title, and its church", async () => {
+  it("keeps the sermon small at the top: its title and the channel that posted it", async () => {
     await openOverview();
 
-    expect(screen.getByTestId("plan-overview-status")).toHaveTextContent(
-      "IN PROGRESS · DAY 2 OF 6",
-    );
     expect(screen.getByTestId("plan-overview-title")).toHaveTextContent(
       "Today I Choose to Be a Blessing",
     );
-    expect(screen.getByText("VOUS Church")).toBeVisible();
+    expect(screen.getByTestId("plan-overview-channel")).toHaveTextContent("VOUS Church");
   });
 
-  it("sets its hero in the sermon's colours", async () => {
+  it("opens on the day it's on, named as today", async () => {
     await openOverview();
 
-    expect(screen.getByTestId("plan-overview-hero")).toHaveStyle({ backgroundColor: "#3d403f" });
+    expect(screen.getByTestId("plan-overview-day-label")).toHaveTextContent("DAY 2 · TODAY");
+    expect(screen.getByTestId("plan-overview-day-title")).toHaveTextContent(/Day 2 reading/);
   });
 
-  it("washes the sermon's still faintly across the hero, behind its artwork", async () => {
-    await openOverview(READY);
-
-    expect(screen.getByTestId("plan-overview-hero-backdrop-underlay")).toHaveProp("opacity", 0.2);
-  });
-
-  it("lays its colour back over the artwork's lower part once the hero's measured", async () => {
+  it("continues the day at the step waiting, naming it", async () => {
     await openOverview();
 
-    fireEvent(screen.getByTestId("plan-overview-hero"), "layout", {
-      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 700 } },
-    });
-
-    expect(screen.getByTestId("plan-overview-hero-cover-fill").props.mask).toBeTruthy();
-  });
-
-  it("covers the still with that colour too, rather than carrying it down the words", async () => {
-    await openOverview(READY);
-
-    fireEvent(screen.getByTestId("plan-overview-hero"), "layout", {
-      nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 700 } },
-    });
-
-    expect(screen.getByTestId("plan-overview-hero-cover")).toBeOnTheScreen();
-    expect(screen.queryByTestId("plan-overview-hero-cover-underlay")).toBeNull();
-  });
-
-  it("lets the hero's colour reach past its top, so a pull down zooms it up to the screen's", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-hero")).not.toHaveStyle({ overflow: "hidden" });
-    expect(screen.getByTestId("plan-overview-hero-colour")).toHaveStyle({
-      transformOrigin: "bottom",
-    });
-    expect(screen.getByTestId("plan-overview-hero-content-colour")).toHaveStyle({
-      transformOrigin: "bottom",
-    });
-  });
-
-  it("still keeps the artwork within the hero", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-hero-artwork-clip")).toHaveStyle({
-      overflow: "hidden",
-    });
-  });
-
-  it("floats Back and More over the hero, dark over its dark colour", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-back-button")).toHaveStyle({
-      backgroundColor: "rgba(8, 9, 10, 0.5)",
-    });
-    expect(screen.getByTestId("plan-overview-more-button")).toHaveStyle({
-      backgroundColor: "rgba(8, 9, 10, 0.5)",
-    });
-  });
-
-  it("has one Continue at rest — the hero's", async () => {
-    await openOverview();
-
-    expect(screen.getAllByText("Continue Day 2")).toHaveLength(1);
     expect(screen.getByTestId("plan-overview-continue-button")).toHaveAccessibleName(
-      "Continue Day 2",
+      "Continue · Reflect",
     );
+    fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
+    expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 2, "reflect"));
   });
 
-  it("fades its content in as it appears, rather than cutting to it", async () => {
+  it("has every step in view, the Quick Check last among them", async () => {
     await openOverview();
 
-    expect(
-      within(screen.getByTestId("plan-overview-content")).getByTestId("plan-overview-title"),
-    ).toBeVisible();
-  });
-
-  it("leaves how far through it is to the days below, not the hero", async () => {
-    await openOverview();
-
-    expect(screen.queryByLabelText(/days done/)).toBeNull();
-    expect(screen.queryByTestId("plan-overview-progress")).toBeNull();
-  });
-
-  it("shows every day as a tile: done, today, and locked", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-day-1")).toHaveAccessibleName(/^Day 1, done/);
-    expect(screen.getByTestId("plan-overview-day-2")).toHaveAccessibleName(/^Day 2, today/);
-    expect(screen.getByTestId("plan-overview-day-6")).toHaveAccessibleName(/^Day 6, locked/);
-  });
-
-  it("heads its days as the journey they are, in capitals, as the hero puts things", async () => {
-    await openOverview();
-
-    expect(screen.getByText("6-day journey")).toHaveStyle({ textTransform: "uppercase" });
-  });
-
-  it("dates each day from the plan's schedule", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-day-3")).toHaveTextContent(/Oct 3/);
-  });
-
-  it("never spells out that a day's locked", async () => {
-    await openOverview();
-
-    expect(screen.queryByText(/Locked/)).toBeNull();
-  });
-
-  it("starts on the day it's on, with its steps", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-day-2")).toHaveProp("accessibilityState", {
-      selected: true,
-    });
-    expect(screen.getByTestId("plan-overview-selected-day")).toHaveTextContent(/Day 2 reading/);
-    expect(screen.getByTestId("plan-overview-step-scripture")).toHaveTextContent(/John 3:2/);
-  });
-
-  it("leaves saying which day is picked to the row of days", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-selected-day")).not.toHaveTextContent(
-      /Day \d of|Today/,
-    );
-  });
-
-  it("ticks the steps of the day that are done", async () => {
-    await openOverview();
-
-    expect(screen.getByTestId("plan-overview-step-read")).toHaveAccessibleName(/^Read, done/);
-    expect(screen.getByTestId("plan-overview-step-scripture")).toHaveAccessibleName(
-      /^Scripture, done/,
-    );
-    expect(screen.getByTestId("plan-overview-step-reflect")).toHaveAccessibleName(/^Reflect, next/);
-    expect(screen.getByTestId("plan-overview-step-pray")).toHaveAccessibleName(/^Pray, not done/);
-  });
-
-  it("heads the day it's on with how long it takes, and how far through its study", async () => {
-    await openOverview();
-
-    // Day 2: Read and Scripture done, of its four study steps — the Quick Check's apart.
-    expect(screen.getByTestId("plan-overview-selected-day")).toHaveTextContent(
-      /Day 2 reading.*9 min · 2 of 4 done/,
-    );
-  });
-
-  it("says when a finished day finished", async () => {
-    await openOverview();
-
-    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
-
-    expect(screen.getByTestId("plan-overview-selected-day")).toHaveTextContent(
-      /Day 1 reading.*9 min · Finished Oct 5/,
-    );
-  });
-
-  it("locks every step of a locked day", async () => {
-    await openOverview();
-
-    fireEvent.press(screen.getByTestId("plan-overview-day-4"));
-
-    for (const step of ["read", "scripture", "reflect", "pray"]) {
-      expect(screen.getByTestId(`plan-overview-step-${step}`)).toHaveAccessibleName(/, locked/);
+    for (const step of ["read", "scripture", "reflect", "pray", "quickCheck"]) {
+      expect(screen.getByTestId(`plan-overview-step-${step}`)).toBeOnTheScreen();
     }
   });
 
-  it("sets a day's Quick Check apart, after its study, with how it went", async () => {
+  it("ticks the steps of the day that are done, and marks the one waiting", async () => {
     await openOverview();
 
-    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
-
-    expect(
-      within(screen.getByTestId("plan-overview-selected-day-steps")).queryByTestId(
-        "plan-overview-step-quickCheck",
-      ),
-    ).toBeNull();
-    expect(
-      within(screen.getByTestId("plan-overview-selected-day-follow-up")).getByTestId(
-        "plan-overview-step-quickCheck",
-      ),
-    ).toHaveAccessibleName(/^Quick Check, done, 3 of 3 correct/);
+    expect(screen.getByTestId("plan-overview-step-read")).toHaveAccessibleName(/^Read, done/);
+    expect(screen.getByTestId("plan-overview-step-reflect")).toHaveAccessibleName(/^Reflect, next/);
+    expect(screen.getByTestId("plan-overview-step-reflect-chevron")).toBeOnTheScreen();
   });
 
   it("holds today's Quick Check until the day's steps are done", async () => {
     await openOverview();
 
-    expect(screen.getByTestId("plan-overview-step-quickCheck")).toHaveAccessibleName(
-      /^Quick Check, not open yet, After Pray/,
-    );
     expect(screen.getByTestId("plan-overview-step-quickCheck")).toBeDisabled();
   });
 
-  it("opens a day's Quick Check from its row", async () => {
+  it("opens any open step from its row", async () => {
     await openOverview();
 
-    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
-    fireEvent.press(screen.getByTestId("plan-overview-step-quickCheck"));
+    fireEvent.press(screen.getByTestId("plan-overview-step-scripture"));
 
-    expect(mockPush).toHaveBeenCalledWith(quickCheckHref(ACTIVE.id, 1));
+    expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 2, "scripture"));
   });
 
   it("leaves the Quick Check out of a plan that doesn't have them", async () => {
@@ -334,110 +169,56 @@ describe("PlanOverviewScreen", () => {
     expect(screen.queryByTestId("plan-overview-step-quickCheck")).toBeNull();
   });
 
-  it("leads into the step you're on from its own row, rather than a tag", async () => {
-    await openOverview();
+  it("keeps all seven days in the dock, the ones past the plan inert", async () => {
+    await openOverview(READY);
 
-    // Day 2's Read and Scripture are done: Reflect is next.
-    expect(screen.getByTestId("plan-overview-step-reflect-chevron")).toBeOnTheScreen();
-    expect(screen.queryByTestId("plan-overview-step-reflect-next")).toBeNull();
-    expect(
-      within(screen.getByTestId("plan-overview-selected-day")).queryByText(/^Next$/i),
-    ).toBeNull();
+    expect(screen.getByTestId("plan-overview-day-3")).toBeOnTheScreen();
+    expect(screen.queryByTestId("plan-overview-day-4")).toBeNull();
   });
 
-  it("keeps Continue to the page's one — none in the day's panel", async () => {
+  it("tells VoiceOver each day in the dock and where it stands", async () => {
     await openOverview();
 
-    expect(
-      within(screen.getByTestId("plan-overview-selected-day")).queryByText(/Continue|Start/),
-    ).toBeNull();
+    expect(screen.getByTestId("plan-overview-day-1")).toHaveAccessibleName(/^Day 1 of 6, done/);
+    expect(screen.getByTestId("plan-overview-day-2")).toHaveAccessibleName(/^Day 2 of 6, today/);
+    expect(screen.getByTestId("plan-overview-day-4")).toHaveAccessibleName(/^Day 4 of 6, locked/);
   });
 
-  it("gives a selection haptic as a day's tile is picked", async () => {
+  it("shows another day when its pill's tapped, with a selection haptic", async () => {
     await openOverview();
 
     fireEvent.press(screen.getByTestId("plan-overview-day-1"));
 
+    expect(screen.getByTestId("plan-overview-day-label")).toHaveTextContent(/^DAY 1 · FINISHED/);
+    expect(screen.getByTestId("plan-overview-continue-button")).toHaveAccessibleName(
+      "Review Day 1",
+    );
     expect(selectionFeedback).toHaveBeenCalledTimes(1);
   });
 
-  it("floats Back and More in the page's own look too, hidden until the hero's scrolled from under them", async () => {
-    await openOverview();
-
-    // Hidden from VoiceOver too, until they're the ones showing.
-    expect(screen.queryByTestId("plan-overview-back-button-page")).toBeNull();
-    const hidden = { includeHiddenElements: true };
-    expect(screen.getByTestId("plan-overview-nav-page", hidden)).toHaveProp(
-      "pointerEvents",
-      "none",
-    );
-    expect(screen.getByTestId("plan-overview-back-button-page", hidden)).toBeOnTheScreen();
-    expect(screen.getByTestId("plan-overview-more-button-page", hidden)).toBeOnTheScreen();
-    expect(screen.getByTestId("plan-overview-nav-hero")).toHaveProp("pointerEvents", "box-none");
-  });
-
-  it("keeps the day in place as another's picked — only its words change", async () => {
-    await openOverview();
-    const day = screen.getByTestId("plan-overview-selected-day");
-
-    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
-
-    expect(screen.getByTestId("plan-overview-selected-day")).toBe(day);
-  });
-
-  it("shows another day when its tile's tapped", async () => {
-    await openOverview();
-
-    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
-
-    expect(screen.getByTestId("plan-overview-selected-day")).toHaveTextContent(/Day 1 reading/);
-    expect(screen.getByTestId("plan-overview-step-pray")).toHaveAccessibleName(/^Pray, done/);
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it("opens the day picked from any of its steps — to review one done", async () => {
-    await openOverview();
-
-    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
-    fireEvent.press(screen.getByTestId("plan-overview-step-scripture"));
-
-    expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 1, "scripture"));
-  });
-
-  it("continues with the day it's on, at its next step", async () => {
-    await openOverview();
-
-    fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
-
-    expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 2, "reflect"));
-  });
-
-  it("won't open a locked day", async () => {
+  it("says when a locked day opens, and won't open it", async () => {
     await openOverview();
 
     fireEvent.press(screen.getByTestId("plan-overview-day-4"));
-    fireEvent.press(screen.getByTestId("plan-overview-step-read"));
 
+    expect(screen.getByTestId("plan-overview-day-label")).toHaveTextContent(/OPENS OCT 4/);
     expect(screen.getByTestId("plan-overview-step-read")).toBeDisabled();
+    fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it("shows the next day as today once the server has the current one done", async () => {
-    const further = aPlan({ seed: 1, title: ACTIVE.title, lengthDays: 6, completedDays: 2 });
-    await openOverview(further, [further]);
+  it("opens a finished day's Quick Check from its row", async () => {
+    await openOverview();
 
-    expect(screen.getByTestId("plan-overview-day-1")).toHaveAccessibleName(/^Day 1, done/);
-    expect(screen.getByTestId("plan-overview-day-2")).toHaveAccessibleName(/^Day 2, done/);
-    expect(screen.getByTestId("plan-overview-day-3")).toHaveAccessibleName(/^Day 3, today/);
-    fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
-    expect(mockPush).toHaveBeenCalledWith(studyHref(further.id, 3, "read"));
+    fireEvent.press(screen.getByTestId("plan-overview-day-1"));
+    fireEvent.press(screen.getByTestId("plan-overview-step-quickCheck"));
+
+    expect(mockPush).toHaveBeenCalledWith(quickCheckHref(ACTIVE.id, 1));
   });
 
   it("starts a plan that hasn't been started on its first day", async () => {
     const seen = await openOverview(READY);
 
-    expect(screen.getByTestId("plan-overview-day-1")).toHaveAccessibleName(/^Day 1, today/);
-    expect(screen.getByTestId("plan-overview-status")).toHaveTextContent("NOT STARTED · 3 DAYS");
     expect(screen.getByTestId("plan-overview-continue-button")).toHaveAccessibleName("Start Day 1");
     fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(studyHref(READY.id, 1, "read")));
@@ -446,14 +227,12 @@ describe("PlanOverviewScreen", () => {
     );
   });
 
-  it("tells you about the plan, below its days", async () => {
+  it("opens About this plan from the header's info button", async () => {
     await openOverview();
 
-    expect(
-      within(screen.getByTestId("plan-overview-about")).getByRole("header", {
-        name: "About this plan",
-      }),
-    ).toBeVisible();
+    fireEvent.press(screen.getByTestId("plan-overview-about-button"));
+
+    expect(screen.getByTestId("plan-overview-about-sheet")).toBeOnTheScreen();
   });
 
   it("goes back to the page it was opened from when the back action is pressed", async () => {
@@ -472,7 +251,7 @@ describe("PlanOverviewScreen's More menu", () => {
     expect(screen.queryByTestId("plan-overview-more-menu")).toBeNull();
   });
 
-  it("opens its menu from the hero's More button", async () => {
+  it("opens its menu from the header's More button", async () => {
     await openOverview();
 
     fireEvent.press(screen.getByTestId("plan-overview-more-button"));
@@ -481,35 +260,5 @@ describe("PlanOverviewScreen's More menu", () => {
     expect(screen.getByTestId("plan-overview-more-reminder")).toBeOnTheScreen();
     expect(screen.getByTestId("plan-overview-more-how-made")).toBeOnTheScreen();
     expect(screen.getByTestId("plan-overview-more-reset")).toBeOnTheScreen();
-  });
-
-  // The page's own More button is wired the same way, but takes no touches
-  // until the hero scrolls from under it — which Reanimated's mock can't
-  // drive here; tests/features/plans/components/PlanNav.test.tsx presses it.
-});
-
-describe("PlanOverviewScreen and the status bar", () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  it("scrolls the plan back to its top when the status bar is tapped, as iOS's does", async () => {
-    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
-    let tapBar: () => void = () => undefined;
-    function Bar() {
-      tapBar = useScrollToTop();
-      return null;
-    }
-    servePlans([ACTIVE, READY]);
-    jest.mocked(useLocalSearchParams).mockReturnValue({ planId: ACTIVE.id });
-    render(
-      <ScrollToTopProvider>
-        <PlanOverviewScreen />
-        <Bar />
-      </ScrollToTopProvider>,
-    );
-    await screen.findByTestId("plan-overview-title");
-
-    act(() => tapBar());
-
-    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
   });
 });

@@ -5,6 +5,7 @@
 - **Deciders:** @wwhitakerv
 - **Amends:** ADR 0021 (reuse generated plans), ADR 0040 (faithful exposition)
 - **Amended by:** ADR 0043 (sermon titles): kept points no longer carry a title
+- **Amended by:** ADR 0049 (interactive mode parked): its faculties parts are parked in `legacy-interactive-mode/`; Read is unchanged
 
 ## Context
 

@@ -5,6 +5,7 @@ export type MonoLabelVariant =
   | "label"
   | "labelTracked"
   | "labelTrackedStrong"
+  | "numeral"
   | "date"
   | "dayStrip"
   | "headerDate"
@@ -22,6 +23,8 @@ function typeFor(typography: Theme["typography"], variant: MonoLabelVariant) {
       return typography.metaLabelTracked;
     case "labelTrackedStrong":
       return typography.metaLabelTrackedStrong;
+    case "numeral":
+      return typography.stageNumeral;
     case "date":
       return typography.tileDate;
     case "dayStrip":

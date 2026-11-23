@@ -9,11 +9,7 @@ import { headerEntranceLayout } from "@/ui/header-entrance/HeaderEntranceScope";
  */
 export const unstable_settings = { anchor: "index" };
 
-/**
- * Home's own stack, so Plan Detail can be pushed from Home's plan card within
- * the same native stack — what iOS's zoom transition needs (it doesn't run
- * across tabs).
- */
+/** Home's own stack, so Plan Detail opens from Home's plan card in Home's tab, as iOS's do. */
 export default function HomeLayout() {
   return <Stack screenOptions={{ headerShown: false }} screenLayout={headerEntranceLayout} />;
 }

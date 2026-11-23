@@ -1,28 +1,33 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Gesture } from "react-native-gesture-handler";
-import { runOnJS, useFrameCallback, useSharedValue } from "react-native-reanimated";
+import { useSharedValue } from "react-native-reanimated";
 
 import { hasDevMenu } from "@/core/dev-menu/dev-menu";
 import { logger } from "@/core/monitoring/logger";
 import { tapFeedback } from "@/core/haptics/haptics";
 import { useGameResults } from "@/core/storage/game-result-queries";
+import { useSeenMoment } from "@/core/storage/moment-seen-queries";
 import {
   RISE_PRACTICE,
   formatRiseDay,
-  advanceRise,
-  beginStroke,
-  endStroke,
-  moveStroke,
+  makeRiseRun,
+  readRiseRun,
+  scoreOf,
+  spareMs,
+  type RiseRun,
   newRiseGame,
-  replayRise,
   riseDayNumber,
   riseQuestions,
   riseStage,
   startRise,
   type RiseGame,
 } from "@/entities/rise";
+import { practiceOutcome } from "../logic/coach";
 import { describeRise } from "../logic/describe-rise";
-import { makeRiseRun, readRiseRun, scoreOf, spareMs, type RiseRun } from "../logic/rise-run";
+import { dayBoard, practiceBoard } from "../logic/rise-boards";
+import { useCoach } from "./use-coach";
+import { usePaintGesture } from "./use-paint-gesture";
+import { usePracticeEntry } from "./use-practice-entry";
+import { useRiseLoop } from "./use-rise-loop";
 import { useRiseReactions, type BoardMarks } from "./use-rise-reactions";
 import { useRiseShare } from "./use-rise-share";
 
@@ -39,16 +44,18 @@ function reportBoardError(where: string, message: string) {
 
 /**
  * Today's RISE, played: the same six for everyone, today being the UTC day.
- * Laid out, the board's built — with the practice pair first, the first time
- * ever — and waits for Start. Each balloon is crossed out by painting across
- * it, on the UI thread (`beginStroke`…). Over, the run is kept on the phone,
- * once a day, and the screen tells how it went and what it taught. A day
- * already played is played again from its marks, to the board it left.
+ * The first times, and from Home's "How to play", it opens straight into the coached
+ * practice round, its own game (`useCoach`), then today's six. Each balloon
+ * is crossed out by painting across it, on the UI thread. Over, the run is
+ * kept on the phone, once a day, and the screen tells how it went and what
+ * it taught. A day already played is played again from its marks, to the
+ * board it left.
  */
 export function useRiseGame() {
   const [day] = useState(() => riseDayNumber(Date.now()));
   const questions = useMemo(() => riseQuestions(day), [day]);
   const { results, record, forget } = useGameResults("rise");
+  const practice = useSeenMoment("rise-practice");
   const played = results?.find((result) => result.daily === day) ?? null;
   const [size, setSize] = useState<Size | null>(null);
   const [started, setStarted] = useState(false);
@@ -56,53 +63,63 @@ export function useRiseGame() {
   const [pairIndex, setPairIndex] = useState(-1);
   const [round, setRound] = useState(0);
   const game = useSharedValue<RiseGame>(newRiseGame(riseStage(1, 1), []));
-  const broken = useSharedValue(false);
   const built = useRef<string | null>(null);
-  const practice = !played && !finished && results?.length === 0;
+  const dayDone = played !== null || finished !== null;
+  const coach = useCoach(game, size ? riseStage(size.width, size.height) : null, dayDone);
+  const practising = coach.active;
   const run = finished ?? (played ? readRiseRun(played.detail) : null);
+  // The practice plays whether or not today's six have been: from How to play, it always follows.
   const phase =
     size === null || results === undefined
       ? "loading"
-      : played || finished
-        ? "over"
-        : started
-          ? "play"
-          : "ready";
+      : practising
+        ? "play"
+        : dayDone
+          ? "over"
+          : started
+            ? "play"
+            : "ready";
+  const keyOf = (at: Size, practiceRound: boolean) =>
+    `${at.width}x${at.height}:${day}:${round}:${practiceRound ? "practice" : "day"}`;
 
-  // The board is built for its size, once a day's results are known: today's six, or today's run replayed.
+  // The board's built for its size, once a day's results are known: today's six, or today's run
+  // replayed — or the practice round. Checked each render; built only when what it's built from changes.
   useEffect(() => {
     if (size === null || results === undefined) return;
-    const key = `${size.width}x${size.height}:${day}:${round}`;
+    const key = keyOf(size, practising);
     if (built.current === key) return;
     built.current = key;
-    const stage = riseStage(size.width, size.height);
-    const specs = questions.map(({ question, answers, right }) => ({ question, answers, right }));
-    const kept = played ? readRiseRun(played.detail) : null;
-    game.set(
-      played
-        ? replayRise(newRiseGame(stage, specs), kept?.questions ?? [])
-        : newRiseGame(stage, specs, results.length === 0 ? RISE_PRACTICE : null),
-    );
-  }, [size, results, day, round, questions, played, game]);
+    game.set(practising ? practiceBoard(size) : dayBoard(size, questions, played));
+  });
 
-  const loop = useFrameCallback((frame) => {
-    if (broken.get()) return;
-    try {
-      game.modify((value) => {
-        "worklet";
-        advanceRise(value, frame.timeSincePreviousFrame ?? 0);
-        return value;
-      });
-    } catch (error) {
-      broken.set(true);
-      runOnJS(reportBoardError)("step", String(error));
-    }
-  }, false);
-  useEffect(() => {
-    loop.setActive(phase === "play" || phase === "over");
-  }, [phase, loop]);
+  useRiseLoop(
+    game,
+    phase === "play" || phase === "over",
+    coach.frozen,
+    coach.holdAt,
+    reportBoardError,
+  );
+
+  /** A new board, set going at once: built and started here, never by an effect. */
+  function begin(practiceRound: boolean) {
+    if (size === null) return;
+    tapFeedback();
+    built.current = keyOf(size, practiceRound);
+    const board = practiceRound ? practiceBoard(size) : dayBoard(size, questions, null);
+    startRise(board);
+    game.set(board);
+    setPairIndex(-1);
+    setStarted(true);
+    if (practiceRound) coach.begin();
+    else coach.end();
+  }
 
   function onOver(marks: BoardMarks) {
+    if (practising) {
+      coach.over(practiceOutcome(marks[1]?.marked, RISE_PRACTICE.at(1)?.right ?? 0));
+      practice.markSeen();
+      return;
+    }
     const done = makeRiseRun(questions, marks);
     setFinished(done);
     record({
@@ -113,48 +130,13 @@ export function useRiseGame() {
     });
   }
   useRiseReactions(game, setPairIndex, onOver, reportBoardError);
+  const paint = usePaintGesture(game, phase === "play", reportBoardError);
+  // Arriving to learn it: straight into the practice round, as soon as the board can.
+  const entry = usePracticeEntry(practice.seen, results?.length, phase !== "loading", () =>
+    begin(true),
+  );
 
-  const paint = Gesture.Pan()
-    .enabled(phase === "play")
-    .minDistance(0)
-    .onBegin((event) => {
-      try {
-        game.modify((value) => {
-          "worklet";
-          beginStroke(value, event.x, event.y);
-          return value;
-        });
-      } catch (error) {
-        runOnJS(reportBoardError)("begin", String(error));
-      }
-    })
-    .onUpdate((event) => {
-      try {
-        game.modify((value) => {
-          "worklet";
-          moveStroke(value, event.x, event.y);
-          return value;
-        });
-      } catch (error) {
-        runOnJS(reportBoardError)("move", String(error));
-      }
-    })
-    .onFinalize(() => {
-      try {
-        game.modify((value) => {
-          "worklet";
-          endStroke(value);
-          return value;
-        });
-      } catch (error) {
-        runOnJS(reportBoardError)("end", String(error));
-      }
-    });
-
-  const inPractice = practice && pairIndex === 0;
-  const askedIndex = pairIndex - (practice ? 1 : 0);
-  // Between pairs (-1), nothing's being asked: never `at(-1)`, which is the last question.
-  const asked = inPractice || askedIndex < 0 ? null : questions.at(askedIndex);
+  const asked = pairIndex < 0 ? null : (practising ? RISE_PRACTICE : questions).at(pairIndex);
   const result = run ? describeRise(run, questions, day) : null;
   const sharing = useRiseShare(game, result);
 
@@ -166,31 +148,44 @@ export function useRiseGame() {
     phase,
     stage: size ? riseStage(size.width, size.height) : null,
     onLayout: (next: Size) => setSize(next),
-    /** The question rising now, and where it is in the day. */
-    question:
-      phase === "play" ? (inPractice ? RISE_PRACTICE.question : (asked?.question ?? null)) : null,
-    progress: inPractice
-      ? "PRACTICE"
+    /** The question rising now, and where it is in the day — or the practice. */
+    question: phase === "play" ? (asked?.question ?? null) : null,
+    progress: practising
+      ? pairIndex < 0
+        ? "PRACTICE"
+        : `PRACTICE ${pairIndex + 1} OF ${RISE_PRACTICE.length}`
       : asked
-        ? `${questions.indexOf(asked) + 1} OF ${questions.length}`
+        ? `${pairIndex + 1} OF ${questions.length}`
         : null,
-    practice,
     result,
-    start: () => {
-      tapFeedback();
-      game.modify((value) => {
-        "worklet";
-        startRise(value);
-        return value;
-      });
-      setStarted(true);
-    },
+    start: () => begin(false),
+    /** The coach over the practice round: its words, where it points, and its buttons. */
+    coach: practising
+      ? {
+          step: coach.step,
+          copy: coach.copy,
+          pointer: coach.pointer,
+          onContinue: () => {
+            tapFeedback();
+            coach.onContinue();
+          },
+          // Into today's six — or, played already, back to how today went.
+          onPlayDay: () => {
+            if (!dayDone) return begin(false);
+            tapFeedback();
+            coach.end();
+          },
+        }
+      : null,
+    /** Whether it opens into the practice round, and whether that's known yet. */
+    entry,
     /** Share: the sheet of posters, and sending one on. */
     sharing,
     /** Development builds only: forgets today's run, and sets today's six up again. */
     restart: hasDevMenu()
       ? async () => {
           await forget(day);
+          coach.end();
           setStarted(false);
           setFinished(null);
           setPairIndex(-1);

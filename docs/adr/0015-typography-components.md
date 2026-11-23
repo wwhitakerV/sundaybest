@@ -25,7 +25,7 @@ file, built on one private base (`ThemedText`):
 | `DisplayTitle` | Canela                      | `display`                                                                                                                                                       |
 | `SFProTitle`   | Söhne                       | `screen` screenTitle · `headline` · `headlineRegular` · `section` sectionTitle · `card` cardTitle · `step` stepTitle · `nav` navTitle · `preview` listItemLarge |
 | `SFProBody`    | Söhne                       | `body` · `bodyLoose` · `listItem` · `label` · `reading` · `detail` cardDetail                                                                                   |
-| `SFProLabel`   | Söhne                       | `button` · `compactButton` · `segment` · `segmentActive` · `filter` · `filterCount` · `tag` · `stepLabel` · `tileNumber` · `statusTime`                         |
+| `SFProLabel`   | Söhne                       | `button` · `compactButton` · `segment` · `segmentActive` · `filter` · `filterCount` · `tag` · `stepLabel` · `tileNumber` · `statusTime` · `sticker`             |
 | `MonoLabel`    | Söhne                       | `label` metaLabel · `labelTracked` metaLabelTracked · `date` tileDate · `dayStrip` · `headerDate` · `emphasis` metaEmphasis                                     |
 | `MonoBody`     | Söhne                       | `body` metaBody · `supporting` · `counter` stepCounter                                                                                                          |
 

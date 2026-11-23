@@ -1,6 +1,6 @@
 export { useTheme } from "./use-theme";
+export { READING_PAPERS } from "./reading-papers";
 export {
-  READING_PAPERS,
   cardStyle,
   controlHeight,
   edgeFade,
@@ -12,13 +12,6 @@ export {
 } from "./tokens";
 export { getReadingTheme } from "./reading-theme";
 export { getSurfaceTheme, type Surface } from "./surface-theme";
-export {
-  FORMATION_INLAY,
-  FORMATION_MATERIALS,
-  FORMATION_PAPER,
-  formationPaperTheme,
-  type FormationMaterial,
-} from "./formation-paper";
 export { ThemeScope } from "./theme-scope";
 export type { CardRole, Theme } from "./tokens";
 

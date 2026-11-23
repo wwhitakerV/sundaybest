@@ -305,12 +305,12 @@ describe("useStudySession", () => {
       return sent;
     }
 
-    it("starts at the reader's settings: no offset, white paper", async () => {
+    it("starts at the reader's settings: no offset, cloud paper", async () => {
       const { result } = await renderStudy();
 
       expect(result.current.found && result.current.reading).toMatchObject({
         textOffset: 0,
-        paper: "white",
+        paper: "cloud",
       });
     });
 
@@ -423,7 +423,7 @@ describe("useStudySession haptics", () => {
     const { result } = await renderStudy();
 
     act(() => {
-      if (result.current.found) result.current.reading.setPaper("white");
+      if (result.current.found) result.current.reading.setPaper("cloud");
     });
 
     expect(haptics.selectionFeedback).not.toHaveBeenCalled();

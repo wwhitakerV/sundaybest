@@ -25,6 +25,12 @@ export type HeaderIconButtonProps = {
   overlay?: "light" | "dark";
   /** Floating over the keyboard, beside a `raised` search: a card's edge, lifted by a soft shadow. */
   raised?: boolean;
+  /**
+   * Over a colour of its screen's own (a game's sky): the fill left clear so
+   * the colour shows through, and its edge drawn in `edge`, a colour that
+   * fits that screen — still the app's round, edged button.
+   */
+  clear?: { edge: string };
   testID?: string;
 };
 
@@ -46,6 +52,7 @@ export function HeaderIconButton({
   size = DEFAULT_ICON_SIZE,
   overlay,
   raised = false,
+  clear,
   testID,
 }: HeaderIconButtonProps) {
   const theme = useTheme();
@@ -67,17 +74,20 @@ export function HeaderIconButton({
         style={[
           styles.button,
           {
-            backgroundColor:
-              overlay === "dark"
+            backgroundColor: clear
+              ? "transparent"
+              : overlay === "dark"
                 ? theme.colors.overlayButtonDark
                 : overlay === "light"
                   ? theme.colors.overlayButtonLight
                   : theme.colors.background,
-            borderColor: raised
-              ? theme.colors.containerBorder
-              : !overlay
-                ? theme.colors.hairline
-                : "transparent",
+            borderColor: clear
+              ? clear.edge
+              : raised
+                ? theme.colors.containerBorder
+                : !overlay
+                  ? theme.colors.hairline
+                  : "transparent",
           },
           raised && { shadowColor: theme.colors.shadow, ...theme.elevation.floating },
         ]}

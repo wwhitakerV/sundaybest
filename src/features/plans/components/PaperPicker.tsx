@@ -8,16 +8,15 @@ import Animated, {
 } from "react-native-reanimated";
 
 import type { ReadingPaper } from "@/types/domain";
-import { READING_PAPERS, getReadingTheme, motion, radius, space, useTheme } from "@/theme";
+import { READING_PAPERS, ThemeScope, motion, radius, space, useTheme } from "@/theme";
+import { SerifTitle } from "@/ui/typography/SerifTitle";
+import { SFProLabel } from "@/ui/typography/SFProLabel";
 
-/** A swatch is a page in miniature: 9 wide to 16 tall. */
-const ASPECT = 9 / 16;
+/** A swatch is a page in miniature: 3 wide to 4 tall, so four sit in a row without a tall sheet. */
+const ASPECT = 3 / 4;
 /** The white between a swatch and the border round the one picked. */
 const RING_GAP = space[4];
 const RING = 2;
-const LINE = 3;
-/** Faux lines of text on a swatch, as fractions of its width. */
-const LINES = [0.9, 1, 0.8, 0.95, 1, 0.6] as const;
 /** Slides as the day picker's highlight does. */
 const SPRING = { ...motion.slide, reduceMotion: ReduceMotion.System };
 const GAP = space[12];
@@ -31,12 +30,12 @@ export type PaperPickerProps = {
 };
 
 /**
- * The papers the study can be read on, each a 9:16 page in miniature with
- * lines of faux text in its own ink. One border, set off by a little white,
- * slides to the paper picked.
+ * The papers the study can be read on — Cloud, Cream, Strato, Night — each a
+ * page in miniature showing "Aa" in its own ink, its name under it. One
+ * border, set off by a little white, slides to the paper picked; the name
+ * picked is in ink, the rest in grey.
  */
 export function PaperPicker({ selected, onSelect, testID }: PaperPickerProps) {
-  const theme = useTheme();
   const [width, setWidth] = useState(0);
   const count = READING_PAPERS.length;
   const swatch = width > 0 ? (width - INSET * 2 - GAP * (count - 1)) / count : 0;
@@ -44,7 +43,6 @@ export function PaperPicker({ selected, onSelect, testID }: PaperPickerProps) {
     0,
     READING_PAPERS.findIndex((paper) => paper.id === selected),
   );
-  const target = index * (swatch + GAP);
 
   return (
     <View
@@ -56,35 +54,66 @@ export function PaperPicker({ selected, onSelect, testID }: PaperPickerProps) {
       {/* Remade once the row is measured, so it starts on the paper picked. */}
       <PaperRing
         key={swatch > 0 ? "measured" : "unmeasured"}
-        x={target}
+        x={index * (swatch + GAP)}
         swatch={swatch}
         testID={`${testID}-indicator`}
       />
-      {READING_PAPERS.map((paper) => {
-        const ink = getReadingTheme(paper.id).colors.textInactive;
-        return (
-          <Pressable
-            key={paper.id}
-            testID={`${testID}-${paper.id}`}
-            accessibilityRole="radio"
-            accessibilityLabel={paper.label}
-            accessibilityState={{ selected: paper.id === selected }}
-            onPress={() => onSelect(paper.id)}
-            style={[
-              styles.swatch,
-              { backgroundColor: paper.background, borderColor: theme.colors.containerBorder },
-            ]}
-          >
-            {LINES.map((share, line) => (
-              <View
-                key={line}
-                style={[styles.line, { width: `${share * 100}%`, backgroundColor: ink }]}
-              />
-            ))}
-          </Pressable>
-        );
-      })}
+      {READING_PAPERS.map((paper) => (
+        <PaperOption
+          key={paper.id}
+          paper={paper}
+          picked={paper.id === selected}
+          onPress={() => onSelect(paper.id)}
+          testID={`${testID}-${paper.id}`}
+        />
+      ))}
     </View>
+  );
+}
+
+/** One paper: its swatch, "Aa" in its own ink on it, and its name under it — all of it pressed. */
+function PaperOption({
+  paper,
+  picked,
+  onPress,
+  testID,
+}: {
+  paper: (typeof READING_PAPERS)[number];
+  picked: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={paper.label}
+      accessibilityState={{ selected: picked }}
+      onPress={onPress}
+      style={styles.option}
+    >
+      <View
+        testID={`${testID}-swatch`}
+        style={[
+          styles.swatch,
+          {
+            backgroundColor: paper.theme.colors.background,
+            borderColor: theme.colors.containerBorder,
+          },
+        ]}
+      >
+        {/* Read in the paper's own theme, so "Aa" is its ink. */}
+        <ThemeScope theme={paper.theme}>
+          <SerifTitle variant="feature" tone="text">
+            Aa
+          </SerifTitle>
+        </ThemeScope>
+      </View>
+      <SFProLabel variant="tag" tone={picked ? "text" : "textSupporting"} numberOfLines={1}>
+        {paper.label}
+      </SFProLabel>
+    </Pressable>
   );
 }
 
@@ -117,15 +146,16 @@ function PaperRing({ x, swatch, testID }: { x: number; swatch: number; testID: s
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: GAP, padding: INSET },
+  // Its swatch, then its name: the name clear of the border round the swatch.
+  option: { flex: 1, alignItems: "center", gap: space[12] },
   swatch: {
-    flex: 1,
+    alignSelf: "stretch",
     aspectRatio: ASPECT,
     borderWidth: 1,
     borderRadius: radius[10],
-    padding: space[6],
-    gap: space[4],
+    alignItems: "center",
+    justifyContent: "center",
   },
-  line: { height: LINE, borderRadius: LINE / 2 },
   ring: {
     position: "absolute",
     top: 0,

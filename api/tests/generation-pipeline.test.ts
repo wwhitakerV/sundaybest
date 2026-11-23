@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { addStagedQuickChecks, generateStagedPlan, type StageEvent } from "../src/generation/pipeline.js";
 import { PROMPT_VERSION } from "../src/generation/prompts/version.js";
+import { reasoningFor } from "../src/generation/reasoning.js";
 import { validatePlanStructure } from "../src/generation/validation.js";
 import { createBibleProvider } from "../src/providers/bible-provider.js";
 import { QUICK_CHECK_QUESTIONS, dayOutput, fakeCaller, finishTheVerseQuestion, generationInput, memoryCheckpoint, outlineOutput, quizOutput, sermonQuestion, testEnv } from "./fixtures/generation.js";
@@ -12,7 +13,7 @@ test("a one-day plan is assembled from its plan, day, and quiz steps", async () 
   const input = generationInput(1, true);
   const { caller, calls } = fakeCaller({ quiz: () => ({ ...quizOutput(), questions: [...quizOutput().questions, finishTheVerseQuestion()] }) });
   const plan = await generateStagedPlan(input, { call: caller, bible });
-  assert.deepEqual(calls.map((call) => call.stage).sort(), ["day 1", "faculties 1", "plan", "quiz 1"]);
+  assert.deepEqual(calls.map((call) => call.stage).sort(), ["day 1", "plan", "quiz 1"]);
   assert.equal(plan.generator.provider, "openai");
   assert.equal(plan.generator.model, "test-model");
   assert.equal(plan.generator.promptVersion, PROMPT_VERSION);
@@ -21,38 +22,23 @@ test("a one-day plan is assembled from its plan, day, and quiz steps", async () 
   assert.doesNotThrow(() => validatePlanStructure(plan, input));
 });
 
-test("each day's six faculties are written on their own, alongside the days", async () => {
-  const { caller, calls } = fakeCaller();
-  await generateStagedPlan(generationInput(3), { call: caller, bible });
-  assert.deepEqual(calls.filter((call) => call.kind === "formation").map((call) => call.stage).sort(), ["faculties 1", "faculties 2", "faculties 3"]);
-});
-
-test("a day whose faculties keep failing costs only that day's calls", async () => {
-  const { caller, calls } = fakeCaller({ formation: (task, call) => task.day!.dayNumber === 2 && call < 3 ? "{broken" : undefined });
-  await generateStagedPlan(generationInput(3), { call: caller, bible });
-  assert.equal(calls.filter((call) => call.stage === "faculties 2").length, 3);
-  assert.equal(calls.filter((call) => call.stage === "faculties 1").length, 1);
-});
-
-test("each day carries its points, the passages its part names, its Read's coverage, and its faculties", async () => {
+test("each day carries its points, the passages its part names, and its Read's coverage", async () => {
   const { caller } = fakeCaller();
   const plan = await generateStagedPlan(generationInput(2), { call: caller, bible });
   const [first, second] = plan.days.map((day) => day.journey!);
   assert.deepEqual(first!.pointIds, ["p1"]);
-  assert.deepEqual(first!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23", "Ephesians 2"]);
+  assert.deepEqual(first!.alsoReferenced.map((passage) => passage.reference), ["Psalm 23:1-6", "Ephesians 2:1-22"]);
   assert.deepEqual(first!.readingPointIds, [["p1"]]);
-  assert.deepEqual(second!.faculties.map((entry) => entry.faculty), ["see", "hear", "understand", "do", "speak", "examine"]);
+  assert.deepEqual(second!.pointIds, ["p2"]);
   assert.deepEqual(plan.formation!.points.map((point) => point.id), ["p1", "p2"]);
   assert.ok(plan.days.every((day) => day.supportingScriptures.length === 0));
 });
 
-test("the day and faculties steps are told where each point is made, never caption words", async () => {
+test("the day step is told where each point is made, never caption words", async () => {
   const { caller, requests } = fakeCaller();
   await generateStagedPlan(generationInput(1), { call: caller, bible });
-  for (const kind of ["day", "formation"]) {
-    const task = JSON.parse(requests.find((request) => request.kind === kind)!.task);
-    assert.deepEqual(task.day.points, [{ id: "p1", kind: "teaching", statement: "Wait with patience, point 1.", block: "b3" }], kind);
-  }
+  const task = JSON.parse(requests.find((request) => request.kind === "day")!.task);
+  assert.deepEqual(task.day.points, [{ id: "p1", kind: "teaching", statement: "Wait with patience, point 1.", block: "b3" }]);
 });
 
 test("each day's clip is its part of the sermon, worked out from its points", async () => {
@@ -156,7 +142,7 @@ test("a re-run resumes from the steps an earlier run finished", async () => {
   const events: StageEvent[] = [];
   const rerun = fakeCaller();
   const plan = await generateStagedPlan(generationInput(3, true), { call: rerun.caller, bible, checkpoint, report: (event) => { events.push(event); } });
-  assert.deepEqual(rerun.calls.filter((call) => call.kind !== "formation").map((call) => call.stage), ["day 3", "quiz 1", "quiz 2", "quiz 3"]);
+  assert.deepEqual(rerun.calls.map((call) => call.stage), ["day 3", "quiz 1", "quiz 2", "quiz 3"]);
   const resumed = events.filter((event) => event.outcome === "resumed").map((event) => event.stage);
   for (const stage of ["plan", "day 1", "day 2"]) assert.ok(resumed.includes(stage), stage);
   assert.doesNotThrow(() => validatePlanStructure(plan, generationInput(3, true)));
@@ -205,3 +191,16 @@ function fakeOutlineWithActs() {
   outline.days[0]!.scripture = { book: "Acts", chapter: 5, verseStart: 1, verseEnd: 11, reference: "Acts 5:1-11" };
   return outline;
 }
+
+test("each step asks for the reasoning its job needs", async () => {
+  const input = generationInput(1, true);
+  const { caller, requests } = fakeCaller({ quiz: () => ({ ...quizOutput(), questions: [...quizOutput().questions, finishTheVerseQuestion()] }) });
+  await generateStagedPlan(input, { call: caller, bible });
+  const effort = Object.fromEntries(requests.map((request) => [request.schemaName, request.reasoningEffort]));
+  assert.deepEqual(effort, { sundaybest_plan: "medium", sundaybest_day: "medium", sundaybest_quiz: "medium" });
+});
+
+test("dividing kept points into days asks for medium reasoning, and finding the title none", () => {
+  assert.equal(reasoningFor("sundaybest_plan_days"), "medium");
+  assert.equal(reasoningFor("sundaybest_title"), "none");
+});

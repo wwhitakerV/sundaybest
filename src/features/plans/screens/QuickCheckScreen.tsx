@@ -9,15 +9,15 @@ import { QuickCheckSkeleton } from "../components/QuickCheckSkeleton";
 import { ScreenHeader } from "@/ui/molecules/ScreenHeader";
 import { Button } from "@/ui/atoms/Button";
 import { HeaderIconButton } from "@/ui/atoms/HeaderIconButton";
-import { StepProgress } from "@/ui/atoms/StepProgress";
 import { ProgressRing } from "@/ui/atoms/ProgressRing";
 import { QuickCheckFeedback } from "../components/QuickCheckFeedback";
 import { QuickCheckHeader } from "../components/QuickCheckHeader";
+import { QuickCheckLaunch } from "../components/QuickCheckLaunch";
 import { QuickCheckQuestion } from "../components/QuickCheckQuestion";
 import { QuickCheckResults } from "../components/QuickCheckResults";
 import { StudyNotFound } from "../components/StudyNotFound";
 import { useQuickCheckSession } from "../hooks/use-quick-check-session";
-import { describeQuickCheckIntro, getScoreHeadline } from "../logic/quick-check";
+import { getScoreHeadline } from "../logic/quick-check";
 import { useStepTransition } from "@/hooks/use-step-transition";
 import { useReduceMotion } from "@/core/accessibility/use-reduce-motion";
 import { space } from "@/theme";
@@ -84,29 +84,9 @@ export function QuickCheckScreen() {
       />
     );
 
-    if (status === "notStarted") {
-      return (
-        <MilestoneScreen
-          testID="quick-check-screen"
-          header={
-            <HeaderIconButton
-              testID="quick-check-close-button"
-              icon={X}
-              accessibilityLabel="Close"
-              onPress={view.close}
-            />
-          }
-          // The Study's steps: Read, Scripture, Reflect, and Pray done — the Quick Check next.
-          mark={
-            <View testID="quick-check-intro" style={styles.steps}>
-              <StepProgress steps={STUDY_AND_CHECK} activeIndex={STUDY_AND_CHECK - 1} />
-            </View>
-          }
-          title="Today's study is done."
-          subtitle={describeQuickCheckIntro(view.questionCount, view.firstTime)}
-          footer={actionButton}
-        />
-      );
+    // Its launch always first: before any attempt, and before going on into one under way.
+    if (status === "notStarted" || view.atLaunch) {
+      return <QuickCheckLaunch launch={view.launch} start={actionButton} onClose={view.close} />;
     }
 
     if (status === "completed" && score) {
@@ -191,13 +171,7 @@ export function QuickCheckScreen() {
   }
 }
 
-/** The Study's four steps and the Quick Check after them. */
-const STUDY_AND_CHECK = 5;
-/** The steps' width as the page's mark: wide enough to read as the Study's bar. */
-const STEPS_WIDTH = 200;
-
 const styles = StyleSheet.create({
-  steps: { width: STEPS_WIDTH },
   finishedFoot: { flexDirection: "row" },
   half: { flex: 1 },
   loadingContent: {
