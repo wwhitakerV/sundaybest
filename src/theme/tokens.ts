@@ -747,6 +747,12 @@ export const motion = {
    */
   riseSky: { stepMs: 420 },
   /**
+   * Progress's plan object: its red light breathing, a little brighter and
+   * back (`breatheMs`), and the light on it drifting a few degrees and back
+   * (`driftMs`) — so slow it's felt more than seen. Still under Reduce Motion.
+   */
+  planObject: { breatheMs: 6200, driftMs: 14000 },
+  /**
    * RISE's key art on Home, the first time it's seen in a session: the
    * fingertip painting over the wrong answer (`paintMs`), then each sticker
    * slapped on in turn — from a little too big and turned (`from`, `turn`

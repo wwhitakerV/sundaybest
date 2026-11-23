@@ -599,6 +599,17 @@ Settings' weight. Medium is for titles and headings; semibold only on buttons.
 
 ## Progress
 
+**Being redesigned (Nov 2026).** Progress's top is now the featured plan on a
+light card (`PlanFeature`): its dates, title and church, and SundayBest's
+plan object (`PlanObject`, the user's own art in
+`assets/images/progress/plan-object.png`) — a rough white form whose edge is
+lit by a fine red light, clockwise from the top, as far as the plan's done
+(each day an equal share, each of its steps a share of that: `litShare`). The
+object never changes; only its light does. The light breathes and its shadow
+drifts very slowly, still under Reduce Motion. "Explore your week" and ↗ lead
+to Week in Review, not built yet. The week strip and day panel below are no
+longer on the page; what follows describes the rest as it was.
+
 Progress is a week of study (`/v1/me/week`), built only from the app's own
 parts: the week's head (source and dates in the tracked mono label, the title
 in the serif), its seven days as a `DayTileRow` with the springing
