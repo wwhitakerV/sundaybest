@@ -36,6 +36,17 @@ const LEGACY_PAPERS = new Map<string, (typeof READING_PAPERS)[number]>([
   ["sepia", "cream"],
   ["dusk", "night"],
 ]);
+/** The longest a Quick Check's reason is ever written (the plan generator's own limit). */
+export const EXPLANATION_MAX = 3000;
+/**
+ * Why a Quick Check's answer is right, or null. One longer than any plan
+ * writes is read as none — that question shows no reason — rather than
+ * failing the whole response it came in.
+ */
+export const explanationSchema = z.preprocess(
+  (value) => (typeof value === "string" && value.length > EXPLANATION_MAX ? null : value),
+  z.string().nullable(),
+);
 export const readingPaperSchema = z.preprocess(
   (value) => (typeof value === "string" ? (LEGACY_PAPERS.get(value) ?? value) : value),
   z.enum(READING_PAPERS),

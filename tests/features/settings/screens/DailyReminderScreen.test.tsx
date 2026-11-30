@@ -49,7 +49,7 @@ function serveReminders(initial = aReminder(), { held }: { held?: Promise<void> 
 /** The page, once the reminder has arrived. */
 async function showReminder(...args: Parameters<typeof serveReminders>) {
   const sent = serveReminders(...args);
-  render(<DailyReminderScreen />);
+  await render(<DailyReminderScreen />);
   await waitFor(() =>
     expect(screen.getByTestId("daily-reminder-enabled")).toHaveProp("accessibilityState", {
       checked: args[0]?.enabled ?? true,
@@ -61,15 +61,15 @@ async function showReminder(...args: Parameters<typeof serveReminders>) {
 
 /** Opens the time's popover from its pill. */
 async function openTime() {
-  fireEvent.press(screen.getByTestId("daily-reminder-time"));
+  await fireEvent.press(screen.getByTestId("daily-reminder-time"));
   return screen.findByTestId("daily-reminder-time-popover");
 }
 
 /** Spins the wheel to a time of day. */
-function spinTo(hours: number, minutes: number) {
+async function spinTo(hours: number, minutes: number) {
   const at = new Date();
   at.setHours(hours, minutes, 0, 0);
-  fireEvent(screen.getByTestId("daily-reminder-time-picker"), "change", {
+  await fireEvent(screen.getByTestId("daily-reminder-time-picker"), "change", {
     nativeEvent: { timestamp: at.getTime(), utcOffset: 0 },
   });
 }
@@ -84,25 +84,25 @@ beforeEach(() => {
 });
 
 describe("DailyReminderScreen", () => {
-  it("is addressable as daily-reminder-screen", () => {
+  it("is addressable as daily-reminder-screen", async () => {
     serveReminders();
-    render(<DailyReminderScreen />);
+    await render(<DailyReminderScreen />);
 
     expect(screen.getByTestId("daily-reminder-screen")).toBeVisible();
   });
 
-  it("shows the title", () => {
+  it("shows the title", async () => {
     serveReminders();
-    render(<DailyReminderScreen />);
+    await render(<DailyReminderScreen />);
 
     expect(screen.getByText("Daily reminder")).toBeVisible();
   });
 
-  it("goes back to Settings when Back is pressed", () => {
+  it("goes back to Settings when Back is pressed", async () => {
     serveReminders();
-    render(<DailyReminderScreen />);
+    await render(<DailyReminderScreen />);
 
-    fireEvent.press(screen.getByTestId("daily-reminder-back-button"));
+    await fireEvent.press(screen.getByTestId("daily-reminder-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -134,7 +134,7 @@ describe("DailyReminderScreen", () => {
       await showReminder();
       jest.mocked(selectionFeedback).mockClear();
 
-      fireEvent.press(screen.getByTestId("daily-reminder-enabled"));
+      await fireEvent.press(screen.getByTestId("daily-reminder-enabled"));
 
       expect(selectionFeedback).toHaveBeenCalledTimes(1);
     });
@@ -142,7 +142,7 @@ describe("DailyReminderScreen", () => {
     it("turns the reminder off", async () => {
       const sent = await showReminder();
 
-      fireEvent.press(screen.getByTestId("daily-reminder-enabled"));
+      await fireEvent.press(screen.getByTestId("daily-reminder-enabled"));
 
       await waitFor(() => expect(sent).toEqual([{ enabled: false }]));
     });
@@ -158,7 +158,7 @@ describe("DailyReminderScreen", () => {
     it("takes the time and days away once the reminder is turned off", async () => {
       const sent = await showReminder();
 
-      fireEvent.press(screen.getByTestId("daily-reminder-enabled"));
+      await fireEvent.press(screen.getByTestId("daily-reminder-enabled"));
 
       await waitFor(() => expect(sent).toEqual([{ enabled: false }]));
       await waitFor(() => expect(screen.queryByTestId("daily-reminder-days")).toBeNull());
@@ -216,7 +216,7 @@ describe("DailyReminderScreen", () => {
       await showReminder();
       jest.mocked(selectionFeedback).mockClear();
 
-      fireEvent.press(screen.getByTestId("daily-reminder-days-sat"));
+      await fireEvent.press(screen.getByTestId("daily-reminder-days-sat"));
 
       expect(selectionFeedback).toHaveBeenCalledTimes(1);
     });
@@ -224,7 +224,7 @@ describe("DailyReminderScreen", () => {
     it("take a day out of the reminder's days", async () => {
       const sent = await showReminder();
 
-      fireEvent.press(screen.getByTestId("daily-reminder-days-sat"));
+      await fireEvent.press(screen.getByTestId("daily-reminder-days-sat"));
 
       await waitFor(() =>
         expect(sent).toEqual([{ days: ["sun", "mon", "tue", "wed", "thu", "fri"] }]),
@@ -234,7 +234,7 @@ describe("DailyReminderScreen", () => {
     it("keep the last day picked, so the reminder always has one", async () => {
       const sent = await showReminder(aReminder({ days: ["mon"] }));
 
-      fireEvent.press(screen.getByTestId("daily-reminder-days-mon"));
+      await fireEvent.press(screen.getByTestId("daily-reminder-days-mon"));
 
       await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
       expect(sent).toEqual([]);
@@ -283,9 +283,9 @@ describe("DailyReminderScreen", () => {
       const sent = await showReminder();
       await openTime();
 
-      spinTo(7, 15);
+      await spinTo(7, 15);
       expect(sent).toEqual([]);
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByTestId("daily-reminder-time-popover-scrim", { includeHiddenElements: true }),
       );
 
@@ -296,7 +296,7 @@ describe("DailyReminderScreen", () => {
       const sent = await showReminder();
       await openTime();
 
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByTestId("daily-reminder-time-popover-scrim", { includeHiddenElements: true }),
       );
 
@@ -321,7 +321,7 @@ describe("DailyReminderScreen", () => {
     });
     const sent = await showReminder(aReminder(), { held });
 
-    fireEvent.press(screen.getByTestId("daily-reminder-days-sat"));
+    await fireEvent.press(screen.getByTestId("daily-reminder-days-sat"));
     await waitFor(() => expect(sent).toHaveLength(1));
 
     expect(screen.getByTestId("daily-reminder-enabled")).toHaveProp("accessibilityState", {

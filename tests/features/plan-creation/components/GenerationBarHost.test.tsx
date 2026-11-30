@@ -11,7 +11,7 @@ function BannerSlot() {
   return <>{useShownTabBarBanner()}</>;
 }
 
-function renderHost() {
+async function renderHost() {
   return render(
     <TabBarBannerProvider>
       <GenerationBarHost />
@@ -27,7 +27,7 @@ describe("GenerationBarHost", () => {
         HttpResponse.json({ generations: [aGeneration()] }),
       ),
     );
-    renderHost();
+    await renderHost();
 
     expect(await screen.findByText("Creating your plan")).toBeVisible();
   });
@@ -38,7 +38,7 @@ describe("GenerationBarHost", () => {
         HttpResponse.json({ generations: [] }),
       ),
     );
-    renderHost();
+    await renderHost();
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByTestId("generation-bar")).toBeNull();

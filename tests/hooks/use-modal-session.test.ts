@@ -21,27 +21,31 @@ function underApp(...names: string[]) {
 }
 
 describe("useModalSession", () => {
-  it("slides the modal down to the screen that opened it", () => {
+  it("slides the modal down to the screen that opened it", async () => {
     const dispatch = underApp("(tabs)", "study");
-    const { result } = renderHook(() => useModalSession());
+    const { result } = await renderHook(() => useModalSession());
 
     result.current.exit();
 
     expect(dispatch).toHaveBeenCalledWith({ type: "POP", payload: { count: 1 } });
   });
 
-  it("takes what it was opened over with it, in the one slide (New Plan over a finished study)", () => {
+  it("takes what it was opened over with it, in the one slide (New Plan over a finished study)", async () => {
     const dispatch = underApp("(tabs)", "study", "(plan-creation)");
-    const { result } = renderHook(() => useModalSession({ alsoLeaving: ["study", "generation"] }));
+    const { result } = await renderHook(() =>
+      useModalSession({ alsoLeaving: ["study", "generation"] }),
+    );
 
     result.current.exit();
 
     expect(dispatch).toHaveBeenCalledWith({ type: "POP", payload: { count: 2 } });
   });
 
-  it("leaves what it wasn't opened over where it is", () => {
+  it("leaves what it wasn't opened over where it is", async () => {
     const dispatch = underApp("(tabs)", "weeks", "(plan-creation)");
-    const { result } = renderHook(() => useModalSession({ alsoLeaving: ["study", "generation"] }));
+    const { result } = await renderHook(() =>
+      useModalSession({ alsoLeaving: ["study", "generation"] }),
+    );
 
     result.current.exit();
 

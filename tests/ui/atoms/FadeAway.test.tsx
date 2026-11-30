@@ -4,8 +4,8 @@ import { View } from "react-native";
 import { FadeAway } from "@/ui/atoms/FadeAway";
 
 describe("FadeAway", () => {
-  it("shows what's in it", () => {
-    render(
+  it("shows what's in it", async () => {
+    await render(
       <FadeAway testID="away" hidden={false}>
         <View testID="inside" />
       </FadeAway>,
@@ -15,8 +15,8 @@ describe("FadeAway", () => {
     expect(screen.getByTestId("inside")).toBeOnTheScreen();
   });
 
-  it("is faded out while hidden", () => {
-    render(
+  it("is faded out while hidden", async () => {
+    await render(
       <FadeAway testID="away" hidden>
         <View />
       </FadeAway>,
@@ -27,8 +27,8 @@ describe("FadeAway", () => {
     });
   });
 
-  it("never takes touches", () => {
-    render(
+  it("never takes touches", async () => {
+    await render(
       <FadeAway testID="away" hidden={false}>
         <View />
       </FadeAway>,

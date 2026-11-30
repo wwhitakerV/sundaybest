@@ -35,6 +35,8 @@ before writing any code. Assume anything you remember about Expo is out of date.
 | `npm run icons`                           | Regenerates the placeholder variant icons                    |
 | `npm run render:intro`                    | Remakes the launch intro's movie from its prototype          |
 | `npm run build:verses`                    | Rebuilds Home's verse of the day from its list and the Bible |
+| `npm run build:cracks`                    | Rebakes the plan object's crack map from its line art        |
+| `npm run build:cross`                     | Remakes the plan object's cross from its master art          |
 | `/update-report`                          | Re-audits the setup series into `Before-You-Start.html`      |
 
 Install Expo SDK packages with `npx expo install`. Pin exact versions (no `^`,

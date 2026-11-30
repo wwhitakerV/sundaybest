@@ -1,6 +1,6 @@
 import { Text } from "react-native";
-import { Stop } from "react-native-svg";
 import { render, screen } from "@tests/helpers/render";
+import { gradientStopOpacities, type HostElement } from "@tests/helpers/host-elements";
 
 import { edgeFade } from "@/theme";
 import { FloatingDock } from "@/ui/organisms/FloatingDock";
@@ -10,13 +10,11 @@ import {
   getFloatingNavBarTintHeight,
 } from "@/ui/organisms/floatingNavBar";
 
-function stopOpacities(within: ReturnType<typeof screen.getByTestId>) {
-  return within
-    .findAll((node) => node.type === Stop)
-    .map((stop) => stop.props.stopOpacity as unknown);
+function stopOpacities(within: HostElement) {
+  return gradientStopOpacities(within).flat();
 }
 
-function renderDock() {
+async function renderDock() {
   return render(
     <FloatingDock testID="a-dock">
       <Text>Done</Text>
@@ -25,8 +23,8 @@ function renderDock() {
 }
 
 describe("FloatingDock", () => {
-  it("floats where the tab bar's pill does: in from the sides, up from the screen's bottom", () => {
-    renderDock();
+  it("floats where the tab bar's pill does: in from the sides, up from the screen's bottom", async () => {
+    await renderDock();
 
     expect(screen.getByTestId("a-dock")).toHaveStyle({
       position: "absolute",
@@ -36,8 +34,8 @@ describe("FloatingDock", () => {
     });
   });
 
-  it("holds what it's given in a row as tall as the pill", () => {
-    renderDock();
+  it("holds what it's given in a row as tall as the pill", async () => {
+    await renderDock();
 
     expect(screen.getByTestId("a-dock-row")).toHaveStyle({
       height: FLOATING_NAV_BAR.capsuleHeight,
@@ -45,8 +43,8 @@ describe("FloatingDock", () => {
     expect(screen.getByText("Done")).toBeVisible();
   });
 
-  it("sits on the tab bar's tint, from the screen's bottom edge to a little above the pill", () => {
-    renderDock();
+  it("sits on the tab bar's tint, from the screen's bottom edge to a little above the pill", async () => {
+    await renderDock();
     const capsuleBottom = getFloatingNavBarBottom(0);
 
     expect(screen.getByTestId("a-dock-tint", { includeHiddenElements: true })).toHaveStyle({
@@ -55,10 +53,10 @@ describe("FloatingDock", () => {
     });
   });
 
-  it("tints behind its pill at the edges' lighter peak, never fully opaque", () => {
-    renderDock();
+  it("tints behind its pill at the edges' lighter peak, never fully opaque", async () => {
+    await renderDock();
 
     const tint = screen.getByTestId("a-dock-tint", { includeHiddenElements: true });
-    expect(Math.max(...(stopOpacities(tint) as number[]))).toBe(edgeFade.peak);
+    expect(Math.max(...stopOpacities(tint))).toBe(edgeFade.peak);
   });
 });

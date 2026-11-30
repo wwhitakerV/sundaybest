@@ -1,3 +1,4 @@
+import { fonts } from "@/theme/fonts";
 import { lightTheme } from "@/theme/tokens";
 
 const { typography } = lightTheme;
@@ -6,20 +7,29 @@ describe("typography tokens added for the typography family", () => {
   it.each([
     [
       "editorialQuestion",
-      { fontFamily: "LibreBaskerville-Medium", fontSize: 24, fontWeight: "500", lineHeight: 30 },
+      { fontFamily: fonts.editorialHeading, fontSize: 24, fontWeight: "500", lineHeight: 32 },
     ],
-    ["masthead", { fontFamily: "LibreBaskerville-Medium", fontSize: 16, fontWeight: "400" }],
-    ["listItemLarge", { fontSize: 20, fontWeight: "500" }],
+    ["masthead", { fontFamily: fonts.masthead, fontSize: 16, fontWeight: "500" }],
+    [
+      "listItemLarge",
+      { fontFamily: fonts.uiMedium, fontSize: 20, fontWeight: "500", letterSpacing: -0.2 },
+    ],
     [
       "metaLabelTracked",
-      { fontFamily: "IBMPlexMono-Medium", fontSize: 13, fontWeight: "500", letterSpacing: 1 },
+      { fontFamily: fonts.metaLabel, fontSize: 13, fontWeight: "500", letterSpacing: 1 },
     ],
-    ["headlineRegular", { fontSize: 24, fontWeight: "400" }],
-    ["bodyLoose", { fontSize: 17, fontWeight: "400", lineHeight: 26 }],
-    ["statusTime", { fontSize: 17, fontWeight: "600" }],
-    ["fallbackTitle", { fontSize: 20, fontWeight: "600" }],
-    ["fallbackBody", { fontSize: 15, fontWeight: "400" }],
-    ["fallbackAction", { fontSize: 15, fontWeight: "600" }],
+    [
+      "headlineRegular",
+      { fontFamily: fonts.ui, fontSize: 24, fontWeight: "400", letterSpacing: -0.24 },
+    ],
+    ["bodyLoose", { fontFamily: fonts.ui, fontSize: 17, fontWeight: "400", lineHeight: 26 }],
+    ["statusTime", { fontFamily: fonts.uiSemibold, fontSize: 17, fontWeight: "600" }],
+    [
+      "fallbackTitle",
+      { fontFamily: fonts.uiSemibold, fontSize: 20, fontWeight: "600", letterSpacing: -0.2 },
+    ],
+    ["fallbackBody", { fontFamily: fonts.ui, fontSize: 15, fontWeight: "400" }],
+    ["fallbackAction", { fontFamily: fonts.uiSemibold, fontSize: 15, fontWeight: "600" }],
   ] as const)("defines %s with its exact value", (token, expected) => {
     expect(new Map(Object.entries(typography)).get(token)).toEqual(expected);
   });

@@ -1,9 +1,10 @@
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { CircleQuestionMark } from "lucide-react-native";
+import { CircleQuestionMark, Share } from "lucide-react-native";
 
 import { FEATURE_ARTWORK_RADIUS } from "@/entities/plan";
 import { controlHeight, iconSize, space, useTheme } from "@/theme";
+import { CompactButton } from "@/ui/atoms/CompactButton";
 import { Divider } from "@/ui/atoms/Divider";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
 import { BottomSheet } from "@/ui/organisms/BottomSheet";
@@ -28,10 +29,16 @@ export type PlanAboutSheetProps = {
     channel: string | null;
     thumbnailUrl: string | null;
   };
-  /** The plan's pages, fixed at the sheet's foot: its daily reminder (with when it is) and how plans are made. */
-  actions: PlanActionsProps["actions"];
-  /** Resetting the plan: asked first. */
-  onReset: () => void;
+  /**
+   * The plan's pages, fixed at the sheet's foot: its daily reminder (with when
+   * it is) and how plans are made. None over a study (Day complete): they open
+   * in the plan's tab, which a study covers.
+   */
+  actions?: PlanActionsProps["actions"];
+  /** Resetting the plan: asked first. None where it isn't the moment for it (Day complete). */
+  onReset?: () => void;
+  /** Sharing the plan, under the sermon. */
+  onShare: () => void;
   about: Omit<PlanAboutProps, "only" | "testID">;
 };
 
@@ -41,7 +48,8 @@ export type PlanAboutSheetProps = {
  * the top. It opens on the sermon's art across its width (where the sermon
  * will play), its title and the channel that posted it beneath; then the
  * overview, the Scriptures it references and its key takeaways; and, apart
- * at the end, resetting the plan. Its pages — the daily reminder, saying when
+ * at the end, resetting the plan. Share this plan sits under the sermon, a
+ * button plain to see. Its pages — the daily reminder, saying when
  * it is, and how plans are made — stay fixed at its foot (`PlanActions`). Its
  * scroll runs to the sheet's edges, so the takeaways' cards do too.
  */
@@ -51,6 +59,7 @@ export function PlanAboutSheet({
   sermon,
   actions,
   onReset,
+  onShare,
   about,
 }: PlanAboutSheetProps) {
   const theme = useTheme();
@@ -85,37 +94,52 @@ export function PlanAboutSheet({
                 </SFProBody>
               )}
             </View>
+            <View style={styles.share}>
+              <CompactButton
+                testID="plan-overview-share-button"
+                label="Share this plan"
+                icon={Share}
+                tone="dark"
+                onPress={onShare}
+              />
+            </View>
           </View>
           <PlanAbout testID="plan-overview-about" {...about} />
           {/* Apart at the end, as iOS keeps an action that clears things: asked first. */}
-          <View style={styles.reset}>
-            <Divider />
-            <Pressable
-              testID="plan-overview-action-reset"
-              accessibilityRole="button"
-              accessibilityLabel="Reset plan"
-              onPress={onReset}
-              style={styles.resetButton}
-            >
-              <SFProBody tone="text">Reset plan</SFProBody>
-              {/* Lucide keeps its own testID from React Native, so this carries it. */}
-              <View testID="plan-overview-action-reset-help">
-                <CircleQuestionMark
-                  size={iconSize.chevron}
-                  color={theme.colors.textSupporting}
-                  strokeWidth={theme.icon.strokeWidth}
-                />
-              </View>
-            </Pressable>
-          </View>
+          {onReset && (
+            <View style={styles.reset}>
+              <Divider />
+              <Pressable
+                testID="plan-overview-action-reset"
+                accessibilityRole="button"
+                accessibilityLabel="Reset plan"
+                onPress={onReset}
+                style={styles.resetButton}
+              >
+                <SFProBody tone="text">Reset plan</SFProBody>
+                {/* Lucide keeps its own testID from React Native, so this carries it. */}
+                <View testID="plan-overview-action-reset-help">
+                  <CircleQuestionMark
+                    size={iconSize.chevron}
+                    color={theme.colors.textSupporting}
+                    strokeWidth={theme.icon.strokeWidth}
+                  />
+                </View>
+              </Pressable>
+            </View>
+          )}
         </ScrollView>
-        {/* A footer, fixed, black to the sheet's bottom edge, the content scrolling under it;
+        {actions && (
+          <>
+            {/* A footer, fixed, black to the sheet's bottom edge, the content scrolling under it;
         its buttons outlined in a faint white, their words and icons white. */}
-        <View style={[styles.footer, { backgroundColor: theme.colors.controlPrimary }]}>
-          <View style={styles.footerButtons}>
-            <PlanActions actions={actions} />
-          </View>
-        </View>
+            <View style={[styles.footer, { backgroundColor: theme.colors.controlPrimary }]}>
+              <View style={styles.footerButtons}>
+                <PlanActions actions={actions} />
+              </View>
+            </View>
+          </>
+        )}
       </View>
     </BottomSheet>
   );
@@ -129,6 +153,7 @@ const styles = StyleSheet.create({
   sermon: { gap: space[16] },
   art: { width: "100%", aspectRatio: 16 / 9, borderRadius: FEATURE_ARTWORK_RADIUS },
   titled: { gap: space[4] },
+  share: { alignItems: "flex-start" },
   reset: { gap: space[8] },
   // Its words, then the question mark beside them: what a reset does is asked before it happens.
   resetButton: {

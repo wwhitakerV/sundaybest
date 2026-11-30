@@ -36,7 +36,7 @@ describe("the generation bar's queries", () => {
         return HttpResponse.json({ plans: [] });
       }),
     );
-    const { result } = renderHook(() => ({
+    const { result } = await renderHook(() => ({
       current: useCurrentGenerationsQuery(),
       plans: usePlansQuery(),
     }));
@@ -59,7 +59,7 @@ describe("the generation bar's queries", () => {
       ),
     );
 
-    const { result } = renderHook(useCurrentGenerationsQuery);
+    const { result } = await renderHook(useCurrentGenerationsQuery);
 
     await waitFor(() =>
       expect(result.current.data?.map((generation) => generation.id)).toEqual([aGeneration().id]),
@@ -80,10 +80,10 @@ describe("the generation bar's queries", () => {
         return HttpResponse.json({ generation: aGeneration() });
       }),
     );
-    const { result } = renderHook(useBar);
+    const { result } = await renderHook(useBar);
     await waitFor(() => expect(result.current.current.data).toHaveLength(1));
 
-    act(() => result.current.dismiss.mutate(aGeneration().id));
+    await act(() => result.current.dismiss.mutate(aGeneration().id));
 
     await waitFor(() => expect(result.current.current.data).toEqual([]));
     expect(result.current.dismiss.isPending).toBe(true);
@@ -100,10 +100,10 @@ describe("the generation bar's queries", () => {
         HttpResponse.json({ error: { code: "INTERNAL" } }, { status: 500 }),
       ),
     );
-    const { result } = renderHook(useBar);
+    const { result } = await renderHook(useBar);
     await waitFor(() => expect(result.current.current.data).toHaveLength(1));
 
-    act(() => result.current.dismiss.mutate(aGeneration().id));
+    await act(() => result.current.dismiss.mutate(aGeneration().id));
 
     await waitFor(() => expect(result.current.dismiss.isError).toBe(true));
     expect(result.current.current.data).toHaveLength(1);

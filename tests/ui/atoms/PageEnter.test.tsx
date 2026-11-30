@@ -45,8 +45,8 @@ describe("getPageEnterAnimation", () => {
 });
 
 describe("PageEnter", () => {
-  it("shows what it holds", () => {
-    render(
+  it("shows what it holds", async () => {
+    await render(
       <PageEnter testID="part" order={0}>
         <Text>Day 2 Read</Text>
       </PageEnter>,
@@ -55,8 +55,8 @@ describe("PageEnter", () => {
     expect(screen.getByText("Day 2 Read")).toBeVisible();
   });
 
-  it("plays its entrance as it mounts — nothing to trigger, nothing to miss", () => {
-    render(
+  it("plays its entrance as it mounts — nothing to trigger, nothing to miss", async () => {
+    await render(
       <PageEnter testID="part" order={1}>
         <Text>Day 2 Read</Text>
       </PageEnter>,

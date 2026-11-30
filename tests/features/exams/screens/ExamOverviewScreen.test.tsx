@@ -83,81 +83,81 @@ beforeEach(() => {
 });
 
 describe("ExamOverviewScreen", () => {
-  it("is addressable as exam-overview-screen", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("is addressable as exam-overview-screen", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByTestId("exam-overview-screen")).toBeVisible();
   });
 
-  it("shows the exam's domain and level, its title, and the question it asks", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("shows the exam's domain and level, its title, and the question it asks", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByText("Scripture & Reading / Foundations")).toBeVisible();
     expect(screen.getByText(exam.summary.title)).toBeVisible();
     expect(screen.getByText("What did Jesus and the apostles say about Scripture?")).toBeVisible();
   });
 
-  it("shows how many questions, how long, and how many passages, on one line", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("shows how many questions, how long, and how many passages, on one line", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByTestId("exam-overview-facts-questions")).toHaveTextContent("15 questions");
     expect(screen.getByTestId("exam-overview-facts-duration")).toHaveTextContent("8–12 min");
     expect(screen.getByTestId("exam-overview-facts-passages")).toHaveTextContent("3 passages");
   });
 
-  it("falls back to the exam's overview when the content asks no question of its own", () => {
+  it("falls back to the exam's overview when the content asks no question of its own", async () => {
     const { exam: plain, reveals } = theologyExam();
     jest.mocked(getBundledExam).mockReturnValue({
       ok: true,
       reveals,
       exam: { ...plain, summary: { ...plain.summary, question: null, explore: [] } },
     });
-    render(overviewTree(INITIAL_STATE));
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByText(exam.summary.overview)).toBeVisible();
   });
 
   describe("what more it covers", () => {
-    it("opens its topics in a sheet", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("opens its topics in a sheet", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
-      fireEvent.press(screen.getByTestId("exam-overview-topics-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-topics-button"));
 
       expect(mockPush).toHaveBeenCalledWith(examTopicsHref("THEO-01-01"));
     });
 
-    it("opens its passages in a sheet", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("opens its passages in a sheet", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
-      fireEvent.press(screen.getByTestId("exam-overview-passages-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-passages-button"));
 
       expect(mockPush).toHaveBeenCalledWith(examPassagesHref("THEO-01-01"));
     });
 
-    it("offers no topics when the content names none", () => {
+    it("offers no topics when the content names none", async () => {
       const { exam: plain, reveals } = theologyExam();
       jest.mocked(getBundledExam).mockReturnValue({
         ok: true,
         reveals,
         exam: { ...plain, summary: { ...plain.summary, explore: [] } },
       });
-      render(overviewTree(INITIAL_STATE));
+      await render(overviewTree(INITIAL_STATE));
 
       expect(screen.queryByTestId("exam-overview-topics-button")).toBeNull();
       expect(screen.getByTestId("exam-overview-passages-button")).toBeVisible();
     });
   });
 
-  it("makes its action the black primary button", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("makes its action the black primary button", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByTestId("exam-overview-start-button")).toHaveStyle({
       backgroundColor: lightTheme.colors.controlPrimary,
     });
   });
 
-  it("floats its action where every bar in the app floats", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("floats its action where every bar in the app floats", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
     expect(
       within(screen.getByTestId("exam-overview-bar")).getByTestId("exam-overview-start-button"),
@@ -165,8 +165,8 @@ describe("ExamOverviewScreen", () => {
   });
 
   describe("choosing how to begin", () => {
-    it("sets Study and Exam side by side, Study first, as a choice of two", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("sets Study and Exam side by side, Study first, as a choice of two", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
       const options = screen.getByTestId("exam-overview-mode-options");
       expect(options).toHaveStyle({ flexDirection: "row" });
@@ -179,20 +179,20 @@ describe("ExamOverviewScreen", () => {
       expect(screen.getByTestId("exam-overview-mode-study")).toHaveTextContent(/Study/);
     });
 
-    it("starts on Study, explaining it under the choice", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("starts on Study, explaining it under the choice", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
       expect(screen.getByTestId("exam-overview-mode-study")).toBeChecked();
       expect(screen.getByTestId("exam-overview-mode-exam")).not.toBeChecked();
       expect(screen.getByTestId("exam-overview-mode-description")).toHaveTextContent(
-        /Learn after each answer\..*Check each answer as you go, and learn why it's right\./,
+        /Learn after each answer\..*Check each answer as you go, and learn why it's correct\./,
       );
     });
 
-    it("picks Exam when it's pressed — its explanation, and the action, follow", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("picks Exam when it's pressed — its explanation, and the action, follow", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
-      fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
+      await fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
 
       expect(screen.getByTestId("exam-overview-mode-exam")).toBeChecked();
       expect(screen.getByTestId("exam-overview-mode-study")).not.toBeChecked();
@@ -202,8 +202,8 @@ describe("ExamOverviewScreen", () => {
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent("Begin exam");
     });
 
-    it("tells VoiceOver what each way in is like, on the choice itself", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("tells VoiceOver what each way in is like, on the choice itself", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
       expect(screen.getByTestId("exam-overview-mode-study")).toHaveAccessibleName(
         /Study\. Learn after each answer\./,
@@ -211,8 +211,8 @@ describe("ExamOverviewScreen", () => {
     });
   });
 
-  it("pins Topics covered and Passages to the foot of the screen, apart from the choice", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("pins Topics covered and Passages to the foot of the screen, apart from the choice", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByTestId("exam-overview-more")).toHaveStyle({ marginTop: "auto" });
     const begin = within(screen.getByTestId("exam-overview-begin"));
@@ -223,34 +223,34 @@ describe("ExamOverviewScreen", () => {
   });
 
   describe("a first visit", () => {
-    it("offers Begin study, alone", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("offers Begin study, alone", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent("Begin study");
       expect(screen.queryByTestId("exam-overview-secondary-button")).toBeNull();
     });
 
-    it("begins an exam — no answer shown before it's submitted", () => {
-      const view = render(overviewTree(INITIAL_STATE));
+    it("begins an exam — no answer shown before it's submitted", async () => {
+      const view = await render(overviewTree(INITIAL_STATE));
 
-      fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
-      fireEvent.press(screen.getByTestId("exam-overview-start-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
+      await fireEvent.press(screen.getByTestId("exam-overview-start-button"));
       const attemptId = pushedAttemptId();
       jest.mocked(useLocalSearchParams).mockReturnValue({ attemptId });
-      view.rerender(overviewTree(INITIAL_STATE, <ExamSessionScreen />));
-      fireEvent.press(screen.getByTestId("exam-session-start-button"));
+      await view.rerender(overviewTree(INITIAL_STATE, <ExamSessionScreen />));
+      await fireEvent.press(screen.getByTestId("exam-session-start-button"));
 
       expect(screen.queryByTestId("exam-check-button")).toBeNull();
     });
 
-    it("begins study — feedback after each question", () => {
-      const view = render(overviewTree(INITIAL_STATE));
+    it("begins study — feedback after each question", async () => {
+      const view = await render(overviewTree(INITIAL_STATE));
 
-      fireEvent.press(screen.getByTestId("exam-overview-start-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-start-button"));
       const attemptId = pushedAttemptId();
       jest.mocked(useLocalSearchParams).mockReturnValue({ attemptId });
-      view.rerender(overviewTree(INITIAL_STATE, <ExamSessionScreen />));
-      fireEvent.press(screen.getByTestId("exam-session-start-button"));
+      await view.rerender(overviewTree(INITIAL_STATE, <ExamSessionScreen />));
+      await fireEvent.press(screen.getByTestId("exam-session-start-button"));
 
       // Study Mode's Check answer button only exists in a Study attempt.
       expect(screen.getByTestId("exam-check-button")).toBeVisible();
@@ -260,30 +260,30 @@ describe("ExamOverviewScreen", () => {
   describe("an exam left unfinished", () => {
     const opened = withExamAttempt(INITIAL_STATE, { attemptId: "attempt-open-1" });
 
-    it("offers Resume exam", () => {
-      render(overviewTree(opened));
+    it("offers Resume exam", async () => {
+      await render(overviewTree(opened));
 
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent("Resume exam");
       expect(screen.queryByTestId("exam-overview-secondary-button")).toBeNull();
     });
 
-    it("resumes the open attempt's own session", () => {
-      render(overviewTree(opened));
-      fireEvent.press(screen.getByTestId("exam-overview-start-button"));
+    it("resumes the open attempt's own session", async () => {
+      await render(overviewTree(opened));
+      await fireEvent.press(screen.getByTestId("exam-overview-start-button"));
 
       expect(lastPush()).toContain("attempt-open-1");
     });
 
-    it("still lets study begin beside it", () => {
-      render(overviewTree(opened));
+    it("still lets study begin beside it", async () => {
+      await render(overviewTree(opened));
 
-      fireEvent.press(screen.getByTestId("exam-overview-mode-study"));
+      await fireEvent.press(screen.getByTestId("exam-overview-mode-study"));
 
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent("Begin study");
     });
 
-    it("says how far through it is", () => {
-      render(overviewTree(opened));
+    it("says how far through it is", async () => {
+      await render(overviewTree(opened));
 
       expect(screen.getByTestId("exam-overview-standing")).toHaveTextContent(
         /In progress · 0 of 15 answered/,
@@ -297,32 +297,32 @@ describe("ExamOverviewScreen", () => {
       completedResult: theologyExamResult({ incorrectQuestionIds: ["THEO-01-01-Q08"] }),
     });
 
-    it("offers practising again, as an exam", () => {
-      render(overviewTree(submitted));
+    it("offers practising again, as an exam", async () => {
+      await render(overviewTree(submitted));
 
-      fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
+      await fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent("Practice again");
-      fireEvent.press(screen.getByTestId("exam-overview-start-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-start-button"));
 
       expect(lastPush()).toContain("/exam/");
     });
 
-    it("leads to its results beside it, in the same bar", () => {
-      render(overviewTree(submitted));
+    it("leads to its results beside it, in the same bar", async () => {
+      await render(overviewTree(submitted));
 
       expect(
         within(screen.getByTestId("exam-overview-bar")).getByTestId(
           "exam-overview-secondary-button",
         ),
       ).toHaveTextContent("View results");
-      fireEvent.press(screen.getByTestId("exam-overview-secondary-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-secondary-button"));
 
       expect(lastPush()).toContain("/exam/[attemptId]/results");
       expect(lastPush()).toContain("attempt-done-1");
     });
 
-    it("gives the last score", () => {
-      render(overviewTree(submitted));
+    it("gives the last score", async () => {
+      await render(overviewTree(submitted));
 
       expect(screen.getByTestId("exam-overview-standing")).toHaveTextContent(
         /Last score · 14 of 15/,
@@ -339,20 +339,20 @@ describe("ExamOverviewScreen", () => {
       checks: first ? { [first.id]: { at: "2026-09-28T07:05:00.000Z", correct: true } } : {},
     });
 
-    it("starts on Study, continuing the one already begun", () => {
-      render(overviewTree(studied));
+    it("starts on Study, continuing the one already begun", async () => {
+      await render(overviewTree(studied));
 
       expect(screen.getByTestId("exam-overview-mode-study")).toBeChecked();
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent("Continue study");
-      fireEvent.press(screen.getByTestId("exam-overview-start-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-start-button"));
 
       expect(lastPush()).toContain("attempt-study-1");
     });
 
-    it("makes an exam a practice one, and says so", () => {
-      render(overviewTree(studied));
+    it("makes an exam a practice one, and says so", async () => {
+      await render(overviewTree(studied));
 
-      fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
+      await fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
 
       expect(screen.getByTestId("exam-overview-start-button")).toHaveTextContent(
         "Begin practice exam",
@@ -361,19 +361,19 @@ describe("ExamOverviewScreen", () => {
     });
   });
 
-  it("shows an exam it doesn't have as unavailable", () => {
+  it("shows an exam it doesn't have as unavailable", async () => {
     jest.mocked(getBundledExam).mockReturnValue(null);
     jest.mocked(useLocalSearchParams).mockReturnValue({ examId: "THEO-99-99" });
-    render(overviewTree(INITIAL_STATE));
+    await render(overviewTree(INITIAL_STATE));
 
     expect(screen.getByTestId("exam-overview-unavailable")).toBeVisible();
     expect(screen.queryByTestId("exam-overview-start-button")).toBeNull();
   });
 
-  it("goes back when the back button is pressed", () => {
-    render(overviewTree(INITIAL_STATE));
+  it("goes back when the back button is pressed", async () => {
+    await render(overviewTree(INITIAL_STATE));
 
-    fireEvent.press(screen.getByTestId("exam-overview-back-button"));
+    await fireEvent.press(screen.getByTestId("exam-overview-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -387,8 +387,8 @@ describe("ExamOverviewScreen", () => {
       });
     });
 
-    it("shows exam-content-error naming the failing field path", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("shows exam-content-error naming the failing field path", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
       expect(screen.getByTestId("exam-content-error")).toHaveTextContent(
         "questions[0].interaction.answerKey",
@@ -396,14 +396,14 @@ describe("ExamOverviewScreen", () => {
       );
     });
 
-    it("offers no way to start", () => {
-      render(overviewTree(INITIAL_STATE));
+    it("offers no way to start", async () => {
+      await render(overviewTree(INITIAL_STATE));
 
       expect(screen.queryByTestId("exam-overview-start-button")).toBeNull();
     });
   });
 
-  it("lists a missed concept's teaching title under For review", () => {
+  it("lists a missed concept's teaching title under For review", async () => {
     // Q08's primary concept is berean_examination, and its teaching title is
     // "Berean Examination" — real content, not invented for the test.
     const completed = withExamAttempt(INITIAL_STATE, {
@@ -411,38 +411,38 @@ describe("ExamOverviewScreen", () => {
       completedResult: theologyExamResult({ incorrectQuestionIds: ["THEO-01-01-Q08"] }),
     });
 
-    render(overviewTree(completed));
+    await render(overviewTree(completed));
 
     expect(screen.getByText("Berean Examination")).toBeVisible();
   });
 
-  it("reviews what was missed in a short study of just those questions", () => {
+  it("reviews what was missed in a short study of just those questions", async () => {
     // Q08's concept, berean_examination, is also Q10's and Q13's: three questions to review.
     const completed = withExamAttempt(INITIAL_STATE, {
       attemptId: "attempt-missed-1",
       completedResult: theologyExamResult({ incorrectQuestionIds: ["THEO-01-01-Q08"] }),
     });
-    const view = render(overviewTree(completed));
+    const view = await render(overviewTree(completed));
 
     expect(screen.getByTestId("exam-overview-review-button")).toHaveTextContent("Review 1 concept");
-    fireEvent.press(screen.getByTestId("exam-overview-review-button"));
+    await fireEvent.press(screen.getByTestId("exam-overview-review-button"));
     const attemptId = pushedAttemptId();
     jest.mocked(useLocalSearchParams).mockReturnValue({ attemptId });
-    view.rerender(overviewTree(completed, <ExamSessionScreen />));
-    fireEvent.press(screen.getByTestId("exam-session-start-button"));
+    await view.rerender(overviewTree(completed, <ExamSessionScreen />));
+    await fireEvent.press(screen.getByTestId("exam-session-start-button"));
 
     expect(screen.getByText("1 of 3")).toBeVisible();
     expect(screen.getByTestId("exam-check-button")).toBeOnTheScreen();
   });
 
-  it("shows a Practice notice once a prior Exam Mode attempt has already been submitted", () => {
+  it("shows a Practice notice once a prior Exam Mode attempt has already been submitted", async () => {
     const priorAttempt = withExamAttempt(INITIAL_STATE, {
       attemptId: "attempt-prior-1",
       completedResult: theologyExamResult({}),
     });
 
-    render(overviewTree(priorAttempt));
-    fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
+    await render(overviewTree(priorAttempt));
+    await fireEvent.press(screen.getByTestId("exam-overview-mode-exam"));
 
     expect(screen.getByText(/a new exam is Practice/)).toBeVisible();
   });

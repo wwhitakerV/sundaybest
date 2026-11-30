@@ -12,8 +12,8 @@ function ownStyle(testID: string): TextStyle | undefined {
 }
 
 describe("Span", () => {
-  it("sets part of a line in another tone, keeping the line's type", () => {
-    render(
+  it("sets part of a line in another tone, keeping the line's type", async () => {
+    await render(
       <SFProBody>
         {"Day 2 "}
         <Span testID="a-span" tone="textMuted">
@@ -28,8 +28,8 @@ describe("Span", () => {
     expect(ownStyle("a-span")?.fontSize).toBeUndefined();
   });
 
-  it("leaves the colour to its line when given no tone", () => {
-    render(
+  it("leaves the colour to its line when given no tone", async () => {
+    await render(
       <SFProBody tone="accent">
         <Span testID="a-span">Read</Span>
       </SFProBody>,
@@ -38,8 +38,8 @@ describe("Span", () => {
     expect(ownStyle("a-span")?.color).toBeUndefined();
   });
 
-  it("can set its words in italic, and take a layout style", () => {
-    render(
+  it("can set its words in italic, and take a layout style", async () => {
+    await render(
       <SFProBody>
         <Span testID="a-span" italic style={{ textDecorationLine: "underline" }}>
           ____

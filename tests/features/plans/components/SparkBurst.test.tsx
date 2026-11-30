@@ -18,14 +18,14 @@ beforeEach(() => {
 });
 
 describe("SparkBurst", () => {
-  it("renders nothing when not fired", () => {
-    render(<SparkBurst testID="a-spark-burst" fire={false} />);
+  it("renders nothing when not fired", async () => {
+    await render(<SparkBurst testID="a-spark-burst" fire={false} />);
 
     expect(screen.queryByTestId("a-spark-burst")).toBeNull();
   });
 
-  it("renders a handful of particles when fired", () => {
-    render(<SparkBurst testID="a-spark-burst" fire />);
+  it("renders a handful of particles when fired", async () => {
+    await render(<SparkBurst testID="a-spark-burst" fire />);
 
     expect(screen.getByTestId("a-spark-burst")).toBeVisible();
     const particleCount = screen.getAllByTestId(/^a-spark-burst-particle-/).length;
@@ -33,13 +33,13 @@ describe("SparkBurst", () => {
     expect(particleCount).toBeLessThanOrEqual(8);
   });
 
-  it("colours every particle the theme's accent", () => {
+  it("colours every particle the theme's accent", async () => {
     mockUseTheme.mockReturnValue({
       ...lightTheme,
       colors: { ...lightTheme.colors, accent: "#123456" },
     });
 
-    render(<SparkBurst testID="a-spark-burst" fire />);
+    await render(<SparkBurst testID="a-spark-burst" fire />);
 
     const particles = screen.getAllByTestId(/^a-spark-burst-particle-/);
     expect(particles.length).toBeGreaterThan(0);

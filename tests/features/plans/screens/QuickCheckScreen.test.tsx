@@ -4,6 +4,7 @@ import type * as ExpoRouter from "expo-router";
 
 import { aPlan, aQuizSession } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
+import { holdRequests } from "@tests/mocks/hold-requests";
 import type { ApiPlanDetail } from "@/core/api/contracts";
 import { dayCompleteHref } from "@/entities/plan";
 import { getScoreHeadline } from "@/features/plans/logic/quick-check";
@@ -58,7 +59,7 @@ async function openQuickCheck(
 ) {
   const seen = servePlans([plan], quizzes);
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId: plan.id, day: "2" });
-  render(<QuickCheckScreen />);
+  await render(<QuickCheckScreen />);
   await waitFor(() => expect(screen.queryByTestId("quick-check-content-pending")).toBeNull(), {
     timeout: 10000,
   });
@@ -68,17 +69,17 @@ async function openQuickCheck(
 /** A Quick Check started, on its first question. */
 async function openStarted() {
   const seen = await openQuickCheck();
-  press("quick-check-start-button");
+  await press("quick-check-start-button");
   await screen.findByText("Question 1?");
   return seen;
 }
 
-const underWay = () =>
+const underWay = async () =>
   openQuickCheck(UNDER_WAY, {
     quizzes: { [quizOf(UNDER_WAY)]: aQuizSession(UNDER_WAY, 2, { answered: 1 }) },
   });
 
-const finished = () =>
+const finished = async () =>
   openQuickCheck(FINISHED, {
     quizzes: {
       [quizOf(FINISHED)]: aQuizSession(FINISHED, 2, {
@@ -89,11 +90,11 @@ const finished = () =>
     },
   });
 
-const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
+const press = async (testID: string) => fireEvent.press(screen.getByTestId(testID));
 
 /** Taps a letter — A is always right — and waits for the verdict. */
 async function answer(letter: string) {
-  press(`quick-check-choice-${letter}`);
+  await press(`quick-check-choice-${letter}`);
   await screen.findByTestId("quick-check-feedback");
 }
 
@@ -112,10 +113,11 @@ describe("QuickCheckScreen", () => {
     expect(screen.getByTestId("quick-check-screen")).toBeVisible();
   });
 
-  it("shows its shape while the quiz is on its way", () => {
+  it("shows its shape while the quiz is on its way", async () => {
     servePlans([NOT_STARTED]);
+    holdRequests();
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: NOT_STARTED.id, day: "2" });
-    render(<QuickCheckScreen />);
+    await render(<QuickCheckScreen />);
 
     expect(screen.getByTestId("quick-check-content-pending")).toBeOnTheScreen();
   });
@@ -124,15 +126,15 @@ describe("QuickCheckScreen", () => {
     await openQuickCheck(NO_QUIZ);
 
     expect(screen.getByTestId("quick-check-not-found")).toBeVisible();
-    fireEvent.press(screen.getByTestId("quick-check-not-found-action"));
+    await fireEvent.press(screen.getByTestId("quick-check-not-found-action"));
     expect(mockExitSession).toHaveBeenCalledTimes(1);
   });
 
   describe("its start", () => {
-    it("is laid out as a milestone page", async () => {
+    it("is laid out as its launch, never a question", async () => {
       await openQuickCheck();
 
-      expect(screen.getByTestId("quick-check-screen-body")).toBeOnTheScreen();
+      expect(screen.getByTestId("quick-check-intro")).toBeOnTheScreen();
     });
 
     it("has only a close at its top, no title", async () => {
@@ -142,11 +144,12 @@ describe("QuickCheckScreen", () => {
       expect(screen.queryByText("Quick check")).toBeNull();
     });
 
-    it("heads it as the bridge from the study: the study done, then the facts", async () => {
+    it("heads it with its questions and minutes, in words", async () => {
       await openQuickCheck();
 
-      expect(screen.getByRole("header", { name: "Today's study is done." })).toBeVisible();
-      expect(screen.getByText("3 questions · about 1 minute")).toBeVisible();
+      expect(
+        screen.getByRole("header", { name: /^Three questions\.\s+One minute\.$/ }),
+      ).toBeVisible();
     });
 
     it("offers to start a quiz not yet taken, showing no question", async () => {
@@ -170,10 +173,20 @@ describe("QuickCheckScreen", () => {
     });
   });
 
-  it("picks up an attempt under way on its unanswered question", async () => {
+  it("opens an attempt under way on its launch, to be continued", async () => {
     await underWay();
 
-    expect(screen.getByText("2 of 3")).toBeVisible();
+    expect(screen.getByTestId("quick-check-start-button")).toHaveAccessibleName(
+      "Continue Quick Check",
+    );
+    expect(screen.queryByText("Question 2?")).toBeNull();
+  });
+
+  it("picks up an attempt under way on its unanswered question", async () => {
+    await underWay();
+    await press("quick-check-start-button");
+
+    expect(await screen.findByText("2 of 3")).toBeVisible();
     expect(screen.getByText("Question 2?")).toBeVisible();
   });
 
@@ -234,7 +247,7 @@ describe("QuickCheckScreen", () => {
       const seen = await openStarted();
       await answer("b");
 
-      press("quick-check-choice-a");
+      await press("quick-check-choice-a");
 
       expect(seen.filter(({ path }) => path.endsWith("/answers"))).toHaveLength(1);
     });
@@ -243,7 +256,7 @@ describe("QuickCheckScreen", () => {
       await openStarted();
       await answer("a");
 
-      press("quick-check-next-button");
+      await press("quick-check-next-button");
 
       expect(await screen.findByText("Question 2?")).toBeVisible();
       expect(screen.getByText("2 of 3")).toBeVisible();
@@ -253,12 +266,14 @@ describe("QuickCheckScreen", () => {
   describe("completing", () => {
     it("goes straight on to Day Complete when its last question is finished", async () => {
       await underWay();
+      await press("quick-check-start-button");
+      await screen.findByText("Question 2?");
       await answer("b");
-      press("quick-check-next-button");
+      await press("quick-check-next-button");
       await screen.findByText("Question 3?");
       await answer("a");
 
-      press("quick-check-finish-button");
+      await press("quick-check-finish-button");
 
       await waitFor(() =>
         expect(mockReplace).toHaveBeenCalledWith(dayCompleteHref(UNDER_WAY.id, 2)),
@@ -273,7 +288,7 @@ describe("QuickCheckScreen", () => {
 
       expect(screen.getByTestId("quick-check-results")).toBeVisible();
       expect(screen.getByText("2/3")).toBeVisible();
-      expect(screen.getByText("67% right")).toBeVisible();
+      expect(screen.getByText("67% correct")).toBeVisible();
     });
 
     it("reviews which question was missed", async () => {
@@ -294,7 +309,7 @@ describe("QuickCheckScreen", () => {
 
       expect(screen.getByText("3/3")).toBeVisible();
       expect(screen.getByText("You know this one")).toBeVisible();
-      expect(screen.getByText("100% right")).toBeVisible();
+      expect(screen.getByText("100% correct")).toBeVisible();
     });
 
     it("lays its results out as a milestone page", async () => {
@@ -311,7 +326,7 @@ describe("QuickCheckScreen", () => {
     it("leaves the session when Close is pressed, the day not done", async () => {
       await openQuickCheck();
 
-      press("quick-check-close-button");
+      await press("quick-check-close-button");
 
       expect(mockExitSession).toHaveBeenCalledTimes(1);
       expect(mockReplace).not.toHaveBeenCalled();
@@ -320,7 +335,7 @@ describe("QuickCheckScreen", () => {
     it("goes on to Day Complete when Done is pressed on the score", async () => {
       await finished();
 
-      press("quick-check-done-button");
+      await press("quick-check-done-button");
 
       await waitFor(() =>
         expect(mockReplace).toHaveBeenCalledWith(dayCompleteHref(FINISHED.id, 2)),

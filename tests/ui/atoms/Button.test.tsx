@@ -12,44 +12,44 @@ const Marker = (({ testID }: { testID?: string }) => (
 )) as unknown as LucideIcon;
 
 describe("Button", () => {
-  it("forwards testID to the outermost pressable", () => {
-    render(<Button testID="a-button" label="Press me" onPress={() => undefined} />);
+  it("forwards testID to the outermost pressable", async () => {
+    await render(<Button testID="a-button" label="Press me" onPress={() => undefined} />);
 
     expect(screen.getByTestId("a-button")).toBeVisible();
   });
 
-  it("renders its label", () => {
-    render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
+  it("renders its label", async () => {
+    await render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
 
     expect(screen.getByText("Get started")).toBeVisible();
   });
 
-  it("calls onPress when pressed", () => {
+  it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
-    render(<Button testID="a-button" label="Get started" onPress={onPress} />);
+    await render(<Button testID="a-button" label="Get started" onPress={onPress} />);
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("does not call onPress when disabled", () => {
+  it("does not call onPress when disabled", async () => {
     const onPress = jest.fn();
-    render(<Button testID="a-button" label="Get started" onPress={onPress} disabled />);
+    await render(<Button testID="a-button" label="Get started" onPress={onPress} disabled />);
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it("applies the primary variant's filled background by default", () => {
-    render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
+  it("applies the primary variant's filled background by default", async () => {
+    await render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
 
     expect(screen.getByTestId("a-button")).toHaveStyle({ backgroundColor: "#08090A" });
   });
 
-  it("applies the secondary variant with no background fill", () => {
-    render(
+  it("applies the secondary variant with no background fill", async () => {
+    await render(
       <Button
         testID="a-button"
         label="See a sample plan"
@@ -61,33 +61,37 @@ describe("Button", () => {
     expect(screen.getByTestId("a-button")).toHaveStyle({ backgroundColor: "transparent" });
   });
 
-  it("has an accessibility role of button", () => {
-    render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
+  it("has an accessibility role of button", async () => {
+    await render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
 
     expect(screen.getByRole("button")).toBeVisible();
   });
 
-  it("stretches to the full width of its container", () => {
-    render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
+  it("stretches to the full width of its container", async () => {
+    await render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
 
     expect(screen.getByTestId("a-button")).toHaveStyle({ alignSelf: "stretch" });
   });
 
-  it("draws its icon before the label, inside the button", () => {
-    render(<Button testID="a-button" label="Share" icon={Marker} onPress={() => undefined} />);
+  it("draws its icon before the label, inside the button", async () => {
+    await render(
+      <Button testID="a-button" label="Share" icon={Marker} onPress={() => undefined} />,
+    );
 
     expect(within(screen.getByTestId("a-button")).getByTestId("a-button-icon")).toBeVisible();
     expect(screen.getByTestId("a-button")).toHaveTextContent("→Share");
   });
 
-  it("draws no icon when it has none", () => {
-    render(<Button testID="a-button" label="Share" onPress={() => undefined} />);
+  it("draws no icon when it has none", async () => {
+    await render(<Button testID="a-button" label="Share" onPress={() => undefined} />);
 
     expect(screen.queryByTestId("a-button-icon")).toBeNull();
   });
 
-  it("applies the soft variant: a white pill with a card's 1pt edge, holding on the white dock", () => {
-    render(<Button testID="a-button" label="Share" variant="soft" onPress={() => undefined} />);
+  it("applies the soft variant: a white pill with a card's 1pt edge, holding on the white dock", async () => {
+    await render(
+      <Button testID="a-button" label="Share" variant="soft" onPress={() => undefined} />,
+    );
 
     expect(screen.getByTestId("a-button")).toHaveStyle({
       backgroundColor: lightTheme.colors.background,
@@ -96,39 +100,41 @@ describe("Button", () => {
     });
   });
 
-  it("sets the soft variant's label in the text colour", () => {
-    render(<Button testID="a-button" label="Share" variant="soft" onPress={() => undefined} />);
+  it("sets the soft variant's label in the text colour", async () => {
+    await render(
+      <Button testID="a-button" label="Share" variant="soft" onPress={() => undefined} />,
+    );
 
     expect(screen.getByText("Share")).toHaveStyle({ color: lightTheme.colors.text });
   });
 });
 
 describe("Button loading", () => {
-  function loadingButton(onPress = () => undefined) {
+  async function loadingButton(onPress = () => undefined) {
     return render(<Button testID="a-button" label="Get started" loading onPress={onPress} />);
   }
 
-  it("never spins while loading", () => {
-    loadingButton();
+  it("never spins while loading", async () => {
+    await loadingButton();
 
     expect(screen.queryByTestId("a-button-spinner")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
-  it("keeps its words while loading", () => {
-    loadingButton();
+  it("keeps its words while loading", async () => {
+    await loadingButton();
 
     expect(screen.getByText("Get started")).toBeVisible();
   });
 
-  it("is still named by its label while loading", () => {
-    loadingButton();
+  it("is still named by its label while loading", async () => {
+    await loadingButton();
 
     expect(screen.getByTestId("a-button")).toHaveProp("accessibilityLabel", "Get started");
   });
 
-  it("reports itself disabled and busy while loading", () => {
-    loadingButton();
+  it("reports itself disabled and busy while loading", async () => {
+    await loadingButton();
 
     expect(screen.getByTestId("a-button")).toHaveProp(
       "accessibilityState",
@@ -136,17 +142,17 @@ describe("Button loading", () => {
     );
   });
 
-  it("does not call onPress while loading", () => {
+  it("does not call onPress while loading", async () => {
     const onPress = jest.fn();
-    loadingButton(onPress);
+    await loadingButton(onPress);
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it("shows no spinner and its label when not loading", () => {
-    render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
+  it("shows no spinner and its label when not loading", async () => {
+    await render(<Button testID="a-button" label="Get started" onPress={() => undefined} />);
 
     expect(screen.queryByTestId("a-button-spinner")).toBeNull();
     expect(screen.getByText("Get started")).toBeVisible();

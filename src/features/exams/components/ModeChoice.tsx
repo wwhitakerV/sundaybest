@@ -12,7 +12,7 @@ const MODES = [
     icon: Lightbulb,
     title: "Study",
     line: "Learn after each answer.",
-    detail: "Check each answer as you go, and learn why it's right.",
+    detail: "Check each answer as you go, and learn why it's correct.",
   },
   {
     mode: "exam",

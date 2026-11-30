@@ -53,12 +53,9 @@ const palette = {
   // last. Each has a dark twin, the same steps up from a dark surface.
   mist: "#EFF0F3",
   cardEdge: "#E7E8EB",
-  /** A rule that frames, between a container's edge and the grabber: Home's study's sides and foot. */
-  frameRule: "#DCDDE1",
   grabber: "#C5C6CA",
   mistOnDark: "#24272E",
   cardEdgeOnDark: "#33363C",
-  frameRuleOnDark: "#3D4046",
   grabberOnDark: "#52555E",
   // Overlay tints used by header icon buttons, the tab bar, and segmented
   // controls in the light theme — black-on-white, per spec.
@@ -185,8 +182,6 @@ type ColorTokens = {
   containerBorder: string;
   /** An edge that holds against the soft `surface` grey, where `containerBorder` fades into it: a pill on Text size's preview. */
   edgeOnSurface: string;
-  /** A light rule that frames a feature — a step darker than `containerBorder`: Home's study's sides and the rule under it. */
-  frameRule: string;
   /** Behind a popover that dims the page a little while it's open (Progress's weeks). */
   popoverDim: string;
   /** A sheet's drag indicator: quiet, but plainly there. */
@@ -377,7 +372,6 @@ const lightColors: ColorTokens = {
   divider: palette.mist,
   containerBorder: palette.cardEdge,
   edgeOnSurface: palette.grabber,
-  frameRule: palette.frameRule,
   popoverDim: palette.dimLight,
   grabber: palette.grabber,
   progressTrack: palette.greyLight,
@@ -478,7 +472,6 @@ const darkColors: ColorTokens = {
   divider: palette.mistOnDark,
   containerBorder: palette.cardEdgeOnDark,
   edgeOnSurface: palette.grabberOnDark,
-  frameRule: palette.frameRuleOnDark,
   popoverDim: palette.dimOnDark,
   grabber: palette.grabberOnDark,
   progressTrack: palette.ink600,
@@ -747,11 +740,41 @@ export const motion = {
    */
   riseSky: { stepMs: 420 },
   /**
-   * Progress's plan object: its red light breathing, a little brighter and
-   * back (`breatheMs`), and the light on it drifting a few degrees and back
-   * (`driftMs`) — so slow it's felt more than seen. Still under Reduce Motion.
+   * Progress's plan object, the plaster planet: one turn on its axis
+   * (`turnMs`), its red light breathing a little brighter and back
+   * (`breatheMs`), its shadow drifting a few points and back (`driftMs`) —
+   * so slow it's felt more than seen. Still under Reduce Motion. A step's
+   * new formation rises into its surface over `growMs`, once; under Reduce
+   * Motion it's simply there. Its shell bursts open over `burstMs`, once; then
+   * its pieces hover, each drifting `hoverPt` points at most over about
+   * `hoverMs`, out of step — so it reads as still alive — the hover easing in
+   * over `hoverEaseMs` from where they landed. Still under Reduce Motion.
+   * As it bursts, the cross comes into view `crossAfterBreakMs` after the
+   * shell breaks: it fades in over `crossFadeMs` as it slides up from a
+   * little below where it rests, over `crossRiseMs`, carried a little past
+   * and drifting back in the same motion (`Easing.back`, `crossOvershoot`);
+   * then it holds still as the pieces hover round it. Under Reduce Motion
+   * it's simply there. One already open when it's shown comes in once all
+   * of it is ready, over `enterMs`: its pieces easing in from `enterFrom` of
+   * their size to their places as it fades in, mist and cross with it —
+   * under Reduce Motion, only the fade.
    */
-  planObject: { breatheMs: 6200, driftMs: 14000 },
+  planObject: {
+    turnMs: 90000,
+    breatheMs: 6200,
+    driftMs: 14000,
+    growMs: 2200,
+    burstMs: 2000,
+    hoverMs: 9000,
+    hoverPt: 3,
+    hoverEaseMs: 2400,
+    crossAfterBreakMs: 50,
+    crossFadeMs: 250,
+    crossRiseMs: 2000,
+    crossOvershoot: 1.2,
+    enterMs: 400,
+    enterFrom: 1.1,
+  },
   /**
    * RISE's key art on Home, the first time it's seen in a session: the
    * fingertip painting over the wrong answer (`paintMs`), then each sticker
@@ -766,6 +789,46 @@ export const motion = {
     from: 1.4,
     turn: 9,
     slap: { damping: 11, stiffness: 260, mass: 0.7 },
+  },
+  /**
+   * An arrow that says there's more (Day complete's "TODAY IN REVIEW"
+   * chevron, Progress's "What you covered"): `delayMs` after it's in place,
+   * it drifts `travel` points the way it points and back, slowly, `halfMs`
+   * each way, and never stops. Still under Reduce Motion.
+   */
+  arrowDrift: { delayMs: 400, travel: 6, halfMs: 900 },
+  /**
+   * A scroll cue (`ScrollCueBar`, Day complete's "TODAY IN REVIEW"): its
+   * chevron drifts (`arrowDrift`) once its dock has risen; it fades out as
+   * the page is scrolled past `goneAt` points, and back at the top. Tapped,
+   * the page glides down a screen over `pageMs`; under Reduce Motion it goes
+   * straight there.
+   */
+  scrollCue: { goneAt: 24, pageMs: 600 },
+  /**
+   * A finish page's opening (Day complete, Plan complete): the plan's planet
+   * alone, rising from the screen's foot over `riseMs` as it grows from
+   * `riseFrom` of its size to as large as the screen allows, gliding in
+   * (`riseEase`, never creeping the last stretch). On Day complete (`spin`),
+   * it starts quickening `leadMs` before it's there — arriving and turning
+   * as one movement, never a stop then a lurch — eased, done `quickenMs`
+   * after it lands, as the
+   * day's markings are made over `growMs` while it turns once every
+   * `turnMs` — every new mark crossing its face — then, `beatMs`
+   * on, it slows back to its own turn over `easeMs` as it settles. On Plan
+   * complete its burst plays, then a `beatMs` beat. Then it settles into its
+   * place on the page over `settleMs`; the words come in (above the middle
+   * down, below it up: `motion.arrival`), and the dock rises as the tab bar
+   * does. Under Reduce Motion the page is simply there.
+   */
+  finishIntro: {
+    riseMs: 1100,
+    riseFrom: 0.4,
+    /** iOS's own ease (CSS `ease`): a soft start off the screen's foot, a soft landing, no long tail. */
+    riseEase: [0.25, 0.1, 0.25, 1],
+    beatMs: 400,
+    settleMs: 1400,
+    spin: { leadMs: 150, quickenMs: 200, growMs: 1800, turnMs: 1600, beatMs: 300, easeMs: 600 },
   },
 } as const;
 
@@ -1113,6 +1176,13 @@ const typography = {
   cardDetail: { fontFamily: fonts.ui, fontSize: 15, fontWeight: "400", lineHeight: 20 },
   /** A row's description under its name (Settings' options, About's rows): leaded, so two or three lines still read easily. */
   rowDetail: { fontFamily: fonts.ui, fontSize: 15, fontWeight: "400", lineHeight: 22 },
+  /** A way on set as a line beside a row's detail (Progress's "What you covered"): its size, firmer. */
+  rowDetailStrong: {
+    fontFamily: fonts.uiSemibold,
+    fontSize: 15,
+    fontWeight: "600",
+    lineHeight: 22,
+  },
   /** A search result's title: regular, leaded for two lines read at a glance (Plans' search). */
   resultTitle: { fontFamily: fonts.ui, fontSize: 17, fontWeight: "400", lineHeight: 23 },
   /** The words a search found, inside a regular line: medium, the rest left regular. */

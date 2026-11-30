@@ -58,10 +58,10 @@ beforeEach(() => {
 });
 
 describe("useWeeksBrowser", () => {
-  it("opens a week's plan on top of Weeks, in one movement: Back returns to Weeks", () => {
-    const { result } = renderHook(() => useWeeksBrowser());
+  it("opens a week's plan on top of Weeks, in one movement: Back returns to Weeks", async () => {
+    const { result } = await renderHook(() => useWeeksBrowser());
 
-    act(() => result.current.openPlan("plan-1"));
+    await act(() => result.current.openPlan("plan-1"));
 
     expect(calls).toEqual([JSON.stringify(placePlanHref("over", "plan-1"))]);
   });
@@ -70,7 +70,7 @@ describe("useWeeksBrowser", () => {
 describe("useWeeksBrowser's search", () => {
   it("isn't offered with seven weeks: scrolling finds one", async () => {
     serveWeeks(7);
-    const { result } = renderHook(() => useWeeksBrowser());
+    const { result } = await renderHook(() => useWeeksBrowser());
 
     await waitFor(() => expect(shownWeeks(result.current.months)).toBe(7));
     expect(result.current.searchable).toBe(false);
@@ -78,18 +78,18 @@ describe("useWeeksBrowser's search", () => {
 
   it("is offered from eight weeks", async () => {
     serveWeeks(8);
-    const { result } = renderHook(() => useWeeksBrowser());
+    const { result } = await renderHook(() => useWeeksBrowser());
 
     await waitFor(() => expect(result.current.searchable).toBe(true));
   });
 
   it("narrows the weeks to what's typed", async () => {
     serveWeeks(8);
-    const { result } = renderHook(() => useWeeksBrowser());
+    const { result } = await renderHook(() => useWeeksBrowser());
     await waitFor(() => expect(result.current.searchable).toBe(true));
 
-    act(() => result.current.openSearch());
-    act(() => result.current.setSearch("shepherd"));
+    await act(() => result.current.openSearch());
+    await act(() => result.current.setSearch("shepherd"));
 
     await waitFor(() => expect(shownWeeks(result.current.months)).toBe(1));
     expect(result.current.searching).toBe(true);
@@ -97,12 +97,12 @@ describe("useWeeksBrowser's search", () => {
 
   it("closes from its own X, every week back", async () => {
     serveWeeks(8);
-    const { result } = renderHook(() => useWeeksBrowser());
+    const { result } = await renderHook(() => useWeeksBrowser());
     await waitFor(() => expect(result.current.searchable).toBe(true));
 
-    act(() => result.current.openSearch());
-    act(() => result.current.setSearch("shepherd"));
-    act(() => result.current.closeSearch());
+    await act(() => result.current.openSearch());
+    await act(() => result.current.setSearch("shepherd"));
+    await act(() => result.current.closeSearch());
 
     await waitFor(() => expect(shownWeeks(result.current.months)).toBe(8));
     expect(result.current.searching).toBe(false);

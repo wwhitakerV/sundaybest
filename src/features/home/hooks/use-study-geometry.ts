@@ -46,40 +46,47 @@ export function useStudyGeometry({
   const continueRef = useRef<View>(null);
   const mastheadRef = useRef<View>(null);
 
-  function measure(ref: RefObject<View | null>, measured: Measured) {
-    ref.current?.measureInWindow((x, y, width, height) => {
-      setGeometry((current) => ({ ...current, ...measured(x, y, width, height), barBottom }));
+  /** Where a part sits, from its measure: nothing when it isn't laid out. */
+  function measured(ref: RefObject<View | null>, place: Measured) {
+    return new Promise<Partial<StudyScrollGeometry>>((resolve) => {
+      const view = ref.current;
+      if (!view) return resolve({});
+      view.measureInWindow((x, y, width, height) => resolve(place(x, y, width, height)));
     });
   }
+  function take(parts: Promise<Partial<StudyScrollGeometry>>[]) {
+    void Promise.all(parts).then((found) =>
+      setGeometry((current) =>
+        found.reduce<StudyScrollGeometry>((all, part) => ({ ...all, ...part }), {
+          ...current,
+          barBottom,
+        }),
+      ),
+    );
+  }
 
-  const measureArtwork = () =>
-    measure(artworkRef, (x, y, width, height) => ({
+  const artwork = () =>
+    measured(artworkRef, (x, y, width, height) => ({
       artworkLeft: x,
       artworkTop: y + scrolled.value - getArtworkLift(scrolled.value, parallax),
       artworkWidth: width,
       artworkHeight: height,
     }));
-  const measureHead = () => measure(headRef, (_x, y) => ({ headTop: y + scrolled.value }));
-  const measureWords = () => measure(wordsRef, (_x, y) => ({ wordsTop: y + scrolled.value }));
-  const measureContinue = () =>
-    measure(continueRef, (_x, y) => ({ continueTop: y + scrolled.value }));
-  const measureMasthead = () =>
-    measure(mastheadRef, (_x, y, _width, height) => ({ mastheadBottom: y + height }));
+  const head = () => measured(headRef, (_x, y) => ({ headTop: y + scrolled.value }));
+  const words = () => measured(wordsRef, (_x, y) => ({ wordsTop: y + scrolled.value }));
+  const action = () => measured(continueRef, (_x, y) => ({ continueTop: y + scrolled.value }));
+  const masthead = () =>
+    measured(mastheadRef, (_x, y, _width, height) => ({ mastheadBottom: y + height }));
 
   return {
     geometry,
     refs: { artworkRef, headRef, wordsRef, continueRef, mastheadRef },
-    measureArtwork,
-    measureHead,
-    measureWords,
-    measureContinue,
-    measureMasthead,
-    measureAll: () => {
-      measureArtwork();
-      measureHead();
-      measureWords();
-      measureContinue();
-      measureMasthead();
-    },
+    measureArtwork: () => take([artwork()]),
+    measureHead: () => take([head()]),
+    measureWords: () => take([words()]),
+    measureContinue: () => take([action()]),
+    measureMasthead: () => take([masthead()]),
+    /** Every part at once, taken together when the last has answered: one change, never five. */
+    measureAll: () => take([artwork(), head(), words(), action(), masthead()]),
   };
 }

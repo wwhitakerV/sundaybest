@@ -43,7 +43,7 @@ beforeEach(() => {
   } as unknown as ReturnType<typeof useRouter>);
 });
 
-function renderResults(state: AppState) {
+async function renderResults(state: AppState) {
   return render(
     <AppStoreProvider initialState={state}>
       <ExamResultsScreen />
@@ -90,36 +90,36 @@ function elevenOfFifteen(overrides: { attemptId?: string; practice?: boolean } =
 }
 
 describe("ExamResultsScreen", () => {
-  it("is addressable as exam-results-screen", () => {
-    renderResults(elevenOfFifteen());
+  it("is addressable as exam-results-screen", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId("exam-results-screen")).toBeVisible();
   });
 
-  it("shows the score as N of 15", () => {
-    renderResults(elevenOfFifteen());
+  it("shows the score as N of 15", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId("exam-results-score")).toHaveTextContent("11 of 15", {
       exact: false,
     });
   });
 
-  it("shows the score as a whole-number percentage", () => {
-    renderResults(elevenOfFifteen());
+  it("shows the score as a whole-number percentage", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId("exam-results-score")).toHaveTextContent("73%", { exact: false });
   });
 
-  it("shows the score band", () => {
-    renderResults(elevenOfFifteen());
+  it("shows the score band", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId("exam-results-band")).toHaveTextContent("Developing", {
       exact: false,
     });
   });
 
-  it("shows a concept's correct count out of its total observations", () => {
-    renderResults(elevenOfFifteen());
+  it("shows a concept's correct count out of its total observations", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId("exam-results-concept-berean_examination")).toHaveTextContent(
       "2 of 3",
@@ -127,8 +127,8 @@ describe("ExamResultsScreen", () => {
     );
   });
 
-  it("labels a concept at 3+ observations under 80% Needs review", () => {
-    renderResults(elevenOfFifteen());
+  it("labels a concept at 3+ observations under 80% Needs review", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId("exam-results-concept-berean_examination")).toHaveTextContent(
       "Needs review",
@@ -136,17 +136,17 @@ describe("ExamResultsScreen", () => {
     );
   });
 
-  it("labels a concept with fewer than 3 observations Not enough evidence", () => {
+  it("labels a concept with fewer than 3 observations Not enough evidence", async () => {
     // Q01's concept, scripture_known_in_childhood, has only one question in the exam.
-    renderResults(elevenOfFifteen());
+    await renderResults(elevenOfFifteen());
 
     expect(
       screen.getByTestId("exam-results-concept-scripture_known_in_childhood"),
     ).toHaveTextContent("Not enough evidence", { exact: false });
   });
 
-  it("shows the user's answer on a result item", () => {
-    renderResults(elevenOfFifteen());
+  it("shows the user's answer on a result item", async () => {
+    await renderResults(elevenOfFifteen());
 
     // Q01 was answered correctly, with choice D: "The holy Scriptures".
     expect(screen.getByTestId(`exam-results-item-${qid(1)}`)).toHaveTextContent(
@@ -155,16 +155,16 @@ describe("ExamResultsScreen", () => {
     );
   });
 
-  it("shows No answer on a result item left unanswered", () => {
-    renderResults(elevenOfFifteen());
+  it("shows No answer on a result item left unanswered", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId(`exam-results-item-${qid(5)}`)).toHaveTextContent("No answer", {
       exact: false,
     });
   });
 
-  it("shows the correct answer on a missed result item", () => {
-    renderResults(elevenOfFifteen());
+  it("shows the correct answer on a missed result item", async () => {
+    await renderResults(elevenOfFifteen());
 
     // Q08's key is A: "They received it eagerly and examined the Scriptures daily".
     expect(screen.getByTestId(`exam-results-item-${qid(8)}`)).toHaveTextContent(
@@ -173,24 +173,24 @@ describe("ExamResultsScreen", () => {
     );
   });
 
-  it("marks a missed result item Incorrect, in words", () => {
-    renderResults(elevenOfFifteen());
+  it("marks a missed result item Incorrect, in words", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId(`exam-results-item-${qid(8)}`)).toHaveTextContent("Incorrect", {
       exact: false,
     });
   });
 
-  it("marks a right result item Correct, in words", () => {
-    renderResults(elevenOfFifteen());
+  it("marks a right result item Correct, in words", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId(`exam-results-item-${qid(1)}`)).toHaveTextContent("Correct", {
       exact: false,
     });
   });
 
-  it("shows a result item's whyCorrect", () => {
-    renderResults(elevenOfFifteen());
+  it("shows a result item's whyCorrect", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(screen.getByTestId(`exam-results-item-${qid(1)}`)).toHaveTextContent(
       "The text identifies the holy Scriptures Timothy knew from childhood.",
@@ -198,10 +198,10 @@ describe("ExamResultsScreen", () => {
     );
   });
 
-  it("pushes that question's Understand why from inside its result item", () => {
-    renderResults(elevenOfFifteen());
+  it("pushes that question's Understand why from inside its result item", async () => {
+    await renderResults(elevenOfFifteen());
 
-    fireEvent.press(screen.getByTestId(`exam-results-item-${qid(1)}-understand-why-button`));
+    await fireEvent.press(screen.getByTestId(`exam-results-item-${qid(1)}-understand-why-button`));
 
     const [href] = mockPush.mock.calls.at(-1) ?? [];
     const text = hrefText(href);
@@ -210,8 +210,8 @@ describe("ExamResultsScreen", () => {
     expect(text).toContain(qid(1));
   });
 
-  it("lists a concept missed with a wrong answer under For review (criterion 33)", () => {
-    renderResults(elevenOfFifteen());
+  it("lists a concept missed with a wrong answer under For review (criterion 33)", async () => {
+    await renderResults(elevenOfFifteen());
 
     // Q08 was answered wrong; its concept's teaching title is "Berean Examination".
     expect(
@@ -219,22 +219,22 @@ describe("ExamResultsScreen", () => {
     ).toBeVisible();
   });
 
-  it("lists a concept missed by leaving its question unanswered under For review (criterion 33)", () => {
-    renderResults(elevenOfFifteen());
+  it("lists a concept missed by leaving its question unanswered under For review (criterion 33)", async () => {
+    await renderResults(elevenOfFifteen());
 
     // Q05 was never answered; its concept's teaching title is "Good Works".
     expect(within(screen.getByTestId("exam-results-review")).getByText("Good Works")).toBeVisible();
   });
 
-  it("leaves a concept answered right out of For review", () => {
-    renderResults(elevenOfFifteen());
+  it("leaves a concept answered right out of For review", async () => {
+    await renderResults(elevenOfFifteen());
 
     // Q03, Inspiration's only question, was answered right.
     expect(within(screen.getByTestId("exam-results-review")).queryByText("Inspiration")).toBeNull();
   });
 
-  it("shows Practice for a practice attempt", () => {
-    renderResults(elevenOfFifteen({ practice: true }));
+  it("shows Practice for a practice attempt", async () => {
+    await renderResults(elevenOfFifteen({ practice: true }));
 
     expect(screen.getByText(/Practice/)).toBeVisible();
   });
@@ -263,27 +263,27 @@ describe("ExamResultsScreen", () => {
       });
     }
 
-    it("shows N of 15 correct, not a percentage or band", () => {
-      renderResults(studyResult());
+    it("shows N of 15 correct, not a percentage or band", async () => {
+      await renderResults(studyResult());
 
       expect(screen.getByText("11 of 15 correct")).toBeVisible();
     });
 
-    it("says Study Mode isn't scored", () => {
-      renderResults(studyResult());
+    it("says Study Mode isn't scored", async () => {
+      await renderResults(studyResult());
 
       expect(screen.getByText("Study Mode isn't scored.")).toBeVisible();
     });
 
-    it("shows no score band", () => {
-      renderResults(studyResult());
+    it("shows no score band", async () => {
+      await renderResults(studyResult());
 
       expect(screen.queryByTestId("exam-results-band")).toBeNull();
     });
   });
 
-  it("floats Done, the black primary, in the bar every screen's actions float in", () => {
-    renderResults(elevenOfFifteen());
+  it("floats Done, the black primary, in the bar every screen's actions float in", async () => {
+    await renderResults(elevenOfFifteen());
 
     expect(
       within(screen.getByTestId("exam-results-bar")).getByTestId("exam-results-done-button"),
@@ -291,30 +291,30 @@ describe("ExamResultsScreen", () => {
   });
 
   describe("what's next", () => {
-    it("offers the next level up in the course", () => {
-      renderResults(elevenOfFifteen());
+    it("offers the next level up in the course", async () => {
+      await renderResults(elevenOfFifteen());
 
       expect(screen.getByTestId("exam-results-next")).toHaveTextContent(
         /Reading in Context.*Intermediate/,
       );
-      fireEvent.press(screen.getByTestId("exam-results-next"));
+      await fireEvent.press(screen.getByTestId("exam-results-next"));
 
       expect(mockDismissTo).toHaveBeenCalledWith(examOverviewHref("THEO-01-02"));
     });
 
-    it("offers to review what was missed, in a short study of just those questions", () => {
-      renderResults(elevenOfFifteen());
+    it("offers to review what was missed, in a short study of just those questions", async () => {
+      await renderResults(elevenOfFifteen());
 
       expect(screen.getByTestId("exam-results-review-button")).toHaveTextContent(
         /Review \d+ concepts?/,
       );
-      fireEvent.press(screen.getByTestId("exam-results-review-button"));
+      await fireEvent.press(screen.getByTestId("exam-results-review-button"));
 
       expect(hrefText(mockReplace.mock.calls.at(-1)?.[0])).toContain("/exam/[attemptId]");
     });
 
-    it("offers no review once nothing was missed", () => {
-      renderResults(
+    it("offers no review once nothing was missed", async () => {
+      await renderResults(
         withExamAttempt(INITIAL_STATE, {
           attemptId: ATTEMPT_ID,
           completedResult: theologyExamResult({}),
@@ -325,10 +325,10 @@ describe("ExamResultsScreen", () => {
     });
   });
 
-  it("dismisses to the exam overview when Done is pressed", () => {
-    renderResults(elevenOfFifteen());
+  it("dismisses to the exam overview when Done is pressed", async () => {
+    await renderResults(elevenOfFifteen());
 
-    fireEvent.press(screen.getByTestId("exam-results-done-button"));
+    await fireEvent.press(screen.getByTestId("exam-results-done-button"));
 
     expect(mockDismissTo).toHaveBeenCalledWith(examOverviewHref("THEO-01-01"));
   });

@@ -52,7 +52,7 @@ const SAMPLE = aPlan({ seed: 9, status: "ready", isSample: true, lengthDays: 5 }
 /** Home's view model, once the reader's plans have arrived. */
 async function renderHomeView(plans: Parameters<typeof servePlans>[0] = [ACTIVE, SAMPLE]) {
   servePlans(plans);
-  const view = renderHook(() => useHomeView());
+  const view = await renderHook(() => useHomeView());
   await waitFor(() => expect(view.result.current.loading).toBe(false));
   return view;
 }
@@ -65,43 +65,39 @@ beforeEach(() => {
 });
 
 describe("useHomeView", () => {
-  it("is loading until the reader's plans arrive", () => {
+  it("is loading until the reader's plans arrive", async () => {
     servePlans([ACTIVE]);
-    const { result } = renderHook(() => useHomeView());
+    const { result } = await renderHook(() => useHomeView());
 
     expect(result.current.loading).toBe(true);
   });
 
-  it("says what the featured plan's hero holds, in words", async () => {
+  it("says what the featured study holds, in words", async () => {
     const { result } = await renderHomeView();
 
-    expect(result.current.active?.hero).toMatchObject({
+    expect(result.current.active?.study).toMatchObject({
       title: "Today I Choose to Be a Blessing",
-      currentDay: 2,
-      totalDays: 6,
-      completedDayCount: 1,
-      words: { status: "IN PROGRESS · DAY 2 OF 6", action: "Continue Day 2" },
+      label: "IN PROGRESS",
+      dayOfTotal: "DAY 2 OF 6",
+      action: "Continue Day 2",
+      waiting: false,
     });
   });
 
-  it("names today's day on the plan bar", async () => {
+  it("names today's day for the bar the study collapses into", async () => {
     const { result } = await renderHomeView();
 
-    expect(result.current.active?.bar).toMatchObject({
-      title: "Today I Choose to Be a Blessing",
-      day: "Day 2",
-    });
+    expect(result.current.active?.study.day).toBe("Day 2");
   });
 
   it("says the next day opens tomorrow, once today's is done", async () => {
     const waiting = aPlan({ seed: 1, lengthDays: 6, completedDays: 1, currentDayStatus: "locked" });
     const { result } = await renderHomeView([waiting]);
 
-    expect(result.current.active?.hero.words).toMatchObject({
+    expect(result.current.active?.study).toMatchObject({
       action: "Day 2 tomorrow",
       waiting: true,
     });
-    expect(result.current.active?.bar).toMatchObject({ waiting: true });
   });
 
   it("points the featured plan at its Home plan overview", async () => {
@@ -136,7 +132,7 @@ describe("useHomeView", () => {
   it("opens New Plan with addSermon", async () => {
     const { result } = await renderHomeView();
 
-    act(() => result.current.addSermon());
+    await act(() => result.current.addSermon());
 
     expect(mockPush).toHaveBeenCalledWith("/(plan-creation)/paste-sermon");
   });
@@ -144,7 +140,7 @@ describe("useHomeView", () => {
   it("opens today's study with continueToday", async () => {
     const { result } = await renderHomeView();
 
-    act(() => result.current.continueToday());
+    await act(() => result.current.continueToday());
 
     expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 2));
   });
@@ -153,7 +149,7 @@ describe("useHomeView", () => {
     const waiting = aPlan({ seed: 1, lengthDays: 6, completedDays: 1, currentDayStatus: "locked" });
     const { result } = await renderHomeView([waiting]);
 
-    act(() => result.current.continueToday());
+    await act(() => result.current.continueToday());
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/(tabs)/home/[planId]",
@@ -166,7 +162,7 @@ describe("useHomeView's haptics", () => {
   it("taps as Continue opens today's study", async () => {
     const { result } = await renderHomeView();
 
-    act(() => result.current.continueToday());
+    await act(() => result.current.continueToday());
 
     expect(haptics.tapFeedback).toHaveBeenCalledTimes(1);
   });
@@ -174,7 +170,7 @@ describe("useHomeView's haptics", () => {
   it("taps as Add sermon opens New Plan", async () => {
     const { result } = await renderHomeView();
 
-    act(() => result.current.addSermon());
+    await act(() => result.current.addSermon());
 
     expect(haptics.tapFeedback).toHaveBeenCalledTimes(1);
   });
@@ -245,7 +241,7 @@ describe("useHomeView's verse of the day", () => {
     const { result } = await renderHomeView();
     await waitFor(() => expect(result.current.verse?.likeReady).toBe(true));
 
-    act(() => result.current.verse?.toggleLike());
+    await act(() => result.current.verse?.toggleLike());
 
     await waitFor(() => expect(result.current.verse?.liked).toBe(true));
     expect(haptics.selectionFeedback).toHaveBeenCalledTimes(1);

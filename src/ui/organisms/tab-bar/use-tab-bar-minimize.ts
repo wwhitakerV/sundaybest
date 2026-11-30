@@ -9,6 +9,7 @@ import {
 
 import { bounceWithin } from "@/utils/motion/bounceWithin";
 import { clampUnit } from "@/utils/motion/clampUnit";
+import { capsuleShape } from "./capsule-shape";
 
 /** Lightly under-damped: the button beside the gathered tabs bounces sideways into place. */
 const BUTTON_SPRING = { damping: 12, stiffness: 170, mass: 0.9 };
@@ -58,22 +59,29 @@ export function useTabBarMinimize(
   }, [buttonShown, button]);
 
   const capsuleStyle = useAnimatedStyle(() => {
-    // The floating button's room the capsule has taken, as the button goes.
-    const taken = fabRoom ? fabRoom.room * fabRoom.taken.value : 0;
+    // The floating button's room the capsule has taken, as the button goes —
+    // held to the room itself: the button's spring overshoots, and followed
+    // past it, the capsule bounced twice opening (once on its own spring).
+    const taken = fabRoom ? fabRoom.room * clampUnit(fabRoom.taken.value) : 0;
     const room = fabRoom ? { marginRight: fabRoom.room - taken } : {};
     const open = fullWidth + taken;
+    // Gathering in, it bounces off the circle; opening, it stretches once past full width.
+    const { width, scaleX } = capsuleShape(capsule.value, minimized, open, circle);
     return fullWidth > 0
       ? // Sized outright once measured — not flexed — so it can gather.
-        { flex: 0, width: open - (open - circle) * bounceWithin(capsule.value), ...room }
+        { flex: 0, width, transform: [{ scaleX }], ...room }
       : room;
   });
   // The tabs give way quickly; the active one appears alone as it gathers.
-  const tabsStyle = useAnimatedStyle(() => ({
-    opacity: 1 - clampUnit(bounceWithin(capsule.value) * 2),
-  }));
-  const gatheredStyle = useAnimatedStyle(() => ({
-    opacity: clampUnit((bounceWithin(capsule.value) - 0.3) / 0.7),
-  }));
+  // Opening, its overshoot is the stretch's alone: the tabs never dim with it.
+  const tabsStyle = useAnimatedStyle(() => {
+    const gathered = minimized ? bounceWithin(capsule.value) : clampUnit(capsule.value);
+    return { opacity: 1 - clampUnit(gathered * 2) };
+  });
+  const gatheredStyle = useAnimatedStyle(() => {
+    const gathered = minimized ? bounceWithin(capsule.value) : clampUnit(capsule.value);
+    return { opacity: clampUnit((gathered - 0.3) / 0.7) };
+  });
   const buttonStyle = useAnimatedStyle(() => ({
     opacity: clampUnit(button.value * 1.5),
     transform: [{ translateX: (1 - button.value) * -BUTTON_TRAVEL }],

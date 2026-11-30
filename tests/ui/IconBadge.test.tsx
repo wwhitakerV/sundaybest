@@ -5,8 +5,8 @@ import { lightTheme } from "@/theme/tokens";
 import { IconBadge } from "@/ui/IconBadge";
 
 describe("IconBadge", () => {
-  it("sets an icon in a soft round badge", () => {
-    render(<IconBadge testID="a-badge" icon={Lightbulb} />);
+  it("sets an icon in a soft round badge", async () => {
+    await render(<IconBadge testID="a-badge" icon={Lightbulb} />);
 
     expect(screen.getByTestId("a-badge")).toHaveStyle({
       backgroundColor: lightTheme.colors.surface,
@@ -14,8 +14,8 @@ describe("IconBadge", () => {
     });
   });
 
-  it("tints it in the selection's colours when what it marks is picked", () => {
-    render(<IconBadge testID="a-badge" icon={Lightbulb} selected />);
+  it("tints it in the selection's colours when what it marks is picked", async () => {
+    await render(<IconBadge testID="a-badge" icon={Lightbulb} selected />);
 
     expect(screen.getByTestId("a-badge")).toHaveStyle({
       backgroundColor: lightTheme.colors.selectionBadge,

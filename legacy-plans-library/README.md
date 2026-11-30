@@ -11,8 +11,8 @@ The folder mirrors the original paths under `src/features/plans/`.
 used of it (`describeEmptyLibrary`, `PlanFilter`).
 
 None of it builds or runs as it stands: `tsconfig.json`, ESLint and Prettier
-ignore this folder, and Jest and knip never look in it. Its tests were left
-under `tests/features/plans/`.
+ignore this folder, and Jest and knip never look in it. Its tests moved here
+too, under `tests/features/plans/` (`LibraryPlanCard`, `use-plans-library`, `PlansScreen`).
 
 To delete it, remove this folder and its entries in `tsconfig.json`'s
 `exclude`, ESLint's `globalIgnores` (`eslint.config.js`) and `.prettierignore`.

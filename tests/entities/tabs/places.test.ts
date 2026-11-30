@@ -1,5 +1,7 @@
+import { planCompleteHref } from "@/entities/plan";
 import {
   PLACE_ROUTES,
+  openPlanHrefs,
   placePageHref,
   placePlanHref,
   placePrivacyTopicHref,
@@ -73,5 +75,25 @@ describe("place routes", () => {
     ["over", "/privacy/[topic]"],
   ] as const)("opens a privacy topic where the reader is: %s", (place, pathname) => {
     expect(placePrivacyTopicHref(place, "keep")).toEqual({ pathname, params: { topic: "keep" } });
+  });
+});
+
+describe("openPlanHrefs", () => {
+  it("opens a plan still going at its overview, where the reader is", () => {
+    expect(openPlanHrefs("plans", "plan-1", false)).toEqual([placePlanHref("plans", "plan-1")]);
+  });
+
+  it("opens a finished plan with Plan complete faded in and its overview slipped in under it", () => {
+    expect(openPlanHrefs("plans", "plan-1", true)).toEqual([
+      { pathname: "/(tabs)/plans/[planId]", params: { planId: "plan-1", finish: "1" } },
+      { ...planCompleteHref("plan-1"), params: { planId: "plan-1", finish: "1" } },
+    ]);
+  });
+
+  it("does the same for a finished plan found in Plans' search", () => {
+    expect(openPlanHrefs("plan-search", "plan-1", true)).toEqual([
+      { pathname: "/plan-search/[planId]", params: { planId: "plan-1", finish: "1" } },
+      { ...planCompleteHref("plan-1"), params: { planId: "plan-1", finish: "1" } },
+    ]);
   });
 });

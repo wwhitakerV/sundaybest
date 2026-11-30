@@ -37,7 +37,7 @@ function serveSearch({
   return asked;
 }
 
-function renderSearch(query: string, enabled = true) {
+async function renderSearch(query: string, enabled = true) {
   return renderHook(({ q, on }: { q: string; on: boolean }) => useSermonSearch(q, on), {
     initialProps: { q: query, on: enabled },
   });
@@ -45,7 +45,7 @@ function renderSearch(query: string, enabled = true) {
 
 /** Searched and settled. */
 async function renderSearched(query: string) {
-  const view = renderSearch(query);
+  const view = await renderSearch(query);
   await waitFor(() => expect(view.result.current.status).toBe("ready"));
   return view;
 }
@@ -54,25 +54,25 @@ const titles = (results: readonly { sermon: { title: string } }[]) =>
   results.map(({ sermon }) => sermon.title);
 
 describe("useSermonSearch", () => {
-  it("is idle, with nothing, while switched off", () => {
+  it("is idle, with nothing, while switched off", async () => {
     const asked = serveSearch();
-    const { result } = renderSearch("grace", false);
+    const { result } = await renderSearch("grace", false);
 
     expect(result.current).toMatchObject({ status: "idle", results: [] });
     expect(asked).toEqual([]);
   });
 
-  it("is idle, with nothing, for fewer than two characters", () => {
+  it("is idle, with nothing, for fewer than two characters", async () => {
     const asked = serveSearch();
-    const { result } = renderSearch("g");
+    const { result } = await renderSearch("g");
 
     expect(result.current).toMatchObject({ status: "idle", results: [] });
     expect(asked).toEqual([]);
   });
 
-  it("waits while the reader may still be typing, asking nothing yet", () => {
+  it("waits while the reader may still be typing, asking nothing yet", async () => {
     const asked = serveSearch();
-    const { result } = renderSearch("grace");
+    const { result } = await renderSearch("grace");
 
     expect(result.current.status).toBe("waiting");
     expect(asked).toEqual([]);
@@ -98,7 +98,7 @@ describe("useSermonSearch", () => {
     const view = await renderSearched("grace");
     const before = view.result.current.results;
 
-    view.rerender({ q: "hope", on: true });
+    await view.rerender({ q: "hope", on: true });
 
     expect(view.result.current).toMatchObject({ status: "waiting", results: before });
     await waitFor(() => expect(asked).toEqual(["grace", "hope"]));
@@ -112,7 +112,7 @@ describe("useSermonSearch", () => {
       release = resolve;
     });
     serveSearch({ held: { grace: held } });
-    const { result } = renderSearch("grace");
+    const { result } = await renderSearch("grace");
 
     await waitFor(() => expect(result.current.status).toBe("searching"));
     release();
@@ -124,7 +124,7 @@ describe("useSermonSearch", () => {
     const view = await renderSearched("grace");
     const before = view.result.current.results;
 
-    view.rerender({ q: "Grace ", on: true });
+    await view.rerender({ q: "Grace ", on: true });
 
     expect(view.result.current).toMatchObject({ status: "ready", results: before });
     expect(asked).toEqual(["grace"]);
@@ -136,7 +136,7 @@ describe("useSermonSearch", () => {
     const view = await renderSearched("grace");
     const before = view.result.current.results;
 
-    view.rerender({ q: "faith", on: true });
+    await view.rerender({ q: "faith", on: true });
     await waitFor(() => expect(view.result.current.status).toBe("ready"));
 
     expect(view.result.current.results).toBe(before);
@@ -146,10 +146,10 @@ describe("useSermonSearch", () => {
     const asked = serveSearch();
     const view = await renderSearched("grace");
 
-    view.rerender({ q: "g", on: true });
+    await view.rerender({ q: "g", on: true });
     expect(view.result.current).toMatchObject({ status: "idle", results: [] });
 
-    view.rerender({ q: "grace", on: true });
+    await view.rerender({ q: "grace", on: true });
     expect(view.result.current).toMatchObject({ status: "waiting", results: [] });
     await waitFor(() => expect(view.result.current.status).toBe("ready"));
     expect(asked).toEqual(["grace", "grace"]);
@@ -159,7 +159,7 @@ describe("useSermonSearch", () => {
     serveSearch();
     const view = await renderSearched("grace");
 
-    view.rerender({ q: "grace", on: false });
+    await view.rerender({ q: "grace", on: false });
 
     expect(view.result.current).toMatchObject({ status: "idle", results: [] });
   });
@@ -170,7 +170,7 @@ describe("useSermonSearch", () => {
     const before = view.result.current.results;
     serveSearch({ fail: true });
 
-    view.rerender({ q: "hope", on: true });
+    await view.rerender({ q: "hope", on: true });
 
     await waitFor(() => expect(view.result.current.status).toBe("error"));
     expect(view.result.current.results).toBe(before);
@@ -178,9 +178,9 @@ describe("useSermonSearch", () => {
 
   it("searches at once on submit, without waiting", async () => {
     const asked = serveSearch();
-    const { result } = renderSearch("grace");
+    const { result } = await renderSearch("grace");
 
-    act(() => result.current.submit());
+    await act(() => result.current.submit());
 
     await waitFor(() => expect(asked).toEqual(["grace"]));
     await waitFor(() => expect(result.current.status).toBe("ready"));
@@ -191,9 +191,9 @@ describe("useSermonSearch", () => {
 
   it("does nothing on submit while switched off", async () => {
     const asked = serveSearch();
-    const { result } = renderSearch("grace", false);
+    const { result } = await renderSearch("grace", false);
 
-    act(() => result.current.submit());
+    await act(() => result.current.submit());
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(asked).toEqual([]);
@@ -206,10 +206,10 @@ describe("useSermonSearch", () => {
       release = resolve;
     });
     const asked = serveSearch({ held: { grace: held } });
-    const view = renderSearch("grace");
+    const view = await renderSearch("grace");
     await waitFor(() => expect(view.result.current.status).toBe("searching"));
 
-    view.rerender({ q: "hope", on: true });
+    await view.rerender({ q: "hope", on: true });
     await waitFor(() => expect(asked).toEqual(["grace", "hope"]));
     await waitFor(() => expect(view.result.current.status).toBe("ready"));
     release();

@@ -34,7 +34,7 @@ let created: unknown[] = [];
 
 /** Types a link and presses Continue, letting the sermon be looked up. */
 async function checkLink(result: { current: ReturnType<typeof useNewPlanFlow> }, link: string) {
-  act(() => result.current.changeLink(link));
+  await act(() => result.current.changeLink(link));
   await act(async () => {
     await result.current.next();
   });
@@ -65,24 +65,24 @@ beforeEach(() => {
 });
 
 describe("useNewPlanFlow", () => {
-  it("opens on the paste step, with no link and no error", () => {
-    const { result } = renderHook(useNewPlanFlow);
+  it("opens on the paste step, with no link and no error", async () => {
+    const { result } = await renderHook(useNewPlanFlow);
 
     expect(result.current.stepIndex).toBe(0);
     expect(result.current.state).toMatchObject({ step: "paste", link: "", linkError: null });
   });
 
-  it("holds the link as it's typed", () => {
-    const { result } = renderHook(useNewPlanFlow);
+  it("holds the link as it's typed", async () => {
+    const { result } = await renderHook(useNewPlanFlow);
 
-    act(() => result.current.changeLink(LINK));
+    await act(() => result.current.changeLink(LINK));
 
     expect(result.current.state).toMatchObject({ link: LINK });
   });
 
   it("fills the link from the clipboard on paste()", async () => {
     jest.mocked(Clipboard.getStringAsync).mockResolvedValue(LINK);
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
 
     await act(() => result.current.paste());
 
@@ -90,7 +90,7 @@ describe("useNewPlanFlow", () => {
   });
 
   it("says so on an invalid link, and stays on the paste step", async () => {
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
 
     await checkLink(result, "not a link");
 
@@ -99,7 +99,7 @@ describe("useNewPlanFlow", () => {
   });
 
   it("previews the sermon the link is for", async () => {
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
 
     await checkLink(result, LINK);
 
@@ -114,11 +114,11 @@ describe("useNewPlanFlow", () => {
         return new Promise<never>(() => undefined);
       }),
     );
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
     await checkLink(result, LINK);
     await waitFor(() => expect(result.current.stepIndex).toBe(1));
 
-    act(() => void result.current.next());
+    await act(() => void result.current.next());
 
     expect(mockExitModal).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
@@ -128,38 +128,38 @@ describe("useNewPlanFlow", () => {
     expect(aGeneration().sermonId).toBe(aSermon().id);
   });
 
-  it("leaves the flow on leading() from the paste step", () => {
-    const { result } = renderHook(useNewPlanFlow);
+  it("leaves the flow on leading() from the paste step", async () => {
+    const { result } = await renderHook(useNewPlanFlow);
 
-    act(() => result.current.leading());
+    await act(() => result.current.leading());
 
     expect(mockExitModal).toHaveBeenCalledTimes(1);
   });
 
-  it("takes the finished study it was opened over with it, in one slide down", () => {
+  it("takes the finished study it was opened over with it, in one slide down", async () => {
     mockUnder = ["(tabs)", "study"];
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
 
-    act(() => result.current.leading());
+    await act(() => result.current.leading());
 
     expect(mockExitModal).toHaveBeenCalledWith({ type: "POP", payload: { count: 2 } });
   });
 
-  it("takes the generation sheet it was opened over with it, in one slide down", () => {
+  it("takes the generation sheet it was opened over with it, in one slide down", async () => {
     mockUnder = ["(tabs)", "generation"];
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
 
-    act(() => result.current.leading());
+    await act(() => result.current.leading());
 
     expect(mockExitModal).toHaveBeenCalledWith({ type: "POP", payload: { count: 2 } });
   });
 
   it("steps back to the paste step on leading() from the preview", async () => {
-    const { result } = renderHook(useNewPlanFlow);
+    const { result } = await renderHook(useNewPlanFlow);
     await checkLink(result, LINK);
     await waitFor(() => expect(result.current.stepIndex).toBe(1));
 
-    act(() => result.current.leading());
+    await act(() => result.current.leading());
 
     expect(result.current.stepIndex).toBe(0);
     expect(mockExitModal).not.toHaveBeenCalled();

@@ -10,6 +10,7 @@
 - `sundaybest-api.ts` is the typed resource façade features call.
 - `query-keys.ts` is the one source of truth for TanStack Query cache keys.
 - The TanStack Query hooks are split by resource: `reader-queries.ts` (the reader, their settings, reminders and progress), `plan-queries.ts`, `study-queries.ts`, `quiz-queries.ts`, and `generation-queries.ts`. `query-cache-sync.ts` holds the cache and offline-copy updates those writes share; `plan-reset.ts` is the reset flow.
+- `query-options.ts` holds the options factories a page's hook and the launch's warm-up share (`LaunchWarmup` in `src/core/providers`, ADR 0058), so one key and one fetcher serve both. Those queries are kept for the session (`SESSION_GC_TIME`). `plan-prompt-ids.ts` names a plan's reflection questions for their answers' key.
 - `client-errors.ts` turns every failure the client meets into one typed `ApiError`.
 - `BACKEND_SCHEMA.md` freezes the PostgreSQL ownership model and server invariants before the server workspace exists.
 

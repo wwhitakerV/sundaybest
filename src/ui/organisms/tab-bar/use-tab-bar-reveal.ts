@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import {
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -22,9 +24,17 @@ const HIDDEN_TRANSLATE_Y = 28;
  * the start again.
  *
  * `withSpring`/`withTiming` respect the system reduce-motion setting.
+ * `onUp`, told the moment it first reaches its resting place on each reveal
+ * (a page that waits for its dock before it scrolls).
  */
-export function useTabBarReveal(visible: boolean) {
+export function useTabBarReveal(visible: boolean, onUp?: () => void) {
   const progress = useSharedValue(0);
+  useAnimatedReaction(
+    () => progress.value >= 1,
+    (up, was) => {
+      if (up && was === false && onUp) runOnJS(onUp)();
+    },
+  );
 
   useEffect(() => {
     progress.value = visible

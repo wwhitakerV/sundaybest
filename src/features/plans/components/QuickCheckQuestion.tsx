@@ -3,12 +3,8 @@ import { StyleSheet, View } from "react-native";
 import type { Id } from "@/types/domain";
 import { space } from "@/theme";
 import { Card } from "@/ui/atoms/Card";
-import {
-  getChoiceLook,
-  getQuestionKicker,
-  splitVersePrompt,
-  verseBlank,
-} from "../logic/quick-check";
+import { getChoiceLook, verseBlank } from "../logic/quick-check";
+import { getQuestionKicker, splitVersePrompt } from "@/entities/study";
 import type { QuickCheckQuestionView } from "../types";
 import { QuickCheckChoice } from "./QuickCheckChoice";
 import { QuickCheckWordChip } from "./QuickCheckWordChip";

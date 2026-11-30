@@ -25,45 +25,45 @@ describe("useReduceMotion", () => {
   it("reports the setting once the OS answers", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
-    const { result } = renderHook(() => useReduceMotion());
+    const { result } = await renderHook(() => useReduceMotion());
 
     await waitFor(() => expect(result.current).toBe(true));
   });
 
-  it("assumes motion is fine until the OS answers", () => {
+  it("assumes motion is fine until the OS answers", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockReturnValue(new Promise(() => {}));
 
-    const { result } = renderHook(() => useReduceMotion());
+    const { result } = await renderHook(() => useReduceMotion());
 
     expect(result.current).toBe(false);
   });
 
   it("follows the setting when it changes while open", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    const { result } = renderHook(() => useReduceMotion());
+    const { result } = await renderHook(() => useReduceMotion());
     await waitFor(() => expect(listener).toBeDefined());
 
-    act(() => listener?.(true));
+    await act(() => listener?.(true));
 
     expect(result.current).toBe(true);
   });
 
   it("stops listening on unmount", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(false);
-    const { unmount } = renderHook(() => useReduceMotion());
+    const { unmount } = await renderHook(() => useReduceMotion());
     await waitFor(() => expect(listener).toBeDefined());
 
-    unmount();
+    await unmount();
 
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("useReduceMotionSetting", () => {
-  it("is unknown until the OS answers", () => {
+  it("is unknown until the OS answers", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockReturnValue(new Promise(() => {}));
 
-    const { result } = renderHook(() => useReduceMotionSetting());
+    const { result } = await renderHook(() => useReduceMotionSetting());
 
     expect(result.current).toBeNull();
   });
@@ -71,7 +71,7 @@ describe("useReduceMotionSetting", () => {
   it("reports the setting once the OS answers", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
 
-    const { result } = renderHook(() => useReduceMotionSetting());
+    const { result } = await renderHook(() => useReduceMotionSetting());
 
     await waitFor(() => expect(result.current).toBe(true));
   });
@@ -81,7 +81,7 @@ describe("useReduceMotionSetting", () => {
       .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
       .mockRejectedValue(new Error("no answer"));
 
-    const { result } = renderHook(() => useReduceMotionSetting());
+    const { result } = await renderHook(() => useReduceMotionSetting());
 
     await waitFor(() => expect(result.current).toBe(false));
   });

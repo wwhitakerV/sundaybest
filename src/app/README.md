@@ -34,6 +34,8 @@ root's `plan/[planId]`, with the Settings pages' copies at the root
 reader is (`useFocusedPlace(PLACE_ROUTES)`); a new place goes in `PLACE_OF`
 (`src/entities/tabs/logic/place.ts`).
 
+The tabs are built ahead (`lazy: false` in `(tabs)/_layout.tsx`, ADR 0058): every tab is built just after Home's first render, behind the launch intro, so none is built on its first tap. A tab's screen therefore mounts hidden. Whatever it does on mount must be fine unseen, and anything that should wait for the reader waits for `useIsFocused`.
+
 Every tab layout sets `unstable_settings = { anchor: "index" }`, so a deep link,
 or a link with `withAnchor`, puts the tab's first page underneath. A tab tapped
 again always goes to its first page, even if a link left its stack without it

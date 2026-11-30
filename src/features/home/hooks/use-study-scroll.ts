@@ -149,6 +149,8 @@ export function useStudyScroll() {
   return {
     insetTop,
     onScroll,
+    /** For the study's arrival: measured again once it has risen into place, before any drag. */
+    onArrived: measureAll,
     /** How far the page is scrolled, on the UI thread: for what plays as it comes into view. */
     scrolled,
     /** For `FeaturedStudy`: its artwork and its words, each measured and moved. */

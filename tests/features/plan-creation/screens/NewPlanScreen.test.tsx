@@ -1,7 +1,6 @@
-import { Sparkles } from "lucide-react-native";
 import { StyleSheet } from "react-native";
-import { Svg } from "react-native-svg";
 import { render, screen, fireEvent, within } from "@tests/helpers/render";
+import { hostsOfType, lucideIcons } from "@tests/helpers/host-elements";
 import * as Clipboard from "expo-clipboard";
 import { useNavigation, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
@@ -70,14 +69,14 @@ beforeEach(() => {
 });
 
 async function goToLinkPreview(link = LINK) {
-  fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), link);
-  fireEvent.press(screen.getByTestId("paste-sermon-continue-button"));
+  await fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), link);
+  await fireEvent.press(screen.getByTestId("paste-sermon-continue-button"));
   await screen.findByTestId("link-preview-body");
 }
 
 describe("NewPlanScreen", () => {
-  it("scrolls the full width, so the day picker's outline is never cut off at the ends", () => {
-    render(<NewPlanScreen />);
+  it("scrolls the full width, so the day picker's outline is never cut off at the ends", async () => {
+    await render(<NewPlanScreen />);
 
     const scroll = screen.getByTestId("new-plan-screen-scroll");
     // Nothing around it pads it in from the screen's sides.
@@ -90,45 +89,45 @@ describe("NewPlanScreen", () => {
     });
   });
 
-  it("is addressable as new-plan-screen", () => {
-    render(<NewPlanScreen />);
+  it("is addressable as new-plan-screen", async () => {
+    await render(<NewPlanScreen />);
 
     expect(screen.getByTestId("new-plan-screen")).toBeVisible();
   });
 
-  it("opens on Paste Sermon with its step context", () => {
-    render(<NewPlanScreen />);
+  it("opens on Paste Sermon with its step context", async () => {
+    await render(<NewPlanScreen />);
 
     expect(screen.getByText("New plan")).toBeVisible();
     expect(screen.getByText("1 of 2")).toBeVisible();
     expect(screen.getByTestId("paste-sermon-body")).toBeVisible();
   });
 
-  it("keeps Continue off until there's a link", () => {
-    render(<NewPlanScreen />);
+  it("keeps Continue off until there's a link", async () => {
+    await render(<NewPlanScreen />);
 
     expect(screen.getByTestId("paste-sermon-continue-button")).toBeDisabled();
   });
 
   it("fills the link from the clipboard when Paste is pressed", async () => {
     jest.mocked(Clipboard.getStringAsync).mockResolvedValue(LINK);
-    render(<NewPlanScreen />);
+    await render(<NewPlanScreen />);
 
-    fireEvent.press(screen.getByTestId("paste-sermon-link-input-paste-button"));
+    await fireEvent.press(screen.getByTestId("paste-sermon-link-input-paste-button"));
 
     expect(await screen.findByDisplayValue(LINK)).toBeVisible();
     expect(screen.getByTestId("paste-sermon-continue-button")).toBeEnabled();
   });
 
   describe("a link that isn't a link", () => {
-    function pressContinueOnBadLink() {
-      render(<NewPlanScreen />);
-      fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), "last sunday");
-      fireEvent.press(screen.getByTestId("paste-sermon-continue-button"));
+    async function pressContinueOnBadLink() {
+      await render(<NewPlanScreen />);
+      await fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), "last sunday");
+      await fireEvent.press(screen.getByTestId("paste-sermon-continue-button"));
     }
 
-    it("says so in a panel at the foot, and stays put", () => {
-      pressContinueOnBadLink();
+    it("says so in a panel at the foot, and stays put", async () => {
+      await pressContinueOnBadLink();
 
       const panel = screen.getByTestId("new-plan-link-feedback");
       expect(within(panel).getByText("That link won't work")).toBeVisible();
@@ -138,47 +137,47 @@ describe("NewPlanScreen", () => {
       expect(screen.getByTestId("paste-sermon-body")).toBeVisible();
     });
 
-    it("draws the panel in the incorrect colours", () => {
-      pressContinueOnBadLink();
+    it("draws the panel in the incorrect colours", async () => {
+      await pressContinueOnBadLink();
 
       expect(screen.getByTestId("new-plan-link-feedback")).toHaveStyle({
         backgroundColor: lightTheme.colors.incorrectSurface,
       });
     });
 
-    it("moves Continue into the panel", () => {
-      pressContinueOnBadLink();
+    it("moves Continue into the panel", async () => {
+      await pressContinueOnBadLink();
 
       const panel = screen.getByTestId("new-plan-link-feedback");
       expect(within(panel).getByTestId("paste-sermon-continue-button")).toBeVisible();
     });
 
-    it("no longer shows the small error under the field", () => {
-      pressContinueOnBadLink();
+    it("no longer shows the small error under the field", async () => {
+      await pressContinueOnBadLink();
 
       expect(screen.queryByTestId("paste-sermon-link-input-error")).toBeNull();
     });
 
-    it("keeps the field's edge amber while the error stands — never the brand red", () => {
-      pressContinueOnBadLink();
+    it("keeps the field's edge amber while the error stands — never the brand red", async () => {
+      await pressContinueOnBadLink();
 
       expect(screen.getByTestId("paste-sermon-link-input-field")).toHaveStyle({
         borderColor: lightTheme.colors.incorrect,
       });
     });
 
-    it("draws the field with a card's edge when there is no error", () => {
-      render(<NewPlanScreen />);
+    it("draws the field with a card's edge when there is no error", async () => {
+      await render(<NewPlanScreen />);
 
       expect(screen.getByTestId("paste-sermon-link-input-field")).toHaveStyle({
         borderColor: lightTheme.colors.containerBorder,
       });
     });
 
-    it("removes the panel when the link is changed, leaving Continue", () => {
-      pressContinueOnBadLink();
+    it("removes the panel when the link is changed, leaving Continue", async () => {
+      await pressContinueOnBadLink();
 
-      fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), "last sunday!");
+      await fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), "last sunday!");
 
       expect(screen.queryByTestId("new-plan-link-feedback")).toBeNull();
       expect(screen.getByTestId("paste-sermon-continue-button")).toBeVisible();
@@ -186,13 +185,13 @@ describe("NewPlanScreen", () => {
   });
 
   describe("a link that works", () => {
-    function typeValidLink() {
-      render(<NewPlanScreen />);
-      fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), LINK);
+    async function typeValidLink() {
+      await render(<NewPlanScreen />);
+      await fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), LINK);
     }
 
-    it("says so in a green panel before Continue is pressed", () => {
-      typeValidLink();
+    it("says so in a green panel before Continue is pressed", async () => {
+      await typeValidLink();
 
       const panel = screen.getByTestId("new-plan-link-feedback");
       expect(panel).toHaveStyle({ backgroundColor: lightTheme.colors.correctSurface });
@@ -202,15 +201,15 @@ describe("NewPlanScreen", () => {
       ).toBeVisible();
     });
 
-    it("moves Continue into the panel", () => {
-      typeValidLink();
+    it("moves Continue into the panel", async () => {
+      await typeValidLink();
 
       const panel = screen.getByTestId("new-plan-link-feedback");
       expect(within(panel).getByTestId("paste-sermon-continue-button")).toBeVisible();
     });
 
-    it("shows the panel without a haptic", () => {
-      typeValidLink();
+    it("shows the panel without a haptic", async () => {
+      await typeValidLink();
 
       expect(successFeedback).not.toHaveBeenCalled();
       expect(tapFeedback).not.toHaveBeenCalled();
@@ -219,42 +218,42 @@ describe("NewPlanScreen", () => {
     });
 
     it("still moves on to the preview when Continue is pressed in the panel", async () => {
-      typeValidLink();
+      await typeValidLink();
 
-      fireEvent.press(screen.getByTestId("paste-sermon-continue-button"));
+      await fireEvent.press(screen.getByTestId("paste-sermon-continue-button"));
 
       expect(await screen.findByTestId("link-preview-sermon")).toBeVisible();
     });
   });
 
-  it("shows no panel for a link that isn't valid yet, before Continue", () => {
-    render(<NewPlanScreen />);
+  it("shows no panel for a link that isn't valid yet, before Continue", async () => {
+    await render(<NewPlanScreen />);
 
-    fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), "last sunday");
+    await fireEvent.changeText(screen.getByTestId("paste-sermon-link-input"), "last sunday");
 
     expect(screen.queryByTestId("new-plan-link-feedback")).toBeNull();
     const dock = screen.getByTestId("new-plan-screen-dock");
     expect(within(dock).getByTestId("paste-sermon-continue-button")).toBeVisible();
   });
 
-  it("puts Continue in the dock, where the tab bar's pill sits, when there is no error", () => {
-    render(<NewPlanScreen />);
+  it("puts Continue in the dock, where the tab bar's pill sits, when there is no error", async () => {
+    await render(<NewPlanScreen />);
 
     const dock = screen.getByTestId("new-plan-screen-dock");
     expect(within(dock).getByTestId("paste-sermon-continue-button")).toBeVisible();
     expect(dock).toHaveStyle({ bottom: getFloatingNavBarBottom(0) });
   });
 
-  it("dismisses the whole modal when Close is pressed", () => {
-    render(<NewPlanScreen />);
+  it("dismisses the whole modal when Close is pressed", async () => {
+    await render(<NewPlanScreen />);
 
-    fireEvent.press(screen.getByTestId("paste-sermon-close-button"));
+    await fireEvent.press(screen.getByTestId("paste-sermon-close-button"));
 
     expect(mockExitModal).toHaveBeenCalledTimes(1);
   });
 
   it("shows the link's sermon on Link Preview, in place rather than navigating", async () => {
-    render(<NewPlanScreen />);
+    await render(<NewPlanScreen />);
 
     await goToLinkPreview();
 
@@ -265,62 +264,62 @@ describe("NewPlanScreen", () => {
   });
 
   it("says when a plan of the chosen length would end", async () => {
-    render(<NewPlanScreen />);
+    await render(<NewPlanScreen />);
     await goToLinkPreview();
 
-    fireEvent.press(screen.getByTestId("link-preview-days-3"));
+    await fireEvent.press(screen.getByTestId("link-preview-days-3"));
 
     expect(screen.getByText("Ends Wednesday.")).toBeVisible();
     expect(screen.getByTestId("link-preview-days-3")).toBeSelected();
   });
 
   it("steps back to Paste Sermon when Back is pressed", async () => {
-    render(<NewPlanScreen />);
+    await render(<NewPlanScreen />);
     await goToLinkPreview();
 
-    fireEvent.press(screen.getByTestId("link-preview-back-button"));
+    await fireEvent.press(screen.getByTestId("link-preview-back-button"));
 
     expect(await screen.findByTestId("paste-sermon-body")).toBeVisible();
     expect(mockExitModal).not.toHaveBeenCalled();
   });
 
   it("closes New Plan when Create my plan is pressed, leaving the build to the generation bar", async () => {
-    render(<NewPlanScreen />);
+    await render(<NewPlanScreen />);
     await goToLinkPreview();
 
-    fireEvent.press(screen.getByTestId("link-preview-create-plan-button"));
+    await fireEvent.press(screen.getByTestId("link-preview-create-plan-button"));
 
     expect(mockExitModal).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
   });
 
   it("puts sparkles on Create my plan, and nothing on Continue", async () => {
-    render(<NewPlanScreen />);
+    await render(<NewPlanScreen />);
     expect(
-      within(screen.getByTestId("paste-sermon-continue-button")).UNSAFE_queryByType(Sparkles),
-    ).toBeNull();
+      lucideIcons("sparkles", screen.getByTestId("paste-sermon-continue-button")),
+    ).toHaveLength(0);
 
     await goToLinkPreview();
 
     expect(
-      within(screen.getByTestId("link-preview-create-plan-button")).UNSAFE_getByType(Sparkles),
-    ).toBeTruthy();
+      lucideIcons("sparkles", screen.getByTestId("link-preview-create-plan-button")),
+    ).toHaveLength(1);
   });
 
-  it("shows the search guidance exactly once in search mode", () => {
-    render(<NewPlanScreen />);
+  it("shows the search guidance exactly once in search mode", async () => {
+    await render(<NewPlanScreen />);
 
-    fireEvent.press(screen.getByTestId("new-plan-search-instead"));
+    await fireEvent.press(screen.getByTestId("new-plan-search-instead"));
 
     expect(screen.getAllByText("Search by pastor, church, topic, or sermon title.")).toHaveLength(
       1,
     );
   });
 
-  it("searches in the app's own search bar, as tall as the link field it swaps with", () => {
-    render(<NewPlanScreen />);
+  it("searches in the app's own search bar, as tall as the link field it swaps with", async () => {
+    await render(<NewPlanScreen />);
 
-    fireEvent.press(screen.getByTestId("new-plan-search-instead"));
+    await fireEvent.press(screen.getByTestId("new-plan-search-instead"));
 
     expect(screen.getByTestId("search-sermons-input-field")).toHaveStyle({
       minHeight: 52,
@@ -332,49 +331,49 @@ describe("NewPlanScreen", () => {
     ["paste", "new-plan-search-instead", "search-sermons-input"],
     ["search", "new-plan-paste-instead", "paste-sermon-link-input"],
   ])("the option to switch input mode, in %s mode", (mode, testID) => {
-    function renderInMode() {
-      render(<NewPlanScreen />);
-      if (mode === "search") fireEvent.press(screen.getByTestId("new-plan-search-instead"));
+    async function renderInMode() {
+      await render(<NewPlanScreen />);
+      if (mode === "search") await fireEvent.press(screen.getByTestId("new-plan-search-instead"));
       const option = screen.getByTestId(testID);
       return { option, style: StyleSheet.flatten(option.props.style as object) };
     }
 
-    it("is regular weight", () => {
-      const { option } = renderInMode();
+    it("is regular weight", async () => {
+      const { option } = await renderInMode();
 
       expect(within(option).getByText(/instead$/)).toHaveStyle({ fontWeight: "400" });
     });
 
-    it("draws its label in the inactive text colour", () => {
-      const { option } = renderInMode();
+    it("draws its label in the inactive text colour", async () => {
+      const { option } = await renderInMode();
 
       expect(within(option).getByText(/instead$/)).toHaveStyle({
         color: lightTheme.colors.textInactive,
       });
     });
 
-    it("draws its icon in the inactive text colour", () => {
-      const { option } = renderInMode();
+    it("draws its icon in the inactive text colour", async () => {
+      const { option } = await renderInMode();
 
-      expect(within(option).UNSAFE_getByType(Svg).props.stroke).toBe(
+      expect(hostsOfType("RNSVGSvgView", option)[0]?.props.stroke).toBe(
         lightTheme.colors.textInactive,
       );
     });
 
-    it("centres its icon under the fields' leading icons", () => {
-      const { style } = renderInMode();
+    it("centres its icon under the fields' leading icons", async () => {
+      const { style } = await renderInMode();
 
       expect(style).toMatchObject({ paddingLeft: FIELD_ICON_CENTRE - 18 / 2 });
     });
 
-    it("doesn't change when pressed: no control in the app does", () => {
-      renderInMode();
+    it("doesn't change when pressed: no control in the app does", async () => {
+      await renderInMode();
 
       expect(lookWhenPressed(testID)).toEqual(lookWhenPressed(testID, false));
     });
 
-    it("leaves 16pt of room beneath it", () => {
-      const { style } = renderInMode();
+    it("leaves 16pt of room beneath it", async () => {
+      const { style } = await renderInMode();
 
       expect(style).toMatchObject({ marginBottom: 16 });
     });

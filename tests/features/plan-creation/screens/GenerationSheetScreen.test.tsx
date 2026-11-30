@@ -41,7 +41,7 @@ beforeEach(() => {
 describe("GenerationSheetScreen", () => {
   it("shows how far along the plan is, step by step, spinning on the step under way", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(await screen.findByText("Creating your plan")).toBeVisible();
     expect(screen.getByTestId("generation-steps-writingDays-spinner")).toBeOnTheScreen();
@@ -49,7 +49,7 @@ describe("GenerationSheetScreen", () => {
 
   it("puts how far along it is at the header's right, beside the title, not on a step", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(await screen.findByTestId("generation-sheet-header-percent")).toHaveTextContent("48%");
     expect(screen.queryByTestId("generation-steps-writingDays-percent")).toBeNull();
@@ -57,7 +57,7 @@ describe("GenerationSheetScreen", () => {
 
   it("says what each step does, and nothing more under them", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(await screen.findByText("Heard the whole message.")).toBeVisible();
     expect(screen.queryByText("This keeps running while you browse.")).toBeNull();
@@ -65,7 +65,7 @@ describe("GenerationSheetScreen", () => {
 
   it("heads the sheet with only its title and line: no tile, no close", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     await screen.findByText("Creating your plan");
     expect(screen.queryByTestId("generation-sheet-header-close")).toBeNull();
@@ -74,7 +74,7 @@ describe("GenerationSheetScreen", () => {
 
   it("is one solid colour, the primary control's, while building", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     await screen.findByText("Creating your plan");
     expect(screen.getByTestId("generation-sheet")).toHaveStyle({
@@ -84,7 +84,7 @@ describe("GenerationSheetScreen", () => {
 
   it("turns all green once the plan is ready", async () => {
     serve([aGeneration({ status: "completed", progress: 100 })]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(await screen.findByText("Your plan is ready")).toBeVisible();
     expect(screen.getByTestId("generation-sheet")).toHaveStyle({
@@ -94,7 +94,7 @@ describe("GenerationSheetScreen", () => {
 
   it("once ready, is only a large sparkle, the news, and Open, centred and in white", async () => {
     serve([aGeneration({ status: "completed", progress: 100 })]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     const title = await screen.findByText("Your plan is ready");
     expect(screen.getByTestId("generation-sheet-ready")).toHaveStyle({ alignItems: "center" });
@@ -108,9 +108,9 @@ describe("GenerationSheetScreen", () => {
 
   it("opens a ready plan first, then slides the sheet away from over it", async () => {
     serve([aGeneration({ status: "completed", progress: 100 })]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
-    fireEvent.press(await screen.findByTestId("generation-sheet-open"));
+    await fireEvent.press(await screen.findByTestId("generation-sheet-open"));
 
     expect(push).toHaveBeenCalledWith(planOverviewHref(aGeneration().planId));
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
@@ -122,9 +122,9 @@ describe("GenerationSheetScreen", () => {
     serve([
       aGeneration({ status: "failed", error: { code: "noCaptions", message: "No captions." } }),
     ]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
-    fireEvent.press(await screen.findByTestId("generation-sheet-choose-another"));
+    await fireEvent.press(await screen.findByTestId("generation-sheet-choose-another"));
 
     expect(push).toHaveBeenCalledWith(NEW_PLAN_HREF);
     expect(back).not.toHaveBeenCalled();
@@ -140,12 +140,12 @@ describe("GenerationSheetScreen", () => {
         },
       }),
     ]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(
       await screen.findByText("We couldn’t create this plan right now.\nPlease try again."),
     ).toBeVisible();
-    fireEvent.press(screen.getByTestId("generation-sheet-retry"));
+    await fireEvent.press(screen.getByTestId("generation-sheet-retry"));
 
     expect(back).toHaveBeenCalledTimes(1);
   });
@@ -160,7 +160,7 @@ describe("GenerationSheetScreen", () => {
         },
       }),
     ]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(await screen.findByText("Couldn't create your plan")).toBeVisible();
     expect(screen.getByTestId("generation-sheet-failed")).toHaveStyle({ alignItems: "center" });
@@ -172,7 +172,7 @@ describe("GenerationSheetScreen", () => {
 
   it("draws the app's own grabber at its top, in every state", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     await screen.findByText("Creating your plan");
     expect(screen.getByTestId("generation-sheet-grabber")).toHaveStyle({ width: 48 });
@@ -188,7 +188,7 @@ describe("GenerationSheetScreen", () => {
         },
       }),
     ]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(
       await screen.findByText("We couldn’t create this plan right now.\nPlease try again."),
@@ -199,16 +199,16 @@ describe("GenerationSheetScreen", () => {
 
   it("keeps the steps close under the header while building", async () => {
     serve([aGeneration()]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
     expect(await screen.findByTestId("generation-sheet-header")).toHaveStyle({ paddingBottom: 8 });
   });
 
   it("offers a way out when nothing's being built", async () => {
     serve([]);
-    render(<GenerationSheetScreen />);
+    await render(<GenerationSheetScreen />);
 
-    fireEvent.press(await screen.findByTestId("generation-sheet-empty-action"));
+    await fireEvent.press(await screen.findByTestId("generation-sheet-empty-action"));
 
     expect(back).toHaveBeenCalledTimes(1);
   });

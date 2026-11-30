@@ -37,14 +37,14 @@ describe("useClearReadyBuild", () => {
   it("takes a ready plan off the generation bar once the plan is open", async () => {
     serve([aGeneration({ status: "completed", progress: 100 })]);
 
-    renderHook(() => useClearReadyBuild(aGeneration().planId));
+    await renderHook(() => useClearReadyBuild(aGeneration().planId));
 
     await waitFor(() => expect(dismissed).toEqual([aGeneration().id]));
   });
 
   it("leaves a plan still being built on the bar", async () => {
     serve([aGeneration()]);
-    renderHook(() => useClearReadyBuild(aGeneration().planId));
+    await renderHook(() => useClearReadyBuild(aGeneration().planId));
 
     await settle();
     expect(dismissed).toEqual([]);
@@ -52,7 +52,7 @@ describe("useClearReadyBuild", () => {
 
   it("leaves another plan's ready build on the bar", async () => {
     serve([aGeneration({ status: "completed", progress: 100 })]);
-    renderHook(() => useClearReadyBuild("00000000-0000-4000-8000-0000000000ff"));
+    await renderHook(() => useClearReadyBuild("00000000-0000-4000-8000-0000000000ff"));
 
     await settle();
     expect(dismissed).toEqual([]);

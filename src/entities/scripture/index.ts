@@ -5,3 +5,7 @@
 export { PassageCard } from "./ui/PassageCard";
 export { PassageHeading } from "./ui/PassageHeading";
 export { pickKeyVerse } from "./logic/key-verse";
+export { quoteVerses, type HeldPassage } from "./logic/quote-verses";
+export { BIBLE_BOOKS, OLD_TESTAMENT_BOOKS, bookLineShare } from "./logic/bible-books";
+export { bookOfReference } from "./logic/book-of-reference";
+export { BibleLines, type BibleMark } from "./ui/BibleLines";

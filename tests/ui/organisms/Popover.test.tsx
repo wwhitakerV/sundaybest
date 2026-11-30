@@ -5,8 +5,8 @@ import { Popover } from "@/ui/organisms/Popover";
 import { StatusBarOverlayProvider } from "@/ui/organisms/status-bar/overlay";
 import { SFProBody } from "@/ui/typography/SFProBody";
 
-function popover(props: { visible?: boolean; onClose?: () => void } = {}) {
-  render(
+async function popover(props: { visible?: boolean; onClose?: () => void } = {}) {
+  await render(
     <Popover
       visible={props.visible ?? true}
       onClose={props.onClose ?? (() => undefined)}
@@ -21,27 +21,27 @@ function popover(props: { visible?: boolean; onClose?: () => void } = {}) {
 }
 
 describe("Popover", () => {
-  it("holds what it's given, named by its label", () => {
-    popover();
+  it("holds what it's given, named by its label", async () => {
+    await popover();
 
     expect(screen.getByText("Inside")).toBeOnTheScreen();
     expect(screen.getByTestId("a-popover")).toHaveAccessibleName("Reminder time");
   });
 
-  it("isn't there while closed", () => {
-    popover({ visible: false });
+  it("isn't there while closed", async () => {
+    await popover({ visible: false });
 
     expect(screen.queryByTestId("a-popover")).toBeNull();
   });
 
-  it("sits at its anchor, as wide as it's asked to be", () => {
-    popover();
+  it("sits at its anchor, as wide as it's asked to be", async () => {
+    await popover();
 
     expect(screen.getByTestId("a-popover")).toHaveStyle({ top: 120, right: 16, width: 280 });
   });
 
-  it("hugs what it holds when it's given no width", () => {
-    render(
+  it("hugs what it holds when it's given no width", async () => {
+    await render(
       <Popover
         visible
         onClose={() => undefined}
@@ -59,26 +59,26 @@ describe("Popover", () => {
     expect(style.width).toBeUndefined();
   });
 
-  it("is a plain group unless it's a menu", () => {
-    popover();
+  it("is a plain group unless it's a menu", async () => {
+    await popover();
 
     expect(screen.getByTestId("a-popover")).not.toHaveProp("accessibilityRole");
   });
 
-  it("closes when the page around it is tapped", () => {
+  it("closes when the page around it is tapped", async () => {
     const onClose = jest.fn<void, []>();
-    popover({ onClose });
+    await popover({ onClose });
 
     // Hidden from VoiceOver, which closes it with the escape gesture instead.
-    fireEvent.press(screen.getByTestId("a-popover-scrim", { includeHiddenElements: true }));
+    await fireEvent.press(screen.getByTestId("a-popover-scrim", { includeHiddenElements: true }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("Popover and the status bar", () => {
-  it("keeps the app's status bar over the popover, as iOS's stays", () => {
-    render(
+  it("keeps the app's status bar over the popover, as iOS's stays", async () => {
+    await render(
       <StatusBarOverlayProvider bar={<SFProBody testID="the-status-bar">1:03</SFProBody>}>
         <Popover
           visible

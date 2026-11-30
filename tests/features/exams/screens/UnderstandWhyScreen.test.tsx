@@ -34,7 +34,7 @@ beforeEach(() => {
     .mockReturnValue({ back: mockBack } as unknown as ReturnType<typeof useRouter>);
 });
 
-function renderWhy(state: AppState) {
+async function renderWhy(state: AppState) {
   return render(
     <AppStoreProvider initialState={state}>
       <UnderstandWhyScreen />
@@ -43,7 +43,7 @@ function renderWhy(state: AppState) {
 }
 
 describe("UnderstandWhyScreen", () => {
-  it("is addressable as exam-why-screen", () => {
+  it("is addressable as exam-why-screen", async () => {
     const submitted = withExamAttempt(INITIAL_STATE, {
       attemptId: ATTEMPT_ID,
       mode: "exam",
@@ -51,7 +51,7 @@ describe("UnderstandWhyScreen", () => {
       completedResult: theologyExamResult(),
     });
 
-    renderWhy(submitted);
+    await renderWhy(submitted);
 
     expect(screen.getByTestId("exam-why-screen")).toBeVisible();
   });
@@ -66,47 +66,47 @@ describe("UnderstandWhyScreen", () => {
       });
     }
 
-    it("shows the question's teaching title", () => {
-      renderWhy(submittedState());
+    it("shows the question's teaching title", async () => {
+      await renderWhy(submittedState());
 
       expect(screen.getByText("Scripture Known In Childhood")).toBeVisible();
     });
 
-    it("shows the question's teaching concept", () => {
-      renderWhy(submittedState());
+    it("shows the question's teaching concept", async () => {
+      await renderWhy(submittedState());
 
       expect(
         screen.getByText(/The letter appeals to writings Timothy had already learned/),
       ).toBeVisible();
     });
 
-    it("shows a Biblical grounding passage link for each grounding passage", () => {
-      renderWhy(submittedState());
+    it("shows a Biblical grounding passage link for each grounding passage", async () => {
+      await renderWhy(submittedState());
 
       expect(screen.getByText("Biblical grounding")).toBeVisible();
       expect(screen.getByTestId("exam-why-passage-link-0")).toBeVisible();
     });
 
-    it("opens the grounding passage when its link is pressed", () => {
-      renderWhy(submittedState());
+    it("opens the grounding passage when its link is pressed", async () => {
+      await renderWhy(submittedState());
 
-      fireEvent.press(screen.getByTestId("exam-why-passage-link-0"));
+      await fireEvent.press(screen.getByTestId("exam-why-passage-link-0"));
 
       expect(openPassageLink).toHaveBeenCalledWith(
         "https://www.biblegateway.com/passage/?search=2%20Timothy%203%3A14-15&version=KJV",
       );
     });
 
-    it("shows the important distinction", () => {
-      renderWhy(submittedState());
+    it("shows the important distinction", async () => {
+      await renderWhy(submittedState());
 
       expect(
         screen.getByText("The text identifies the holy Scriptures Timothy knew from childhood."),
       ).toBeVisible();
     });
 
-    it("shows what to remember", () => {
-      renderWhy(submittedState());
+    it("shows what to remember", async () => {
+      await renderWhy(submittedState());
 
       expect(
         screen.getByText("Read what the passage names before drawing a later canon conclusion."),
@@ -114,33 +114,33 @@ describe("UnderstandWhyScreen", () => {
     });
   });
 
-  it("stays locked before an Exam Mode attempt is submitted", () => {
+  it("stays locked before an Exam Mode attempt is submitted", async () => {
     const inProgress = withExamAttempt(INITIAL_STATE, {
       attemptId: ATTEMPT_ID,
       mode: "exam",
       responses: { [Q01]: correctResponseFor(Q01) },
     });
 
-    renderWhy(inProgress);
+    await renderWhy(inProgress);
 
     expect(screen.getByTestId("exam-why-locked")).toBeVisible();
     expect(screen.queryByText("Scripture Known In Childhood")).toBeNull();
   });
 
-  it("stays locked for a Study Mode question not yet checked", () => {
+  it("stays locked for a Study Mode question not yet checked", async () => {
     const unchecked = withExamAttempt(INITIAL_STATE, {
       attemptId: ATTEMPT_ID,
       mode: "study",
       responses: { [Q01]: correctResponseFor(Q01) },
     });
 
-    renderWhy(unchecked);
+    await renderWhy(unchecked);
 
     expect(screen.getByTestId("exam-why-locked")).toBeVisible();
     expect(screen.queryByText("Scripture Known In Childhood")).toBeNull();
   });
 
-  it("unlocks once a Study Mode question has been checked", () => {
+  it("unlocks once a Study Mode question has been checked", async () => {
     const checked = withExamAttempt(INITIAL_STATE, {
       attemptId: ATTEMPT_ID,
       mode: "study",
@@ -148,22 +148,22 @@ describe("UnderstandWhyScreen", () => {
       checks: { [Q01]: { at: "2026-09-28T07:05:00.000Z", correct: false } },
     });
 
-    renderWhy(checked);
+    await renderWhy(checked);
 
     expect(screen.getByText("Scripture Known In Childhood")).toBeVisible();
     expect(screen.queryByTestId("exam-why-locked")).toBeNull();
   });
 
-  it("goes back when the back button is pressed", () => {
+  it("goes back when the back button is pressed", async () => {
     const unchecked = withExamAttempt(INITIAL_STATE, {
       attemptId: ATTEMPT_ID,
       mode: "study",
       responses: { [Q01]: correctResponseFor(Q01) },
     });
 
-    renderWhy(unchecked);
+    await renderWhy(unchecked);
 
-    fireEvent.press(screen.getByTestId("exam-why-back-button"));
+    await fireEvent.press(screen.getByTestId("exam-why-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

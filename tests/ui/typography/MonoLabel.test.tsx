@@ -6,14 +6,14 @@ import { MonoLabel } from "@/ui/typography/MonoLabel";
 const { typography, colors } = lightTheme;
 
 describe("MonoLabel", () => {
-  it("defaults to the label variant", () => {
-    render(<MonoLabel testID="text">Hello</MonoLabel>);
+  it("defaults to the label variant", async () => {
+    await render(<MonoLabel testID="text">Hello</MonoLabel>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.metaLabel);
   });
 
-  it("defaults to the text colour", () => {
-    render(<MonoLabel testID="text">Hello</MonoLabel>);
+  it("defaults to the text colour", async () => {
+    await render(<MonoLabel testID="text">Hello</MonoLabel>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
@@ -25,8 +25,8 @@ describe("MonoLabel", () => {
     ["dayStrip", "dayStrip"],
     ["emphasis", "metaEmphasis"],
     ["kicker", "kicker"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <MonoLabel testID="text" variant={variant}>
         Hello
       </MonoLabel>,

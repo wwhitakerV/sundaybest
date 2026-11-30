@@ -672,6 +672,13 @@ module.exports = defineConfig([
       // the rule crash lint whenever a test file exists before then.
       jest: { version: 29 },
     },
+    rules: {
+      // React Native Testing Library 14 made fireEvent async (ADR 0056): every
+      // fireEvent is awaited, so the React DOM rule that calls it sync is
+      // replaced by its opposite, which fails an un-awaited one.
+      "testing-library/no-await-sync-events": "off",
+      "testing-library/await-async-events": ["error", { eventModule: ["fireEvent", "userEvent"] }],
+    },
   },
 
   // 10. Plain JS (config files, scripts) is not covered by the TS program.

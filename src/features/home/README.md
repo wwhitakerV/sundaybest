@@ -1,17 +1,16 @@
 # home
 
 The Home tab, set as an editorial page on white: the masthead, then the study
-under way (`FeaturedStudy`), framed as a front page's feature:
+under way (`FeaturedStudy`), set as a front page's feature, open in the
+page's column — in line with the date and every section under it:
 
 - **Its head:** a heavy rule over a fine one in ink (`DoubleRule`: 2pt, then
   0.6pt 3pt under it, the welcome button's own inner rule), straight under
   the masthead — about 24pt under the wordmark — so the two read as one head;
   under it "IN PROGRESS" in the accent and "DAY 2 OF 7" in ink.
-- **Its frame:** light rules (`frameRule`, a step darker than a card's edge)
-  down its sides from the double rule's ends, meeting the ends of the page's
-  rule 20pt under Continue, which closes it before the daily game. The frame
-  and that rule run 14pt out into the page's margin each side; everything
-  inside keeps the page's column.
+- **No frame:** no rules down its sides; it stands open on the page. Under
+  Continue, the page's plain rule between sections (as between the game and
+  the verse), a section's gap above and below it.
 - **Inside:** its 16:9 artwork (opening the plan, which it zooms into), the
   title in Canela, today's study and minutes in Söhne, and Continue, black
   (grey while the next day waits).
@@ -28,13 +27,15 @@ by `riseCallouts`): "LET THE CORRECT ONE RISE" over the correct answer,
 "DRAW ANY MARK ON THE WRONG ONE" under the wrong one. The first time it's in view
 each session (`useKeyArtReveal`, on Home's scroll), the fingertip paints the
 scribble on (`logic/key-art-reveal.ts`) and the stickers slap on; then it's
-still. The card is flat and square (`Card` `feature`: no edge, no shadow,
-no corners; its words in line with the page's). Its board has extra sky
+still. The card is flat (`Card` `feature`: no edge, no shadow; its words in
+line with the page's), its art's corners the plan artwork's (16pt), so
+Home's two pictures match. Its board has extra sky
 over its line, for room at the top (`riseKeyArt`/`riseStage` `skyRoom`): the
 question drops a third of the way into it (`riseCallouts`' `question.top`)
 and the saved rest under it (the stage's `ceiling`), so the top is open sky.
 One `RiseSky` behind the bare board; the painted board over it draws none. Under the
-art, "DAILY TRIVIA GAME" in red capitals; "RISE" large with a red "30 SEC" sticker; "Six questions.
+art (its section labelled "DAILY TRIVIA GAME" in red over it, today's
+number opposite), "RISE" large with a red "30 SEC" sticker; "Six questions.
 Thirty seconds. New every day."; and one button (`riseCardAction`) — "How to
 play" until the practice round's done (`useSeenMoment("rise-practice")`, or
 any real day already played), then "Play today's six", then "See your result"
@@ -52,7 +53,8 @@ thumbnail (`ArtworkFlight`). The masthead fades as the double rule rises,
 gone the moment the rule touches the wordmark's paint (`getMastheadOpacity`), and the bar's words and button come
 in only once the double rule reaches the top of the screen
 (`getBarWordsOpacity`), whole as the artwork lands. The bar's foot
-arches inward at both sides, so the page scrolls up into a rounded window. Let
+is a straight 1pt hairline, as an iOS bar's, so it reads apart from the page
+scrolling under it. Let
 go halfway and it glides to one end. Under Reduce Motion there's no parallax
 or flight; the bar simply fades in. The previous hero is in
 `legacy-home-hero/`.

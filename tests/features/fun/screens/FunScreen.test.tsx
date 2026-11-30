@@ -39,35 +39,35 @@ function shownGames() {
 }
 
 describe("FunScreen", () => {
-  it("is addressable as fun-screen", () => {
-    render(<FunScreen />);
+  it("is addressable as fun-screen", async () => {
+    await render(<FunScreen />);
 
     expect(screen.getByTestId("fun-screen")).toBeVisible();
   });
 
-  it("shows the title", () => {
-    render(<FunScreen />);
+  it("shows the title", async () => {
+    await render(<FunScreen />);
 
     expect(screen.getByText("Fun")).toBeVisible();
   });
 
   describe("intro", () => {
-    it("says what Fun is for, under the title", () => {
-      render(<FunScreen />);
+    it("says what Fun is for, under the title", async () => {
+      await render(<FunScreen />);
 
       expect(screen.getByText("Play, compete, and master Scripture.")).toBeVisible();
     });
 
-    it("keeps a 16 pt page inset", () => {
-      render(<FunScreen />);
+    it("keeps a 16 pt page inset", async () => {
+      await render(<FunScreen />);
 
       expect(screen.getByTestId("fun-intro")).toHaveStyle({ paddingHorizontal: 16 });
     });
   });
 
   describe("Quick Play", () => {
-    it("features today's game: Heads Up, its running time, and how it's played", () => {
-      render(<FunScreen />);
+    it("features today's game: Heads Up, its running time, and how it's played", async () => {
+      await render(<FunScreen />);
       const hero = within(screen.getByTestId("fun-quick-play"));
 
       expect(hero.getByText("Quick play today")).toBeVisible();
@@ -77,8 +77,8 @@ describe("FunScreen", () => {
       expect(hero.getByText("Guess the person before time runs out.")).toBeVisible();
     });
 
-    it("is a 20 pt-rounded card at least 164 pt tall", () => {
-      render(<FunScreen />);
+    it("is a 20 pt-rounded card at least 164 pt tall", async () => {
+      await render(<FunScreen />);
 
       expect(screen.getByTestId("fun-quick-play")).toHaveStyle({
         borderRadius: 20,
@@ -86,18 +86,18 @@ describe("FunScreen", () => {
       });
     });
 
-    it("opens Heads Up from Play now", () => {
-      render(<FunScreen />);
+    it("opens Heads Up from Play now", async () => {
+      await render(<FunScreen />);
 
-      fireEvent.press(screen.getByTestId("fun-quick-play-play"));
+      await fireEvent.press(screen.getByTestId("fun-quick-play-play"));
 
       expect(mockPush).toHaveBeenCalledWith(funDestinationHref("heads-up"));
     });
 
-    it("leaves its art uncovered on a card wide enough for the words", () => {
-      render(<FunScreen />);
+    it("leaves its art uncovered on a card wide enough for the words", async () => {
+      await render(<FunScreen />);
 
-      fireEvent(screen.getByTestId("fun-quick-play"), "layout", {
+      await fireEvent(screen.getByTestId("fun-quick-play"), "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 354, height: 208 } },
       });
 
@@ -106,10 +106,10 @@ describe("FunScreen", () => {
       ).toBeNull();
     });
 
-    it("covers the art behind the words, in its own gradient, on a narrow card", () => {
-      render(<FunScreen />);
+    it("covers the art behind the words, in its own gradient, on a narrow card", async () => {
+      await render(<FunScreen />);
 
-      fireEvent(screen.getByTestId("fun-quick-play"), "layout", {
+      await fireEvent(screen.getByTestId("fun-quick-play"), "layout", {
         nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 208 } },
       });
 
@@ -118,8 +118,8 @@ describe("FunScreen", () => {
       ).toHaveStyle({ opacity: 1 });
     });
 
-    it("keeps its landscape and cards out of VoiceOver's way", () => {
-      render(<FunScreen />);
+    it("keeps its landscape and cards out of VoiceOver's way", async () => {
+      await render(<FunScreen />);
 
       for (const art of ["fun-quick-play-landscape", "fun-quick-play-cards"]) {
         expect(screen.getByTestId(art, { includeHiddenElements: true })).toHaveProp(
@@ -131,8 +131,8 @@ describe("FunScreen", () => {
   });
 
   describe("categories", () => {
-    it("offers five categories, in order, starting on Quick Play", () => {
-      render(<FunScreen />);
+    it("offers five categories, in order, starting on Quick Play", async () => {
+      await render(<FunScreen />);
 
       const chips = screen.getAllByTestId(/^fun-categories-option-/);
       expect(chips.map((chip) => String(chip.props.testID))).toEqual(
@@ -143,41 +143,41 @@ describe("FunScreen", () => {
       expect(screen.getByTestId("fun-categories-option-Quick Play")).toBeSelected();
     });
 
-    it("makes each chip 44 pt tall", () => {
-      render(<FunScreen />);
+    it("makes each chip 44 pt tall", async () => {
+      await render(<FunScreen />);
 
       expect(screen.getByTestId("fun-categories-option-Trivia")).toHaveStyle({ height: 44 });
     });
 
-    it("brings Play now up under the chips for a category, and the top back for Quick Play", () => {
+    it("brings Play now up under the chips for a category, and the top back for Quick Play", async () => {
       const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
-      render(<FunScreen />);
-      fireEvent(screen.getByTestId("fun-categories"), "layout", {
+      await render(<FunScreen />);
+      await fireEvent(screen.getByTestId("fun-categories"), "layout", {
         nativeEvent: { layout: { x: 0, y: 212, width: 393, height: 44 } },
       });
 
-      fireEvent.press(screen.getByTestId("fun-categories-option-Exams"));
+      await fireEvent.press(screen.getByTestId("fun-categories-option-Exams"));
       expect(scrollTo).toHaveBeenLastCalledWith({ y: 212, animated: false });
 
-      fireEvent.press(screen.getByTestId("fun-categories-option-Quick Play"));
+      await fireEvent.press(screen.getByTestId("fun-categories-option-Quick Play"));
       expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
     });
 
-    it("narrows Play now to the category picked, and back to every game on Quick Play", () => {
-      render(<FunScreen />);
+    it("narrows Play now to the category picked, and back to every game on Quick Play", async () => {
+      await render(<FunScreen />);
 
-      fireEvent.press(screen.getByTestId("fun-categories-option-Multiplayer"));
+      await fireEvent.press(screen.getByTestId("fun-categories-option-Multiplayer"));
       expect(screen.getByTestId("fun-categories-option-Multiplayer")).toBeSelected();
       expect(shownGames()).toEqual(["fun-games-duel"]);
 
-      fireEvent.press(screen.getByTestId("fun-categories-option-Quick Play"));
+      await fireEvent.press(screen.getByTestId("fun-categories-option-Quick Play"));
       expect(shownGames()).toEqual(GAMES.map((game) => `fun-games-${game}`));
     });
   });
 
   describe("Play now", () => {
-    it("shows the four games in order, each with its line", () => {
-      render(<FunScreen />);
+    it("shows the four games in order, each with its line", async () => {
+      await render(<FunScreen />);
 
       expect(shownGames()).toEqual(GAMES.map((game) => `fun-games-${game}`));
       expect(screen.getByTestId("fun-games-duel")).toHaveTextContent(
@@ -194,15 +194,15 @@ describe("FunScreen", () => {
       );
     });
 
-    it("shows the live streak on Daily Trivia — as of today, whatever date that is", () => {
-      render(<FunScreen />);
+    it("shows the live streak on Daily Trivia — as of today, whatever date that is", async () => {
+      await render(<FunScreen />);
 
       const days = getStreak(INITIAL_STATE, getToday()).current;
       expect(screen.getByTestId("fun-games-trivia-badge")).toHaveTextContent(getStreakLabel(days));
     });
 
-    it("gives each game a 20 pt-rounded card at least 250 pt tall — words first, then its art, large", () => {
-      render(<FunScreen />);
+    it("gives each game a 20 pt-rounded card at least 250 pt tall — words first, then its art, large", async () => {
+      await render(<FunScreen />);
 
       expect(screen.getByTestId("fun-games-duel")).toHaveStyle({
         borderRadius: 20,
@@ -216,39 +216,39 @@ describe("FunScreen", () => {
       ["verse-builder", "verse-builder", "Verse Builder"],
     ] as const)(
       "opens %s at its own Coming soon destination, and says so",
-      (game, destination, name) => {
-        render(<FunScreen />);
+      async (game, destination, name) => {
+        await render(<FunScreen />);
         const tile = screen.getByTestId(`fun-games-${game}`);
 
         expect(tile).toHaveProp("accessibilityHint", `Opens ${name}`);
-        fireEvent.press(tile);
+        await fireEvent.press(tile);
 
         expect(mockPush).toHaveBeenCalledWith(funDestinationHref(destination));
       },
     );
 
-    it("opens Theology Exams at the exam route, not its old Coming soon destination", () => {
-      render(<FunScreen />);
+    it("opens Theology Exams at the exam route, not its old Coming soon destination", async () => {
+      await render(<FunScreen />);
       const tile = screen.getByTestId("fun-games-exams");
 
       expect(tile).toHaveProp("accessibilityHint", "Opens Theology Exams");
-      fireEvent.press(tile);
+      await fireEvent.press(tile);
 
       expect(mockPush).toHaveBeenCalledWith(theologyExamsHref);
     });
 
-    it("opens every game from See all", () => {
-      render(<FunScreen />);
+    it("opens every game from See all", async () => {
+      await render(<FunScreen />);
 
-      fireEvent.press(screen.getByTestId("fun-play-now-see-all"));
+      await fireEvent.press(screen.getByTestId("fun-play-now-see-all"));
 
       expect(mockPush).toHaveBeenCalledWith(funDestinationHref("all-games"));
     });
   });
 
   describe("Challenge friends", () => {
-    it("invites a friendly competition", () => {
-      render(<FunScreen />);
+    it("invites a friendly competition", async () => {
+      await render(<FunScreen />);
       const banner = screen.getByTestId("fun-challenge-friends");
 
       expect(banner).toHaveTextContent(/Make it a friendly competition\./);
@@ -256,8 +256,8 @@ describe("FunScreen", () => {
       expect(banner).toHaveProp("accessibilityHint", "Opens Challenge friends");
     });
 
-    it("keeps its trophy and friends out of VoiceOver's way", () => {
-      render(<FunScreen />);
+    it("keeps its trophy and friends out of VoiceOver's way", async () => {
+      await render(<FunScreen />);
 
       for (const art of ["fun-challenge-friends-trophy", "fun-challenge-friends-avatars"]) {
         expect(screen.getByTestId(art, { includeHiddenElements: true })).toHaveProp(
@@ -267,17 +267,17 @@ describe("FunScreen", () => {
       }
     });
 
-    it("opens the invitation", () => {
-      render(<FunScreen />);
+    it("opens the invitation", async () => {
+      await render(<FunScreen />);
 
-      fireEvent.press(screen.getByTestId("fun-challenge-friends"));
+      await fireEvent.press(screen.getByTestId("fun-challenge-friends"));
 
       expect(mockPush).toHaveBeenCalledWith(funDestinationHref("challenge-friends"));
     });
   });
 
-  it("has no section from the user's plans", () => {
-    render(<FunScreen />);
+  it("has no section from the user's plans", async () => {
+    await render(<FunScreen />);
 
     expect(screen.queryByText("From your plans")).toBeNull();
     expect(screen.queryByTestId("fun-plan-picks")).toBeNull();

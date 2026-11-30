@@ -13,21 +13,37 @@ const HEADED = reading([
 ]);
 
 describe("ReadStep", () => {
-  it("heads the reading Read", () => {
-    render(<ReadStep dayNumber={1} reading={HEADED} passageReference="Psalm 42:3-5" />);
+  it("opens with the day's title, and no Devotion heading: the tracker says it's Devotion", async () => {
+    await render(<ReadStep summary={null} reading={HEADED} passageReference="Psalm 42:3-5" />);
 
-    expect(screen.getByRole("header", { name: "Read" })).toBeVisible();
+    expect(screen.getByText("When Your Soul Is Thirsty")).toBeVisible();
+    expect(screen.queryByText("Devotion")).toBeNull();
+    expect(screen.queryByTestId("study-read-summary")).toBeNull();
   });
 
-  it("sets each paragraph under its own heading", () => {
-    render(<ReadStep dayNumber={1} reading={HEADED} passageReference="Psalm 42:3-5" />);
+  it("sets the day's summary under its title", async () => {
+    await render(
+      <ReadStep
+        summary="Hope names the pain and still looks up."
+        reading={HEADED}
+        passageReference="Psalm 42:3-5"
+      />,
+    );
+
+    expect(screen.getByTestId("study-read-summary")).toHaveTextContent(
+      "Hope names the pain and still looks up.",
+    );
+  });
+
+  it("sets each paragraph under its own heading", async () => {
+    await render(<ReadStep summary={null} reading={HEADED} passageReference="Psalm 42:3-5" />);
 
     expect(screen.getByText("Hope Is Not Denial")).toBeVisible();
     expect(screen.getByText("Real pain is named.")).toBeVisible();
   });
 
-  it("heads the passage's study Scripture study, from the paragraph headed by the passage", () => {
-    render(<ReadStep dayNumber={1} reading={HEADED} passageReference="Psalm 42:3-5" />);
+  it("heads the passage's study Scripture study, from the paragraph headed by the passage", async () => {
+    await render(<ReadStep summary={null} reading={HEADED} passageReference="Psalm 42:3-5" />);
 
     expect(screen.getByRole("header", { name: "Scripture study" })).toBeVisible();
     expect(screen.getByTestId("study-read-scripture-study")).toHaveTextContent(
@@ -35,10 +51,10 @@ describe("ReadStep", () => {
     );
   });
 
-  it("reads a plan written before headings as it always did: no headings, no Scripture study", () => {
-    render(
+  it("reads a plan written before headings as it always did: no headings, no Scripture study", async () => {
+    await render(
       <ReadStep
-        dayNumber={1}
+        summary={null}
         reading={reading([{ heading: null, content: "Psalm 42 opens with longing." }])}
         passageReference="Psalm 42:1-2"
       />,

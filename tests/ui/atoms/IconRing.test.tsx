@@ -16,14 +16,14 @@ const FillProbe = (({ fill }: { fill?: string }) => (
 )) as unknown as LucideIcon;
 
 describe("IconRing", () => {
-  it("forwards testID to the ring", () => {
-    render(<IconRing testID="a-ring" icon={Probe} />);
+  it("forwards testID to the ring", async () => {
+    await render(<IconRing testID="a-ring" icon={Probe} />);
 
     expect(screen.getByTestId("a-ring")).toBeVisible();
   });
 
-  it("is a 160pt circle with a 10pt segment-coloured band", () => {
-    render(<IconRing testID="a-ring" icon={Probe} />);
+  it("is a 160pt circle with a 10pt segment-coloured band", async () => {
+    await render(<IconRing testID="a-ring" icon={Probe} />);
 
     expect(screen.getByTestId("a-ring")).toHaveStyle({
       width: 160,
@@ -34,8 +34,8 @@ describe("IconRing", () => {
     });
   });
 
-  it("centres its icon, drawn 56pt in the accent colour", () => {
-    render(<IconRing testID="a-ring" icon={Probe} />);
+  it("centres its icon, drawn 56pt in the accent colour", async () => {
+    await render(<IconRing testID="a-ring" icon={Probe} />);
 
     expect(screen.getByTestId("a-ring")).toHaveStyle({
       alignItems: "center",
@@ -46,20 +46,20 @@ describe("IconRing", () => {
     );
   });
 
-  it("draws its icon as an outline, never filled", () => {
-    render(<IconRing testID="a-ring" icon={FillProbe} />);
+  it("draws its icon as an outline, never filled", async () => {
+    await render(<IconRing testID="a-ring" icon={FillProbe} />);
 
     expect(screen.getByTestId("icon")).toHaveTextContent("fill:none");
   });
 
-  it("draws its band in the accent when it marks something done", () => {
-    render(<IconRing testID="a-ring" icon={FillProbe} done />);
+  it("draws its band in the accent when it marks something done", async () => {
+    await render(<IconRing testID="a-ring" icon={FillProbe} done />);
 
     expect(screen.getByTestId("a-ring")).toHaveStyle({ borderColor: lightTheme.colors.accent });
   });
 
-  it("draws its band in the quiet grey otherwise", () => {
-    render(<IconRing testID="a-ring" icon={FillProbe} />);
+  it("draws its band in the quiet grey otherwise", async () => {
+    await render(<IconRing testID="a-ring" icon={FillProbe} />);
 
     expect(screen.getByTestId("a-ring")).toHaveStyle({
       borderColor: lightTheme.colors.segmentBackground,

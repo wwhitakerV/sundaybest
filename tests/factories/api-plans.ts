@@ -118,6 +118,7 @@ function dayOf(
     id: id.day(dayNumber),
     dayNumber,
     estimatedMinutes: 9,
+    summary: null,
     reading: {
       title: `Day ${dayNumber} reading`,
       paragraphs: [{ heading: `Idea ${dayNumber}`, content: `The reading for day ${dayNumber}.` }],

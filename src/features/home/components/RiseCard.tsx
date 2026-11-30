@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { type SharedValue } from "react-native-reanimated";
 import { Play, Timer } from "lucide-react-native";
 
+import { FEATURE_ARTWORK_RADIUS } from "@/entities/plan";
 import { RiseStillBoard } from "@/entities/rise";
 import { pillHitSlop, space } from "@/theme";
 import { Button } from "@/ui/atoms/Button";
@@ -32,7 +33,7 @@ export type RiseCardProps = {
 
 /**
  * Today's game on Home, flat on the page (`Card`: no edge, no shadow, square, its words in line with the page's) —
- * "DAILY TRIVIA GAME" over its name — as a game's store screenshot: a run under way, from
+ * its name under the section's own label — as a game's store screenshot: a run under way, from
  * the game itself — its third pair half a second from the line, the wrong
  * answer painted over, the question in the sky, the rules stuck on as
  * callouts (`RiseKeyArt`), painted and stuck on the first time it's seen
@@ -65,34 +66,33 @@ export function RiseCard({
       onPress={onPress}
       style={styles.card}
     >
-      {key && (
-        <RiseKeyArt
-          art={key}
-          width={card.width}
-          height={card.height}
-          artRef={reveal.artRef}
-          onArtLayout={reveal.onArtLayout}
-          paintStyle={reveal.paintStyle}
-          fingerStyle={reveal.fingerStyle}
-          correctStyle={reveal.correctStyle}
-          wrongStyle={reveal.wrongStyle}
-          onBoardError={onBoardError}
-        />
-      )}
-      {card.art?.kind === "today" && (
-        <RiseStillBoard
-          game={card.art.game}
-          finger={null}
-          width={card.width}
-          height={card.height}
-          onError={onBoardError}
-        />
-      )}
+      <View style={styles.art}>
+        {key && (
+          <RiseKeyArt
+            art={key}
+            width={card.width}
+            height={card.height}
+            artRef={reveal.artRef}
+            onArtLayout={reveal.onArtLayout}
+            paintStyle={reveal.paintStyle}
+            fingerStyle={reveal.fingerStyle}
+            correctStyle={reveal.correctStyle}
+            wrongStyle={reveal.wrongStyle}
+            onBoardError={onBoardError}
+          />
+        )}
+        {card.art?.kind === "today" && (
+          <RiseStillBoard
+            game={card.art.game}
+            finger={null}
+            width={card.width}
+            height={card.height}
+            onError={onBoardError}
+          />
+        )}
+      </View>
       <View style={styles.words}>
         <View style={styles.title}>
-          <MonoLabel variant="labelTracked" tone="accent">
-            DAILY TRIVIA GAME
-          </MonoLabel>
           <View style={styles.name}>
             <DisplayTitle variant="page" accessibilityRole="header">
               RISE
@@ -142,8 +142,10 @@ export function RiseCard({
 }
 
 const styles = StyleSheet.create({
-  // Flat on the page: no edge, no shadow, no corners — the art square, the words in line with the page's.
+  // Flat on the page: no edge, no shadow — the words in line with the page's.
   card: { overflow: "hidden", borderRadius: 0 },
+  // The art's corners are the plan artwork's, so the page's two pictures match.
+  art: { overflow: "hidden", borderRadius: FEATURE_ARTWORK_RADIUS },
   words: { paddingVertical: space[20], gap: space[16] },
   title: { gap: space[4] },
   name: { flexDirection: "row", alignItems: "center", gap: space[12] },

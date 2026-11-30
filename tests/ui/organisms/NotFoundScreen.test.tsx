@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@tests/helpers/render";
 
 import { NotFoundScreen } from "@/ui/organisms/NotFoundScreen";
 
-function setup(onAction = jest.fn()) {
-  render(
+async function setup(onAction = jest.fn()) {
+  await render(
     <NotFoundScreen
       testID="missing-screen"
       title="Plan not found"
@@ -16,30 +16,30 @@ function setup(onAction = jest.fn()) {
 }
 
 describe("NotFoundScreen", () => {
-  it("renders the root with its testID", () => {
-    setup();
+  it("renders the root with its testID", async () => {
+    await setup();
     expect(screen.getByTestId("missing-screen")).toBeVisible();
   });
 
-  it("announces the title as a header", () => {
-    setup();
+  it("announces the title as a header", async () => {
+    await setup();
     expect(screen.getByRole("header", { name: "Plan not found" })).toBeVisible();
   });
 
-  it("shows the message", () => {
-    setup();
+  it("shows the message", async () => {
+    await setup();
     expect(screen.getByText("It may have been removed.")).toBeVisible();
   });
 
-  it("names the action by its label", () => {
-    setup();
+  it("names the action by its label", async () => {
+    await setup();
     expect(screen.getByRole("button", { name: "Back to plans" })).toBeVisible();
     expect(screen.getByTestId("missing-screen-action")).toBeVisible();
   });
 
-  it("calls onAction once when the action is pressed", () => {
-    const onAction = setup();
-    fireEvent.press(screen.getByTestId("missing-screen-action"));
+  it("calls onAction once when the action is pressed", async () => {
+    const onAction = await setup();
+    await fireEvent.press(screen.getByTestId("missing-screen-action"));
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 });

@@ -9,6 +9,7 @@ export type SFProBodyVariant =
   | "reading"
   | "detail"
   | "rowDetail"
+  | "rowDetailStrong"
   | "result"
   | "letter";
 
@@ -30,6 +31,8 @@ function typeFor(typography: Theme["typography"], variant: SFProBodyVariant) {
       return typography.cardDetail;
     case "rowDetail":
       return typography.rowDetail;
+    case "rowDetailStrong":
+      return typography.rowDetailStrong;
     case "result":
       return typography.resultTitle;
     case "letter":

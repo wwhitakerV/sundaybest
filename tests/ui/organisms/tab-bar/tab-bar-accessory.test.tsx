@@ -46,48 +46,48 @@ beforeEach(() => {
 });
 
 describe("tab bar accessory", () => {
-  it("puts a screen's button in the tab bar while it asks", () => {
-    render(tree(true, () => undefined));
+  it("puts a screen's button in the tab bar while it asks", async () => {
+    await render(tree(true, () => undefined));
 
     expect(screen.getByText("Continue Day 2")).toBeOnTheScreen();
   });
 
-  it("leaves the tab bar alone while it doesn't", () => {
-    render(tree(false, () => undefined));
+  it("leaves the tab bar alone while it doesn't", async () => {
+    await render(tree(false, () => undefined));
 
     expect(screen.getByTestId("probe-accessory")).toHaveTextContent("none");
   });
 
-  it("takes the button back when the screen stops asking", () => {
-    const view = render(tree(true, () => undefined));
+  it("takes the button back when the screen stops asking", async () => {
+    const view = await render(tree(true, () => undefined));
 
-    view.rerender(tree(false, () => undefined));
-
-    expect(screen.getByTestId("probe-accessory")).toHaveTextContent("none");
-  });
-
-  it("takes it back when the screen goes away", () => {
-    const view = render(tree(true, () => undefined));
-
-    view.rerender(tree(true, () => undefined, false));
+    await view.rerender(tree(false, () => undefined));
 
     expect(screen.getByTestId("probe-accessory")).toHaveTextContent("none");
   });
 
-  it("only while the screen asking is the one shown", () => {
+  it("takes it back when the screen goes away", async () => {
+    const view = await render(tree(true, () => undefined));
+
+    await view.rerender(tree(true, () => undefined, false));
+
+    expect(screen.getByTestId("probe-accessory")).toHaveTextContent("none");
+  });
+
+  it("only while the screen asking is the one shown", async () => {
     jest.mocked(useIsFocused).mockReturnValue(false);
-    render(tree(true, () => undefined));
+    await render(tree(true, () => undefined));
 
     expect(screen.getByTestId("probe-accessory")).toHaveTextContent("none");
   });
 
-  it("does what the screen's button does now, not what it did when first asked", () => {
+  it("does what the screen's button does now, not what it did when first asked", async () => {
     const first = jest.fn();
     const latest = jest.fn();
-    const view = render(tree(true, first));
-    view.rerender(tree(true, latest));
+    const view = await render(tree(true, first));
+    await view.rerender(tree(true, latest));
 
-    fireEvent.press(screen.getByTestId("probe-accessory"));
+    await fireEvent.press(screen.getByTestId("probe-accessory"));
 
     expect(latest).toHaveBeenCalledTimes(1);
     expect(first).not.toHaveBeenCalled();

@@ -24,28 +24,28 @@ function scopeUnder(arrival: HeaderArrival) {
 }
 
 describe("HeaderEntranceScope", () => {
-  it("lets its header buttons animate in until told otherwise", () => {
-    render(scopeUnder({ routeKey: undefined, count: 0, animate: false }));
+  it("lets its header buttons animate in until told otherwise", async () => {
+    await render(scopeUnder({ routeKey: undefined, count: 0, animate: false }));
 
     expect(screen.getByTestId("entrance")).toHaveTextContent("0 animate");
   });
 
-  it("brings its header buttons in afresh, animated, when its screen is arrived at that way", () => {
-    render(scopeUnder({ routeKey: "home-index", count: 3, animate: true }));
+  it("brings its header buttons in afresh, animated, when its screen is arrived at that way", async () => {
+    await render(scopeUnder({ routeKey: "home-index", count: 3, animate: true }));
 
     expect(screen.getByTestId("entrance")).toHaveTextContent("1 animate");
   });
 
-  it("brings them in afresh and still when its screen is switched to from another tab root", () => {
-    render(scopeUnder({ routeKey: "home-index", count: 3, animate: false }));
+  it("brings them in afresh and still when its screen is switched to from another tab root", async () => {
+    await render(scopeUnder({ routeKey: "home-index", count: 3, animate: false }));
 
     expect(screen.getByTestId("entrance")).toHaveTextContent("1 still");
   });
 
-  it("holds its header still while other screens are arrived at", () => {
-    const view = render(scopeUnder({ routeKey: "home-index", count: 3, animate: false }));
+  it("holds its header still while other screens are arrived at", async () => {
+    const view = await render(scopeUnder({ routeKey: "home-index", count: 3, animate: false }));
 
-    view.rerender(scopeUnder({ routeKey: "plan", count: 4, animate: true }));
+    await view.rerender(scopeUnder({ routeKey: "plan", count: 4, animate: true }));
 
     expect(screen.getByTestId("entrance")).toHaveTextContent("1 still");
   });

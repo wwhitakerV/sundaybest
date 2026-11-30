@@ -133,4 +133,46 @@ export const DEVICE_MIGRATIONS: readonly Migration[] = [
       await db.execute(`DROP TABLE IF EXISTS plan_modes`);
     },
   },
+  {
+    version: 14,
+    name: "plan-planets-seen",
+    async up(db) {
+      // How each plan's planet looked when the reader last saw it. Kept as it
+      // ran, since migrations only go forward; 15 drops it (ADR 0057).
+      await db.execute(`
+        CREATE TABLE plan_planets_seen (
+          user_id TEXT NOT NULL,
+          plan_id TEXT NOT NULL,
+          snapshot TEXT NOT NULL,
+          seen_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, plan_id)
+        )
+      `);
+    },
+  },
+  {
+    version: 15,
+    name: "drop-plan-planets-seen",
+    async up(db) {
+      // A plan's planet now plays its latest change on every visit (ADR 0057): nothing reads it.
+      await db.execute(`DROP TABLE IF EXISTS plan_planets_seen`);
+    },
+  },
+  {
+    version: 16,
+    name: "planets-seen",
+    async up(db) {
+      // How each plan's planet looked when the reader last saw it, anywhere: a
+      // page plays only what's changed since (ADR 0057).
+      await db.execute(`
+        CREATE TABLE planets_seen (
+          user_id TEXT NOT NULL,
+          plan_id TEXT NOT NULL,
+          snapshot TEXT NOT NULL,
+          seen_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, plan_id)
+        )
+      `);
+    },
+  },
 ];

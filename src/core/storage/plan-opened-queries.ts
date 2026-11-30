@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { SESSION_GC_TIME } from "@/core/api/query-options";
 import { useCurrentUserQuery } from "@/core/api/reader-queries";
 import { getPlansOpened, markPlanOpened } from "./plans-opened";
 
@@ -10,13 +11,22 @@ function openedKey(userId: string | null) {
   return ["local", "plans-opened", userId ?? "no-user"] as const;
 }
 
+/** How the phone's plans-opened record is read: by a page, or warmed at launch (`LaunchWarmup`). */
+export function plansOpenedQueryOptions(userId: string) {
+  return {
+    queryKey: openedKey(userId),
+    queryFn: () => getPlansOpened(userId),
+    gcTime: SESSION_GC_TIME,
+  };
+}
+
 /** When this reader last opened each plan on this phone, by plan — none until the phone's said. */
 export function usePlansOpened(): Readonly<Record<string, string>> {
   const me = useCurrentUserQuery();
   const userId = me.data?.user.id ?? null;
   const query = useQuery({
+    ...plansOpenedQueryOptions(userId ?? ""),
     queryKey: openedKey(userId),
-    queryFn: () => getPlansOpened(userId!),
     enabled: userId !== null,
   });
   return query.data ?? NONE;

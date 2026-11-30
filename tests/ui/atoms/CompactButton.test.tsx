@@ -11,14 +11,16 @@ import { CompactButton } from "@/ui/atoms/CompactButton";
 const Marker = (() => <Text>→</Text>) as unknown as LucideIcon;
 
 describe("CompactButton", () => {
-  it("sits centred in its row by default", () => {
-    render(<CompactButton testID="a-compact" label="Go" tone="light" onPress={() => undefined} />);
+  it("sits centred in its row by default", async () => {
+    await render(
+      <CompactButton testID="a-compact" label="Go" tone="light" onPress={() => undefined} />,
+    );
 
     expect(screen.getByTestId("a-compact")).toHaveStyle({ alignSelf: "center" });
   });
 
-  it("can sit at the start of its row instead", () => {
-    render(
+  it("can sit at the start of its row instead", async () => {
+    await render(
       <CompactButton
         testID="a-compact"
         label="Go"
@@ -31,8 +33,8 @@ describe("CompactButton", () => {
     expect(screen.getByTestId("a-compact")).toHaveStyle({ alignSelf: "flex-start" });
   });
 
-  it("shows its label, and is named by it", () => {
-    render(
+  it("shows its label, and is named by it", async () => {
+    await render(
       <CompactButton
         testID="a-compact"
         label="Continue Day 2"
@@ -45,8 +47,8 @@ describe("CompactButton", () => {
     expect(screen.getByTestId("a-compact")).toHaveAccessibleName("Continue Day 2");
   });
 
-  it("is white with dark words on a dark colour", () => {
-    render(
+  it("is white with dark words on a dark colour", async () => {
+    await render(
       <CompactButton
         testID="a-compact"
         label="Go"
@@ -60,24 +62,26 @@ describe("CompactButton", () => {
     expect(screen.getByText("Go")).toHaveStyle({ color: "#08090A" });
   });
 
-  it("is black with white words on a light colour", () => {
-    render(<CompactButton testID="a-compact" label="Go" tone="dark" onPress={() => undefined} />);
+  it("is black with white words on a light colour", async () => {
+    await render(
+      <CompactButton testID="a-compact" label="Go" tone="dark" onPress={() => undefined} />,
+    );
 
     expect(screen.getByTestId("a-compact")).toHaveStyle({ backgroundColor: "#08090A" });
     expect(screen.getByText("Go")).toHaveStyle({ color: "#FFFFFF" });
   });
 
-  it("calls onPress when pressed", () => {
+  it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
-    render(<CompactButton testID="a-compact" label="Go" tone="light" onPress={onPress} />);
+    await render(<CompactButton testID="a-compact" label="Go" tone="light" onPress={onPress} />);
 
-    fireEvent.press(screen.getByTestId("a-compact"));
+    await fireEvent.press(screen.getByTestId("a-compact"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("can show just its icon, in a circle, still named by its label", () => {
-    render(
+  it("can show just its icon, in a circle, still named by its label", async () => {
+    await render(
       <CompactButton
         testID="a-compact"
         label="Continue Day 2"
@@ -93,8 +97,8 @@ describe("CompactButton", () => {
     expect(screen.getByTestId("a-compact")).toHaveStyle({ width: 44, height: 44 });
   });
 
-  it("puts its icon before the label by default", () => {
-    render(
+  it("puts its icon before the label by default", async () => {
+    await render(
       <CompactButton
         testID="a-compact"
         label="Play now"
@@ -107,8 +111,8 @@ describe("CompactButton", () => {
     expect(screen.getByTestId("a-compact")).toHaveTextContent("→Play now");
   });
 
-  it("can put its icon after the label, as a way forward", () => {
-    render(
+  it("can put its icon after the label, as a way forward", async () => {
+    await render(
       <CompactButton
         testID="a-compact"
         label="Play now"
@@ -122,8 +126,10 @@ describe("CompactButton", () => {
     expect(screen.getByTestId("a-compact")).toHaveTextContent("Play now→");
   });
 
-  it("is soft: the segment fill and a 1pt container border, with dark words", () => {
-    render(<CompactButton testID="a-compact" label="Go" tone="soft" onPress={() => undefined} />);
+  it("is soft: the segment fill and a 1pt container border, with dark words", async () => {
+    await render(
+      <CompactButton testID="a-compact" label="Go" tone="soft" onPress={() => undefined} />,
+    );
 
     expect(screen.getByTestId("a-compact")).toHaveStyle({
       backgroundColor: lightTheme.colors.segmentBackground,

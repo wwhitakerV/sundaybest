@@ -6,9 +6,9 @@ const LOW_LEVEL = 20;
 /**
  * How the battery is drawn: a brush stroke as long as the charge — never
  * figures, which would claim a precision iOS doesn't give apps (its level
- * comes in 5% steps) — red when low, else ink; hollow in Low Power Mode; a
- * bolt after it while it's on the charger. `spoken` is how
- * VoiceOver reads it. Nothing when the phone can't say.
+ * comes in 5% steps) — red when low, else ink; a bolt after it while it's
+ * on the charger. Drawn the same in Low Power Mode, which only VoiceOver
+ * says (`spoken`, how it reads it). Nothing when the phone can't say.
  */
 export function describeBattery(power: PowerState | null) {
   if (!power) return null;
@@ -22,7 +22,6 @@ export function describeBattery(power: PowerState | null) {
   return {
     level: power.level,
     tone,
-    hollow: power.lowPower,
     charging: onCharger,
     spoken,
   } as const;

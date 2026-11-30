@@ -18,60 +18,32 @@ function testIDsInOrder(node: Rendered | Rendered[]): string[] {
 }
 
 describe("StudyHeader", () => {
-  it("shows the day context as the header title", () => {
-    render(
-      <StudyHeader
-        testID="a-study-header"
-        day={2}
-        totalDays={6}
-        onClose={() => undefined}
-        onTextSize={() => undefined}
-      />,
-    );
-
-    expect(screen.getByText("Day 2 of 6")).toBeVisible();
-  });
-
-  it("calls onClose when the close button is pressed", () => {
+  it("calls onClose when the close button is pressed", async () => {
     const onClose = jest.fn();
-    render(
-      <StudyHeader
-        testID="a-study-header"
-        day={2}
-        totalDays={6}
-        onClose={onClose}
-        onTextSize={() => undefined}
-      />,
+    await render(
+      <StudyHeader testID="a-study-header" onClose={onClose} onTextSize={() => undefined} />,
     );
 
-    fireEvent.press(screen.getByTestId("a-study-header-close-button"));
+    await fireEvent.press(screen.getByTestId("a-study-header-close-button"));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onTextSize when the text-size button is pressed", () => {
+  it("calls onTextSize when the text-size button is pressed", async () => {
     const onTextSize = jest.fn();
-    render(
-      <StudyHeader
-        testID="a-study-header"
-        day={2}
-        totalDays={6}
-        onClose={() => undefined}
-        onTextSize={onTextSize}
-      />,
+    await render(
+      <StudyHeader testID="a-study-header" onClose={() => undefined} onTextSize={onTextSize} />,
     );
 
-    fireEvent.press(screen.getByTestId("a-study-header-text-size-button"));
+    await fireEvent.press(screen.getByTestId("a-study-header-text-size-button"));
 
     expect(onTextSize).toHaveBeenCalledTimes(1);
   });
 
-  it("shows a 4-segment step tracker at the given step", () => {
-    render(
+  it("shows a 4-segment step tracker at the given step", async () => {
+    await render(
       <StudyHeader
         testID="a-study-header"
-        day={2}
-        totalDays={6}
         step={1}
         onClose={() => undefined}
         onTextSize={() => undefined}
@@ -83,30 +55,26 @@ describe("StudyHeader", () => {
     expect(screen.queryByTestId("a-study-header-progress-segment-4")).toBeNull();
   });
 
-  it("shows the Read/Scripture/Reflect/Pray labels beneath the tracker", () => {
-    render(
+  it("shows the Devotion/Scripture/Reflect/Pray labels beneath the tracker", async () => {
+    await render(
       <StudyHeader
         testID="a-study-header"
-        day={2}
-        totalDays={6}
         step={1}
         onClose={() => undefined}
         onTextSize={() => undefined}
       />,
     );
 
-    expect(screen.getByText("Read")).toBeVisible();
+    expect(screen.getByText("Devotion")).toBeVisible();
     expect(screen.getByText("Scripture")).toBeVisible();
     expect(screen.getByText("Reflect")).toBeVisible();
     expect(screen.getByText("Pray")).toBeVisible();
   });
 
-  it("colours the active step's label black and the rest grey", () => {
-    render(
+  it("colours the active step's label black and the rest grey", async () => {
+    await render(
       <StudyHeader
         testID="a-study-header"
-        day={2}
-        totalDays={6}
         step={1}
         onClose={() => undefined}
         onTextSize={() => undefined}
@@ -124,26 +92,22 @@ describe("StudyHeader", () => {
     });
   });
 
-  it("hides the labels when step is omitted", () => {
-    render(
+  it("hides the labels when step is omitted", async () => {
+    await render(
       <StudyHeader
         testID="a-study-header"
-        day={2}
-        totalDays={6}
         onClose={() => undefined}
         onTextSize={() => undefined}
       />,
     );
 
-    expect(screen.queryByText("Read")).toBeNull();
+    expect(screen.queryByText("Devotion")).toBeNull();
   });
 
-  it("puts the close button on the left and the text-size button on the right", () => {
-    render(
+  it("puts the close button on the left and the text-size button on the right", async () => {
+    await render(
       <StudyHeader
         testID="a-study-header"
-        day={2}
-        totalDays={6}
         onClose={() => undefined}
         onTextSize={() => undefined}
       />,

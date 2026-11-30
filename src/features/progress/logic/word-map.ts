@@ -1,10 +1,5 @@
 import type { ApiWordPassage } from "@/core/api/contracts";
-import { BIBLE_BOOKS, OLD_TESTAMENT_BOOKS } from "./bible-books";
-
-/** The longest book, by chapters: Psalms, at the map's full height. */
-const MOST_CHAPTERS = 150;
-/** The shortest line's share of the tallest, so a one-chapter book still shows beside Psalms. */
-const LEAST_SHARE = 0.14;
+import { BIBLE_BOOKS, OLD_TESTAMENT_BOOKS, bookLineShare } from "@/entities/scripture";
 
 /** A book's line on the map: its height as a share of the tallest, and whether it's been studied. */
 export type MapLine = { book: string; share: number; studied: boolean; newTestament: boolean };
@@ -29,7 +24,7 @@ export const WORD_EMPTY = "Your first passage will appear here.";
 export function describeMapLines(studied: ReadonlySet<string>): MapLine[] {
   return BIBLE_BOOKS.map((book, index) => ({
     book: book.name,
-    share: LEAST_SHARE + (1 - LEAST_SHARE) * Math.sqrt(book.chapters / MOST_CHAPTERS),
+    share: bookLineShare(book.chapters),
     studied: studied.has(book.name),
     newTestament: index >= OLD_TESTAMENT_BOOKS,
   }));

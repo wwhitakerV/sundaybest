@@ -36,28 +36,28 @@ beforeEach(() => {
 });
 
 describe("TextSizeScreen", () => {
-  it("opens Bible translation from the preview's translation pill, in Settings' own stack", () => {
-    render(<TextSizeScreen />);
+  it("opens Bible translation from the preview's translation pill, in Settings' own stack", async () => {
+    await render(<TextSizeScreen />);
 
-    fireEvent.press(screen.getByRole("button", { name: /^Bible translation:/ }));
+    await fireEvent.press(screen.getByRole("button", { name: /^Bible translation:/ }));
 
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/settings/bible-translation");
   });
 
-  it("is addressable as text-size-screen", () => {
-    render(<TextSizeScreen />);
+  it("is addressable as text-size-screen", async () => {
+    await render(<TextSizeScreen />);
 
     expect(screen.getByTestId("text-size-screen")).toBeVisible();
   });
 
-  it("shows the title", () => {
-    render(<TextSizeScreen />);
+  it("shows the title", async () => {
+    await render(<TextSizeScreen />);
 
     expect(screen.getByText("Text size")).toBeVisible();
   });
 
   it("previews Scripture as the Daily Study sets it: its reference, translation, and verse", async () => {
-    render(<TextSizeScreen />);
+    await render(<TextSizeScreen />);
 
     const preview = within(await screen.findByTestId("text-size-preview"));
     expect(preview.getByText("Philippians 4:6")).toBeVisible();
@@ -77,7 +77,7 @@ describe("TextSizeScreen", () => {
         HttpResponse.json({ settings: someSettings({ bibleTranslation: "KJV" }) }),
       ),
     );
-    render(<TextSizeScreen />);
+    await render(<TextSizeScreen />);
 
     await waitFor(() =>
       expect(screen.getByTestId("text-size-preview-verse")).toHaveTextContent(
@@ -89,7 +89,7 @@ describe("TextSizeScreen", () => {
 
   it("grows the preview the moment a larger size is picked, before the server answers", async () => {
     server.use(http.patch(`${API_URL}/v1/me/settings`, () => new Promise<never>(() => undefined)));
-    render(<TextSizeScreen />);
+    await render(<TextSizeScreen />);
     await waitFor(() =>
       expect(screen.getByTestId("text-size-options-default")).toHaveProp("accessibilityState", {
         checked: true,
@@ -100,7 +100,7 @@ describe("TextSizeScreen", () => {
       screen.getByTestId("text-size-preview-verse").props.style as StyleProp<TextStyle>,
     ).fontSize;
 
-    fireEvent.press(screen.getByTestId("text-size-options-extraLarge"));
+    await fireEvent.press(screen.getByTestId("text-size-options-extraLarge"));
 
     await waitFor(() =>
       expect(
@@ -111,8 +111,8 @@ describe("TextSizeScreen", () => {
     );
   });
 
-  it("sets its explanatory note as its footnote, in the darker supporting grey", () => {
-    render(<TextSizeScreen />);
+  it("sets its explanatory note as its footnote, in the darker supporting grey", async () => {
+    await render(<TextSizeScreen />);
 
     expect(screen.getByText(/This changes text throughout SundayBest/)).toHaveStyle({
       color: lightTheme.colors.textSupporting,
@@ -121,7 +121,7 @@ describe("TextSizeScreen", () => {
   });
 
   it("marks the size the reader chose", async () => {
-    render(<TextSizeScreen />);
+    await render(<TextSizeScreen />);
 
     await waitFor(() =>
       expect(screen.getByTestId("text-size-options-default")).toHaveProp("accessibilityState", {
@@ -139,7 +139,7 @@ describe("TextSizeScreen", () => {
         return HttpResponse.json({ settings: someSettings({ textSize: "large" }) });
       }),
     );
-    render(<TextSizeScreen />);
+    await render(<TextSizeScreen />);
     await waitFor(() =>
       expect(screen.getByTestId("text-size-options-large")).toHaveProp("accessibilityState", {
         checked: false,
@@ -147,21 +147,21 @@ describe("TextSizeScreen", () => {
       }),
     );
 
-    fireEvent.press(screen.getByTestId("text-size-options-large"));
+    await fireEvent.press(screen.getByTestId("text-size-options-large"));
 
     await waitFor(() => expect(sent).toEqual([{ textSize: "large" }]));
   });
 
-  it("goes back to Settings when Back is pressed", () => {
-    render(<TextSizeScreen />);
+  it("goes back to Settings when Back is pressed", async () => {
+    await render(<TextSizeScreen />);
 
-    fireEvent.press(screen.getByTestId("text-size-back-button"));
+    await fireEvent.press(screen.getByTestId("text-size-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it("ticks as the choice changes, and not for the one already chosen", async () => {
-    render(<TextSizeScreen />);
+    await render(<TextSizeScreen />);
     await waitFor(() =>
       expect(screen.getByTestId("text-size-options-large")).toHaveProp("accessibilityState", {
         checked: false,
@@ -170,10 +170,10 @@ describe("TextSizeScreen", () => {
     );
     jest.mocked(selectionFeedback).mockClear();
 
-    fireEvent.press(screen.getByTestId("text-size-options-default"));
+    await fireEvent.press(screen.getByTestId("text-size-options-default"));
     expect(selectionFeedback).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByTestId("text-size-options-large"));
+    await fireEvent.press(screen.getByTestId("text-size-options-large"));
     expect(selectionFeedback).toHaveBeenCalledTimes(1);
   });
 });

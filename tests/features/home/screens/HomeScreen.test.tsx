@@ -4,11 +4,14 @@ import type * as ExpoRouter from "expo-router";
 
 import { aPlan } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
+import { holdRequests } from "@tests/mocks/hold-requests";
 import { studyHref } from "@/entities/plan";
+import { addDevMenuItem } from "@/core/dev-menu/dev-menu";
 import { openShareSheet } from "@/core/sharing/share-sheet";
 import { HomeScreen } from "@/features/home/screens/HomeScreen";
 import { ScrollToTopProvider, useScrollToTop } from "@/ui/organisms/status-bar/scroll-to-top";
 import { forgetLikedVerses } from "@tests/mocks/liked-verses";
+import { forgetMomentsSeen } from "@tests/mocks/moments-seen";
 import { lightTheme } from "@/theme/tokens";
 import { flags } from "@/core/config/flags";
 import * as tabBarAccessory from "@/ui/organisms/tab-bar/tab-bar-accessory";
@@ -19,6 +22,17 @@ import { ScrollView, StyleSheet, type StyleProp, type ViewStyle } from "react-na
 jest.mock("@/core/storage/liked-verses", () =>
   jest.requireActual<object>("@tests/mocks/liked-verses"),
 );
+
+// Whether the welcome's been had lives in the device database: here, in memory.
+jest.mock("@/core/storage/moments-seen", () =>
+  jest.requireActual<object>("@tests/mocks/moments-seen"),
+);
+
+// The developer menu's items, kept so a test can pick one, as a shake of the phone does.
+jest.mock("@/core/dev-menu/dev-menu", () => ({
+  ...jest.requireActual<object>("@/core/dev-menu/dev-menu"),
+  addDevMenuItem: jest.fn(),
+}));
 
 jest.mock("@/core/sharing/share-sheet", () => ({
   openShareSheet: jest.fn(() => Promise.resolve()),
@@ -74,7 +88,7 @@ afterEach(() => jest.restoreAllMocks());
 
 async function renderHome(plans: Parameters<typeof servePlans>[0] = [ACTIVE, FINISHED, SAMPLE]) {
   servePlans(plans);
-  render(<HomeScreen />);
+  await render(<HomeScreen />);
   await waitFor(() => expect(screen.queryByTestId("home-content-pending")).toBeNull(), {
     timeout: 10000,
   });
@@ -88,109 +102,114 @@ beforeEach(() => {
 });
 
 describe("HomeScreen", () => {
-  it("is addressable as home-tab-screen", () => {
+  it("is addressable as home-tab-screen", async () => {
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    await render(<HomeScreen />);
 
     expect(screen.getByTestId("home-tab-screen")).toBeVisible();
   });
 
-  it("shows the wordmark", () => {
+  it("shows the wordmark", async () => {
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    await render(<HomeScreen />);
 
     expect(screen.getByLabelText("SundayBest")).toBeVisible();
   });
 
-  it("shows its plans' shape while they're on their way", () => {
+  it("shows its plans' shape while they're on their way", async () => {
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    holdRequests();
+    await render(<HomeScreen />);
 
     expect(screen.getByTestId("home-content-pending")).toBeOnTheScreen();
   });
 
-  it("lets its content scroll up over the fixed header, not under it", () => {
+  it("lets its content scroll up over the fixed header, not under it", async () => {
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    await render(<HomeScreen />);
 
     // A scroll view clips its content to its own frame unless told not to;
     // unclipped, content scrolled past its top keeps drawing over the header.
     expect(screen.getByTestId("home-tab-scroll")).toHaveStyle({ overflow: "visible" });
   });
 
-  it("leaves snapping a let-go collapse to iOS — free above it and below it", () => {
+  it("leaves a let-go scroll free, with nowhere to snap to", async () => {
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    await render(<HomeScreen />);
 
-    const scroll = screen.getByTestId("home-tab-scroll");
-    expect(scroll).toHaveProp("snapToStart", false);
-    expect(scroll).toHaveProp("snapToEnd", false);
+    expect(screen.getByTestId("home-tab-scroll").props.snapToOffsets).toBeUndefined();
   });
 
   describe("for a newcomer, with no plans of their own", () => {
-    it("gives them one page of words: no hero, no verse, no sample", async () => {
-      await renderHome([SAMPLE]);
+    /** Home for a newcomer: the welcome, once the phone has said whether it's been seen. */
+    async function renderWelcome() {
+      forgetMomentsSeen();
+      servePlans([SAMPLE]);
+      await render(<HomeScreen />);
+      return screen.findByTestId("home-onboarding", undefined, { timeout: 10000 });
+    }
 
-      expect(screen.getByTestId("home-onboarding")).toBeOnTheScreen();
+    it("gives them one page of words: no hero and no verse", async () => {
+      await renderWelcome();
+
       expect(screen.queryByTestId("home-tab-start-here")).toBeNull();
       expect(screen.queryByTestId("home-verse")).toBeNull();
-      expect(screen.queryByText(SAMPLE.title)).toBeNull();
-      expect(screen.queryByText(/sample/i)).toBeNull();
     });
 
-    it("says what SundayBest is, what a day holds, and what to do", async () => {
-      await renderHome([SAMPLE]);
+    it("says what SundayBest is, and what a day of it holds", async () => {
+      const page = within(await renderWelcome());
 
-      const page = within(screen.getByTestId("home-onboarding"));
       expect(
-        page.getByText("SundayBest turns a sermon into a few minutes of study each day."),
-      ).toBeVisible();
+        page.getByLabelText("Turn the sermons you love into daily Bible studies."),
+      ).toBeOnTheScreen();
       expect(
-        page.getByText(
-          "Each day brings a reading, the Scripture behind it, a question to sit with, and a prayer, so what you heard stays with you.",
+        page.getByLabelText(
+          "Read the teaching. Explore the Scripture. Reflect on what matters. Make time for prayer.",
         ),
-      ).toBeVisible();
-      expect(page.getByText("Start with a sermon you want to remember.")).toBeVisible();
+      ).toBeOnTheScreen();
     });
 
     it("never guesses when they heard the sermon", async () => {
-      await renderHome([SAMPLE]);
+      await renderWelcome();
 
       expect(screen.queryByText(/last Sunday/i)).toBeNull();
     });
 
-    it("has one button, Add a sermon, under its words", async () => {
-      await renderHome([SAMPLE]);
+    it("has its button, Add your first sermon, under its words", async () => {
+      await renderWelcome();
 
-      const page = within(screen.getByTestId("home-onboarding"));
-      const add = screen.getByTestId("home-tab-add-sermon-button");
-      const buttons = page.getAllByRole("button");
-      expect(buttons).toHaveLength(1);
-      expect(buttons[0]).toBe(add);
-      expect(add).toHaveAccessibleName("Add a sermon");
+      expect(
+        screen.getByTestId("home-tab-add-sermon-button", { includeHiddenElements: true }),
+      ).toHaveAccessibleName("Add your first sermon");
       const order = screen
-        .getAllByTestId(/^home-(onboarding-words|tab-add-sermon-button)$/)
+        .getAllByTestId(/^home-(onboarding-words|tab-add-sermon-button)$/, {
+          includeHiddenElements: true,
+        })
         .map((element) => String(element.props.testID));
       expect(order).toEqual(["home-onboarding-words", "home-tab-add-sermon-button"]);
     });
 
-    it("opens New Plan when Add a sermon is pressed", async () => {
-      await renderHome([SAMPLE]);
+    it("opens New Plan when Add your first sermon is pressed", async () => {
+      await renderWelcome();
 
-      fireEvent.press(screen.getByTestId("home-tab-add-sermon-button"));
+      await fireEvent.press(
+        screen.getByTestId("home-tab-add-sermon-button", { includeHiddenElements: true }),
+      );
 
       expect(mockPush).toHaveBeenCalledWith("/(plan-creation)/paste-sermon");
     });
 
-    it("sets its words low on the page, above the button, as a note is", async () => {
-      await renderHome([SAMPLE]);
+    it("offers our ready-made plans instead", async () => {
+      await renderWelcome();
 
-      expect(screen.getByTestId("home-onboarding")).toHaveStyle({ justifyContent: "flex-end" });
+      expect(
+        screen.getByTestId("home-onboarding-samples", { includeHiddenElements: true }),
+      ).toHaveTextContent("Or try one of ours");
     });
 
-    it("asks the tab bar to leave out its plus: the page's own button does just that", async () => {
-      const hide = jest.spyOn(tabBarAccessory, "useHideTabBarFab");
-      await renderHome([SAMPLE]);
+    it("is the whole screen: the tab bar steps away", async () => {
+      const hide = jest.spyOn(tabBarAccessory, "useHideTabBar");
+      await renderWelcome();
 
       expect(hide).toHaveBeenLastCalledWith(true);
     });
@@ -231,13 +250,13 @@ describe("HomeScreen", () => {
     it("navigates to New Plan when Add a sermon is pressed", async () => {
       await renderHome([FINISHED]);
 
-      fireEvent.press(screen.getByTestId("home-tab-add-sermon-button"));
+      await fireEvent.press(screen.getByTestId("home-tab-add-sermon-button"));
 
       expect(mockPush).toHaveBeenCalledWith("/(plan-creation)/paste-sermon");
     });
 
-    it("keeps the tab bar's plus", async () => {
-      const hide = jest.spyOn(tabBarAccessory, "useHideTabBarFab");
+    it("keeps the tab bar", async () => {
+      const hide = jest.spyOn(tabBarAccessory, "useHideTabBar");
       await renderHome([FINISHED]);
 
       expect(hide).toHaveBeenLastCalledWith(false);
@@ -245,93 +264,60 @@ describe("HomeScreen", () => {
   });
 
   describe("with a plan under way", () => {
-    it("features it at the top, full width, in its sermon's colours", async () => {
+    it("features it at the top", async () => {
       await renderHome();
 
-      expect(screen.getByTestId("home-tab-active-hero")).toHaveStyle({
-        backgroundColor: "#3d403f",
-      });
-      expect(screen.getByTestId("home-tab-active-hero-backdrop")).toBeOnTheScreen();
+      expect(screen.getByTestId("home-featured-study")).toBeOnTheScreen();
+      expect(screen.queryByTestId("home-tab-start-here")).toBeNull();
     });
 
-    it("gives the colour room to breathe above and below the plan — below, as Plan Detail does", async () => {
+    it("puts the plan in context: where it stands, and its title", async () => {
       await renderHome();
 
-      expect(screen.getByTestId("home-tab-active-hero")).toHaveStyle({
-        paddingTop: 52,
-        paddingBottom: 40,
-      });
-    });
-
-    it("puts the plan in context: where it stands, its title, and its church", async () => {
-      await renderHome();
-
-      expect(screen.getByTestId("home-tab-active-plan-status")).toHaveTextContent(
-        "IN PROGRESS · DAY 2 OF 6",
+      expect(screen.getByTestId("home-featured-day")).toHaveTextContent("DAY 2 OF 6");
+      expect(screen.getByTestId("home-featured-title")).toHaveTextContent(
+        "Today I Choose to Be a Blessing",
       );
-      const hero = within(screen.getByTestId("home-tab-active-hero"));
-      expect(hero.getByText("Today I Choose to Be a Blessing")).toBeVisible();
-      expect(hero.getByText("VOUS Church")).toBeVisible();
     });
 
     it("says what today's study is, and about how long it takes", async () => {
       await renderHome();
 
-      expect(screen.getByTestId("home-tab-active-plan-today")).toHaveTextContent(
+      expect(screen.getByTestId("home-featured-today")).toHaveTextContent(
         "Today: Day 2 reading · 9 min",
       );
-    });
-
-    it("sets its words in white on a dark colour", async () => {
-      await renderHome();
-
-      const hero = within(screen.getByTestId("home-tab-active-hero"));
-      expect(hero.getByText("Today I Choose to Be a Blessing")).toHaveStyle({
-        color: lightTheme.colors.inkOnDark,
-      });
     });
 
     it("continues with today's day from its button", async () => {
       await renderHome();
 
-      fireEvent.press(screen.getByTestId("home-tab-continue-button"));
+      await fireEvent.press(screen.getByTestId("home-tab-continue-button"));
 
       expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 2));
     });
 
-    it("opens the plan from its artwork, saying where the plan stands", async () => {
+    it("opens the plan from its artwork and words, saying where the plan stands", async () => {
       await renderHome();
 
       expect(screen.getByTestId("home-tab-active-plan")).toHaveAccessibleName(
-        "Today I Choose to Be a Blessing, day 2 of 6. 1 of 6 days done.",
+        "Today I Choose to Be a Blessing, day 2 of 6",
       );
     });
 
-    it("stands in a quiet colour for a sermon whose colours aren't known yet", async () => {
-      await renderHome([{ ...ACTIVE, sermon: { ...ACTIVE.sermon, thumbnailColors: [] } }]);
-
-      expect(screen.getByTestId("home-tab-active-hero")).toHaveStyle({
-        backgroundColor: lightTheme.colors.featureBackdrop,
-      });
-    });
-
-    it("keeps the plan bar ready at rest, but out of the way — hidden, taking no taps", async () => {
+    it("keeps the plan bar ready at rest, but out of the way — taking no taps", async () => {
       await renderHome();
 
       expect(screen.getByTestId("home-tab-plan-bar")).toHaveProp("pointerEvents", "none");
       expect(screen.getByTestId("home-tab-plan-bar")).toHaveTextContent(/Day 2/);
-      expect(screen.getByTestId("home-tab-header")).toHaveProp("pointerEvents", "auto");
     });
 
     it("shows the day the server says the plan is on", async () => {
       await renderHome([aPlan({ seed: 1, title: ACTIVE.title, lengthDays: 6, completedDays: 2 })]);
 
-      expect(screen.getByTestId("home-tab-active-plan-status")).toHaveTextContent(
-        "IN PROGRESS · DAY 3 OF 6",
-      );
-      expect(screen.getByTestId("home-tab-continue-button")).toHaveAccessibleName("Continue Day 3");
+      expect(screen.getByTestId("home-featured-day")).toHaveTextContent("DAY 3 OF 6");
+      expect(screen.getByTestId("home-tab-continue-button")).toHaveAccessibleName(/Continue/);
       expect(screen.getByTestId("home-tab-active-plan")).toHaveAccessibleName(
-        "Today I Choose to Be a Blessing, day 3 of 6. 2 of 6 days done.",
+        "Today I Choose to Be a Blessing, day 3 of 6",
       );
     });
   });
@@ -339,15 +325,15 @@ describe("HomeScreen", () => {
   it("lets the date give way before the masthead when the header is tight", async () => {
     shippedBuild();
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    await render(<HomeScreen />);
 
     expect(await screen.findByTestId("home-tab-date")).toHaveStyle({ flexShrink: 1 });
   });
 
-  it("dates its header beside the masthead, as 09.30.26 in the mono", () => {
+  it("dates its header beside the masthead, as 09.30.26 in the mono", async () => {
     shippedBuild();
     servePlans([ACTIVE]);
-    render(<HomeScreen />);
+    await render(<HomeScreen />);
 
     expect(screen.getByTestId("home-tab-date")).toHaveTextContent(/^\d{2}\.\d{2}\.\d{2}$/);
     expect(screen.getByTestId("home-tab-date")).toHaveStyle(lightTheme.typography.headerDate);
@@ -371,9 +357,9 @@ describe("HomeScreen's verse of the day", () => {
     await renderHome();
 
     const order = screen
-      .getAllByTestId(/^home-(tab-active-hero|verse)$/)
+      .getAllByTestId(/^home-(featured-study|verse)$/)
       .map((element) => String(element.props.testID));
-    expect(order).toEqual(["home-tab-active-hero", "home-verse"]);
+    expect(order).toEqual(["home-featured-study", "home-verse"]);
   });
 
   it("names itself in red, with no paint: the wordmark's is the page's one stroke", async () => {
@@ -428,7 +414,7 @@ describe("HomeScreen's verse of the day", () => {
   it("opens iOS's share sheet with the verse when it's tapped", async () => {
     await renderHome();
 
-    fireEvent.press(card());
+    await fireEvent.press(card());
 
     await waitFor(() =>
       expect(openShareSheet).toHaveBeenCalledWith({
@@ -449,7 +435,7 @@ describe("HomeScreen's verse of the day", () => {
   it("shares from its share button", async () => {
     await renderHome();
 
-    fireEvent.press(screen.getByRole("button", { name: "Share" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Share" }));
 
     await waitFor(() => expect(openShareSheet).toHaveBeenCalledTimes(1));
   });
@@ -460,7 +446,7 @@ describe("HomeScreen's verse of the day", () => {
     const heart = () => screen.getByTestId("home-verse-actions-like");
     await waitFor(() => expect(heart()).not.toBeSelected());
 
-    fireEvent.press(heart());
+    await fireEvent.press(heart());
 
     await waitFor(() => expect(heart()).toBeSelected());
   });
@@ -501,7 +487,7 @@ describe("HomeScreen and the status bar", () => {
       return null;
     }
     servePlans([ACTIVE, FINISHED, SAMPLE]);
-    render(
+    await render(
       <ScrollToTopProvider>
         <HomeScreen />
         <Bar />
@@ -511,32 +497,45 @@ describe("HomeScreen and the status bar", () => {
       timeout: 10000,
     });
 
-    act(() => tapBar());
+    await act(() => tapBar());
 
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
   });
 });
 
 describe("HomeScreen's state preview (development builds)", () => {
-  it("starts on the real Home and steps to the next state when tapped", async () => {
-    await renderHome();
+  /** Picks a Home state from the developer menu, as a shake of the phone does. */
+  async function pick(name: string) {
+    const item = jest
+      .mocked(addDevMenuItem)
+      .mock.calls.find(([title]) => title === `Home: ${name}`);
+    await act(() => item?.[1]());
+  }
 
-    const preview = () => screen.getByTestId("home-preview");
-    expect(preview()).toHaveAccessibleName("Preview: Real");
-
-    fireEvent.press(preview());
-
-    expect(screen.getByTestId("home-content-pending")).toBeOnTheScreen();
-    expect(preview()).toHaveAccessibleName("Preview: Loading");
+  afterEach(async () => {
+    await pick("Real data");
   });
 
-  it("keeps the switcher on the error page, so it can step on", async () => {
+  it("offers each of Home's states in the developer menu", async () => {
     await renderHome();
 
-    fireEvent.press(screen.getByTestId("home-preview"));
-    fireEvent.press(screen.getByTestId("home-preview"));
+    const titles = jest.mocked(addDevMenuItem).mock.calls.map(([title]) => title);
+    expect(titles).toEqual(expect.arrayContaining(["Home: Real data", "Home: Loading"]));
+  });
+
+  it("shows Home loading when that's picked", async () => {
+    await renderHome();
+
+    await pick("Loading");
+
+    expect(screen.getByTestId("home-content-pending")).toBeOnTheScreen();
+  });
+
+  it("shows Home's load error when that's picked", async () => {
+    await renderHome();
+
+    await pick("Couldn't load");
 
     expect(screen.getByTestId("home-load-error")).toBeOnTheScreen();
-    expect(screen.getByTestId("home-preview")).toHaveAccessibleName("Preview: Couldn't load");
   });
 });

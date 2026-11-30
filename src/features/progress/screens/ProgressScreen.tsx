@@ -7,16 +7,17 @@ import { SkeletonHandoff } from "@/ui/molecules/SkeletonHandoff";
 import { getFootAboveTabBar } from "@/ui/organisms/frame-edges";
 import { ScreenLoadError } from "@/ui/organisms/ScreenLoadError";
 import { ScrollScreen } from "@/ui/organisms/ScrollScreen";
-import { SFProBody } from "@/ui/typography/SFProBody";
 import { SFProTitle } from "@/ui/typography/SFProTitle";
+import { ExploreFoot } from "../components/ExploreFoot";
 import { PlanFeature } from "../components/PlanFeature";
+import { PLAN_SHELF_HEIGHT, PlanShelf } from "../components/PlanShelf";
 import { ProgressRows } from "../components/ProgressRows";
 import { WeekSkeleton } from "../components/WeekSkeleton";
 import { useProgressView } from "../hooks/use-progress-view";
 
 /**
- * Progress, a personal journal worth coming back to: its title and what it
- * is; the plan featured on a light card — its dates, title and church, and
+ * Progress, a personal journal worth coming back to: its title; the reader's plans as a shelf to pick from, when there's more than
+ * one (`PlanShelf`); the plan featured on a light card — its dates, title and church, and
  * SundayBest's plan object, its edge lit red as far as the plan's done
  * (`PlanFeature`) — and under it what the reader has gathered in all. It fits
  * the screen and never scrolls; the rows end 24pt above the tab bar.
@@ -51,15 +52,26 @@ export function ProgressScreen() {
         skeleton={<WeekSkeleton testID="progress-content-pending" />}
       >
         <View style={styles.page}>
-          <View style={styles.lead}>
-            <SFProTitle variant="screen" accessibilityRole="header">
-              Progress.
-            </SFProTitle>
-            <SFProBody variant="bodyLoose" tone="textSupporting">
-              Your time in the Word, remembered.
-            </SFProBody>
-          </View>
-          {view.feature && <PlanFeature feature={view.feature} onExplore={view.explore} />}
+          <SFProTitle variant="screen" accessibilityRole="header">
+            Progress.
+          </SFProTitle>
+          {/* With one plan the shelf's room is kept, empty: the planet is the same size either way. */}
+          {view.shelf ? (
+            <PlanShelf plans={view.shelf} picked={view.featuredId} onPick={view.pickPlan} />
+          ) : (
+            <View style={{ height: PLAN_SHELF_HEIGHT }} />
+          )}
+          {view.feature ? (
+            <PlanFeature
+              title={view.feature.title}
+              church={view.feature.church}
+              planet={view.planet}
+              foot={<ExploreFoot explored={view.feature.explored} onExplore={view.explore} />}
+            />
+          ) : (
+            <View style={styles.fill} />
+          )}
+          {/* Anchored at the foot on every iPhone: the plan above takes what's left. */}
           {view.rows && <ProgressRows {...view.rows} />}
         </View>
       </SkeletonHandoff>
@@ -69,5 +81,5 @@ export function ProgressScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, gap: space[24] },
-  lead: { gap: space[6] },
+  fill: { flex: 1 },
 });

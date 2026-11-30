@@ -18,13 +18,13 @@ afterEach(() => {
 });
 
 describe("useStudyNavEntrance", () => {
-  it("shows its sparks without buzzing the phone", () => {
-    const { result } = renderHook(() => useStudyNavEntrance());
+  it("shows its sparks without buzzing the phone", async () => {
+    const { result } = await renderHook(() => useStudyNavEntrance());
     let sawSparks = false;
 
     // Step through the spark's whole life, noting whether it ever showed.
     for (let elapsed = 0; elapsed < 1000; elapsed += 50) {
-      act(() => {
+      await act(() => {
         jest.advanceTimersByTime(50);
       });
       sawSparks ||= result.current.showSparks;

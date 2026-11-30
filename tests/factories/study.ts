@@ -38,6 +38,7 @@ export function studyDayContent(): StudyDayContent {
   });
   return {
     day,
+    summary: null,
     scripture: day.scripture,
     scriptures: day.scriptures,
     reflections: day.reflectionPrompts,

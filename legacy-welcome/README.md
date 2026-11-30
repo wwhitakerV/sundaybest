@@ -7,8 +7,8 @@ or try the sample), which marked the reader onboarded on the server. Home's
 welcome (`src/features/home`, "No plans yet") replaced it as the first run,
 and the launch now goes straight to Home.
 
-The folder mirrors the original path, `src/features/welcome/`. Its tests were
-left where they were, under `tests/features/welcome/`.
+The folder mirrors the original path, `src/features/welcome/`. Its tests moved
+here too, to `tests/features/welcome/`, mirroring where they were.
 
 None of it builds or runs as it stands: `tsconfig.json`, ESLint and Prettier
 ignore this folder, and Jest and knip never look in it.

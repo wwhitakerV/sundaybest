@@ -1,5 +1,5 @@
-import Svg from "react-native-svg";
-import { render, screen, within } from "@tests/helpers/render";
+import { render, screen } from "@tests/helpers/render";
+import { hostsOfType } from "@tests/helpers/host-elements";
 
 import { SettingsGroup } from "@/features/settings/components/SettingsGroup";
 import type { SettingsRow } from "@/features/settings/logic/settings-sections";
@@ -11,29 +11,30 @@ const ROWS: readonly SettingsRow[] = [
 ];
 
 describe("SettingsGroup", () => {
-  it("edges its card with the container border", () => {
-    render(<SettingsGroup title="General" rows={ROWS} onOpen={() => undefined} />);
+  it("edges its card with the container border", async () => {
+    await render(<SettingsGroup title="General" rows={ROWS} onOpen={() => undefined} />);
 
     expect(screen.getByTestId("settings-group-general")).toHaveStyle({
       borderColor: lightTheme.colors.containerBorder,
     });
   });
 
-  it("sets each row's icon on the group's own grey, with no square of its own behind it", () => {
-    render(<SettingsGroup title="General" rows={ROWS} onOpen={() => undefined} />);
+  it("sets each row's icon on the group's own grey, with no square of its own behind it", async () => {
+    await render(<SettingsGroup title="General" rows={ROWS} onOpen={() => undefined} />);
 
     expect(screen.getByTestId("row-one-icon", { includeHiddenElements: true })).not.toHaveStyle({
       backgroundColor: lightTheme.colors.segmentBackground,
     });
   });
 
-  it("draws each row's icon at a row icon's size, 20", () => {
-    render(<SettingsGroup title="General" rows={ROWS} onOpen={() => undefined} />);
+  it("draws each row's icon at a row icon's size, 20", async () => {
+    await render(<SettingsGroup title="General" rows={ROWS} onOpen={() => undefined} />);
 
     expect(
-      within(screen.getByTestId("row-one-icon", { includeHiddenElements: true })).UNSAFE_getByType(
-        Svg,
-      ).props.width,
+      hostsOfType(
+        "RNSVGSvgView",
+        screen.getByTestId("row-one-icon", { includeHiddenElements: true }),
+      )[0]?.props.width,
     ).toBe(20);
   });
 });

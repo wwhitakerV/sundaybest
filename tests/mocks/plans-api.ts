@@ -46,6 +46,22 @@ export function servePlans(
     stepsDone.set(key, done);
     return done;
   };
+  // A plan as the server has it now: each day's steps as they've been recorded.
+  const withStepsDone = (plan: ApiPlanDetail): ApiPlanDetail => ({
+    ...plan,
+    days: plan.days.map((day) => {
+      const done = stepsDone.get(`${plan.id}:${day.dayNumber}`);
+      return done
+        ? {
+            ...day,
+            progress: {
+              ...day.progress,
+              completedSteps: STEP_ORDER.filter((step) => done.has(step)),
+            },
+          }
+        : day;
+    }),
+  });
   // Quick Check sessions, by quiz: those given, and those started, as answers arrive.
   const sessions = new Map<string, QuizSession>(Object.entries(quizzes));
   const sessionFor = (attemptId: unknown) =>
@@ -69,7 +85,7 @@ export function servePlans(
       await record(request);
       const plan = planFor(params.planId);
       return plan
-        ? HttpResponse.json({ plan })
+        ? HttpResponse.json({ plan: withStepsDone(plan) })
         : HttpResponse.json(
             { error: { code: "NOT_FOUND", message: "Plan not found" } },
             { status: 404 },

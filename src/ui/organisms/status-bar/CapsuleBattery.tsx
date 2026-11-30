@@ -21,8 +21,6 @@ const CASE_OPACITY = 0.45;
 const CAP = { width: 2, height: 5, apart: 1 };
 /** How faintly the full stroke shows behind the charge: enough to see what "full" is. */
 const TRACK_OPACITY = 0.14;
-/** Low Power Mode's stroke: drawn hollow, its outline this fine. */
-const HOLLOW_EDGE = 0.75;
 /**
  * Below this charge the paint is a dab — the whole stroke drawn short —
  * since a stroke revealed only this far would show nothing but its dry
@@ -75,7 +73,7 @@ export type CapsuleBatteryProps = {
  * its real dry-brush start, and always a ragged tip where the charge ends;
  * below a quarter, a dab. Never figures (iOS gives apps its level only in 5%
  * steps), in a fine battery case with a cap, so it reads at a glance as a
- * battery. Red at 20% or less, hollow in Low Power Mode. While
+ * battery. Red at 20% or less, and the same in Low Power Mode. While
  * it charges, bolts are cut out of the paint — only where the paint is, one,
  * two, then three as it fills (`chargingBolts`) — so plugging in never
  * changes its width. Hidden from VoiceOver: the bar reads it aloud.
@@ -87,19 +85,12 @@ export function CapsuleBattery({ battery, light, testID }: CapsuleBatteryProps) 
   const strokeInk = battery.tone === "low" ? colors.accent : ink;
   const charge = Math.min(Math.max(battery.level, 0), 100) / 100;
   const dab = charge < DAB_BELOW;
-  const paint = battery.hollow
-    ? {
-        fill: "transparent",
-        stroke: strokeInk,
-        strokeWidth: HOLLOW_EDGE,
-        vectorEffect: "non-scaling-stroke" as const,
-      }
-    : { fill: strokeInk };
-  // While it charges: bolts only where the paint is, cut out of it (drawn in ink on a hollow stroke).
+  const paint = { fill: strokeInk };
+  // While it charges: bolts only where the paint is, cut out of it.
   const paintEnd = dab ? dabSolidEnd(charge, STROKE.width) : (charge - TIP_SHARE) * STROKE.width;
   const bolts =
     battery.charging && charge > 0 ? chargingBolts(charge, STROKE, { dab, paintEnd }) : [];
-  const cut = bolts.length > 0 && !battery.hollow ? `url(#${ids}-bolt-cut)` : undefined;
+  const cut = bolts.length > 0 ? `url(#${ids}-bolt-cut)` : undefined;
 
   return (
     <View
@@ -128,7 +119,7 @@ export function CapsuleBattery({ battery, light, testID }: CapsuleBatteryProps) 
               // Everything but the bolts: the paint they're cut out of.
               <Mask id={`${ids}-bolt-cut`} maskUnits="userSpaceOnUse">
                 <Rect width={STROKE.width} height={STROKE.height} fill="white" />
-                <Bolts places={bolts} fill="black" heavier={light} />
+                <Bolts places={bolts} fill="black" heavier={light} testID={`${testID}-bolt`} />
               </Mask>
             )}
           </Defs>
@@ -158,9 +149,6 @@ export function CapsuleBattery({ battery, light, testID }: CapsuleBatteryProps) 
                 </G>
               ))}
           </G>
-          {battery.hollow && bolts.length > 0 && (
-            <Bolts places={bolts} fill={strokeInk} heavier={light} testID={`${testID}-bolt`} />
-          )}
         </Svg>
       </View>
       <View style={[styles.cap, { backgroundColor: ink }]} />

@@ -4,8 +4,8 @@ import { ReflectStep } from "@/features/plans/components/ReflectStep";
 import { lightTheme } from "@/theme/tokens";
 
 describe("ReflectStep", () => {
-  it("answers in the app's text box: soft grey inside the white question card", () => {
-    render(
+  it("answers in the app's text box: soft grey inside the white question card", async () => {
+    await render(
       <ReflectStep
         dayNumber={1}
         title="Bring Your Pain to God"

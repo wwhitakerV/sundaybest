@@ -5,8 +5,8 @@ import { SermonSearchResult } from "@/features/plan-creation/components/SermonSe
 import { toSermonPreview } from "@/features/plan-creation/data/search-sermons";
 
 describe("SermonSearchResult", () => {
-  it("is a list card: 24 corners, as every card in a list is", () => {
-    render(
+  it("is a list card: 24 corners, as every card in a list is", async () => {
+    await render(
       <SermonSearchResult
         testID="result"
         result={{ id: "s-1", url: "https://example.com/s-1", sermon: toSermonPreview(aSermon()) }}

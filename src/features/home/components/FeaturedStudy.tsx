@@ -4,7 +4,6 @@ import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import type { RefObject } from "react";
 
 import { PlanFeature, type FeaturePart } from "@/entities/plan";
-import { STUDY_FOOT } from "./home-sections";
 
 type AnimatedViewStyle = StyleProp<AnimatedStyle<ViewStyle>>;
 
@@ -92,8 +91,6 @@ export function FeaturedStudy({
       )}
       words={{ ref: wordsRef, onLayout: onWordsLayout, style: wordsStyle }}
       head={head}
-      // Down to the rule Home sets close under it, closing its frame.
-      sides={{ below: STUDY_FOOT }}
       action={{ ref: continueRef, onLayout: onContinueLayout, style: continueStyle }}
       testIDs={{
         root: "home-featured-study",

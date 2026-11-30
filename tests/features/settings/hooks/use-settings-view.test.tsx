@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { act, renderHook, waitFor } from "@tests/helpers/render";
 import { useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
+import { holdRequests } from "@tests/mocks/hold-requests";
 
 import { API_URL, aReminder, someSettings } from "@tests/factories/api";
 import { server } from "@tests/mocks/server";
@@ -21,7 +22,7 @@ const mockPush = jest.fn<void, [ExpoRouter.Href]>();
 
 /** Settings' view, once the reader's settings and reminder have come from the server. */
 async function renderLoaded() {
-  const view = renderHook(() => useSettingsView());
+  const view = await renderHook(() => useSettingsView());
   await waitFor(() => expect(view.result.current.sections).not.toBeNull());
   return view;
 }
@@ -66,22 +67,23 @@ describe("useSettingsView", () => {
     ]);
   });
 
-  it("says the app's version, shortened", () => {
-    const { result } = renderHook(() => useSettingsView());
+  it("says the app's version, shortened", async () => {
+    const { result } = await renderHook(() => useSettingsView());
 
     expect(result.current.version).toBe("1.0");
   });
 
-  it("pushes a row's href on open", () => {
-    const { result } = renderHook(() => useSettingsView());
+  it("pushes a row's href on open", async () => {
+    const { result } = await renderHook(() => useSettingsView());
 
-    act(() => result.current.open("/(tabs)/settings/text-size"));
+    await act(() => result.current.open("/(tabs)/settings/text-size"));
 
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/settings/text-size");
   });
 
-  it("is waiting, with no sections, until the settings arrive", () => {
-    const { result } = renderHook(() => useSettingsView());
+  it("is waiting, with no sections, until the settings arrive", async () => {
+    holdRequests();
+    const { result } = await renderHook(() => useSettingsView());
 
     expect(result.current.sections).toBeNull();
     expect(result.current.loading).toBe(true);
@@ -105,7 +107,7 @@ describe("useSettingsView", () => {
         HttpResponse.json({ error: { code: "INTERNAL", message: "Down" } }, { status: 500 }),
       ),
     );
-    const { result } = renderHook(() => useSettingsView());
+    const { result } = await renderHook(() => useSettingsView());
 
     await waitFor(() => expect(result.current.failed).toBe(true), { timeout: 10000 });
   });

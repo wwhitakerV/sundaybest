@@ -5,8 +5,8 @@ import { ScriptureStep } from "@/features/plans/components/ScriptureStep";
 import { lightTheme } from "@/theme/tokens";
 
 describe("ScriptureStep", () => {
-  it("sets the day's verses as a quote, a line down their left", () => {
-    render(
+  it("sets the day's verses as a quote, a line down their left", async () => {
+    await render(
       <ScriptureStep
         dayNumber={1}
         passage={studyDayContent().scripture}

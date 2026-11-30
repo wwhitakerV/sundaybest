@@ -1,32 +1,33 @@
 import { http, HttpResponse } from "msw";
-import { render, screen, fireEvent, within } from "@tests/helpers/render";
+import { render, screen, fireEvent } from "@tests/helpers/render";
 import { useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
 import { API_URL } from "@tests/factories/api";
-import { PLAN_UNDER_WAY, PROGRESS_NOW, serveProgress } from "@tests/factories/api-progress";
+import { PROGRESS_NOW, serveProgress } from "@tests/factories/api-progress";
+import { servePlans } from "@tests/mocks/plans-api";
 import { server } from "@tests/mocks/server";
 import { ProgressScreen } from "@/features/progress/screens/ProgressScreen";
 
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
+  // Progress is shown: its plan's planet is read as it comes on screen.
+  useIsFocused: () => true,
 }));
 
 const mockPush = jest.fn<void, [ExpoRouter.Href]>();
 
-// "Today" is Wednesday 23 September 2026, in the week of Sun 20 – Sat 26: the plan under way
-// was studied yesterday (Tue 22), and eight passages have been finished in all.
+// "Today" is Wednesday 23 September 2026; eight passages have been finished in all.
 
-/** Progress, once this week has arrived. */
+/** Progress, once what the reader has gathered has arrived — with no plan to feature. */
 async function openProgress(week: Parameters<typeof serveProgress>[1] = {}) {
   const asked = serveProgress({}, week);
-  render(<ProgressScreen />);
-  await screen.findByTestId("progress-week-header");
+  servePlans([]);
+  await render(<ProgressScreen />);
+  await screen.findByTestId("progress-rows", undefined, { timeout: 10000 });
   return asked;
 }
-
-const panel = () => within(screen.getByTestId("progress-day-panel"));
 
 beforeEach(() => {
   jest.useFakeTimers({ now: PROGRESS_NOW, advanceTimers: true });
@@ -47,44 +48,10 @@ describe("ProgressScreen", () => {
     expect(screen.getByTestId("progress-screen")).toBeOnTheScreen();
   });
 
-  it("heads the week with where its study came from, its plan's title, and its dates", async () => {
+  it("is headed Progress.", async () => {
     await openProgress();
 
-    const header = within(screen.getByTestId("progress-week-header"));
-    expect(header.getByText("From the sermon")).toBeOnTheScreen();
-    expect(header.getByText(PLAN_UNDER_WAY.title)).toBeOnTheScreen();
-    expect(header.getByText("Sep 20 – 26")).toBeOnTheScreen();
-  });
-
-  it("shows the week's seven days", async () => {
-    await openProgress();
-
-    for (let day = 20; day <= 26; day++) {
-      expect(screen.getByTestId(`progress-day-2026-09-${day}`)).toBeOnTheScreen();
-    }
-  });
-
-  it("says which days were studied, which were missed, and which is today", async () => {
-    await openProgress();
-
-    expect(screen.getByTestId("progress-day-2026-09-22")).toHaveAccessibleName(
-      /Tuesday, September 22, studied/,
-    );
-    expect(screen.getByTestId("progress-day-2026-09-21")).toHaveAccessibleName(
-      /Monday, September 21, not studied/,
-    );
-    expect(screen.getByTestId("progress-day-2026-09-23")).toHaveAccessibleName(
-      /Wednesday, September 23, today/,
-    );
-  });
-
-  it("opens on today, and shows another day when it's picked", async () => {
-    await openProgress();
-    expect(panel().getByText("Today")).toBeOnTheScreen();
-
-    fireEvent.press(screen.getByTestId("progress-day-2026-09-22"));
-
-    expect(panel().getByText("Tuesday")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Progress." })).toBeVisible();
   });
 
   it("counts what's been studied in all, on The Word's row", async () => {
@@ -96,7 +63,7 @@ describe("ProgressScreen", () => {
   it("opens The Word from its row", async () => {
     await openProgress();
 
-    fireEvent.press(screen.getByTestId("progress-row-word"));
+    await fireEvent.press(screen.getByTestId("progress-row-word"));
 
     expect(mockPush).toHaveBeenCalledWith("/progress/word");
   });
@@ -117,12 +84,13 @@ describe("ProgressScreen", () => {
 
   it("says so, with a way to try again, when the week can't be loaded", async () => {
     serveProgress();
+    servePlans([]);
     server.use(
       http.get(`${API_URL}/v1/me/week`, () =>
         HttpResponse.json({ error: { code: "unavailable" } }, { status: 503 }),
       ),
     );
-    render(<ProgressScreen />);
+    await render(<ProgressScreen />);
 
     expect(await screen.findByTestId("progress-load-error", {}, { timeout: 10000 })).toBeVisible();
   });

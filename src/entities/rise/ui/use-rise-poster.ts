@@ -34,6 +34,11 @@ export function useRisePoster() {
     if (!surface) return null;
     drawPoster(surface.getCanvas(), game, look, { score, time, label }, format, words);
     surface.flush();
-    return surface.makeImageSnapshot().encodeToBase64(ImageFormat.PNG, PNG_QUALITY);
+    const image = surface.makeImageSnapshot();
+    const poster = image.encodeToBase64(ImageFormat.PNG, PNG_QUALITY);
+    // Its pixels are in the PNG now: the picture and what it was drawn on can go at once.
+    image.dispose();
+    surface.dispose();
+    return poster;
   };
 }

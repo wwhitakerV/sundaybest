@@ -4,8 +4,8 @@ import { render, screen } from "@tests/helpers/render";
 import { AnimatedTabIcon } from "@/ui/organisms/tab-bar/AnimatedTabIcon";
 
 describe("AnimatedTabIcon", () => {
-  it("renders the icon it wraps", () => {
-    render(
+  it("renders the icon it wraps", async () => {
+    await render(
       <AnimatedTabIcon active={false} iconSize={23} burstClearance={20}>
         <Text>icon</Text>
       </AnimatedTabIcon>,
@@ -14,8 +14,8 @@ describe("AnimatedTabIcon", () => {
     expect(screen.getByText("icon")).toBeOnTheScreen();
   });
 
-  it("rests unrotated before any activation", () => {
-    render(
+  it("rests unrotated before any activation", async () => {
+    await render(
       <AnimatedTabIcon testID="a-tab-icon" active iconSize={23} burstClearance={20}>
         <Text>icon</Text>
       </AnimatedTabIcon>,
@@ -26,8 +26,8 @@ describe("AnimatedTabIcon", () => {
     });
   });
 
-  it("renders a burst that never takes touches", () => {
-    render(
+  it("renders a burst that never takes touches", async () => {
+    await render(
       <AnimatedTabIcon testID="a-tab-icon" active iconSize={23} burstClearance={20}>
         <Text>icon</Text>
       </AnimatedTabIcon>,

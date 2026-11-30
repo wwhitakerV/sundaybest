@@ -1,121 +1,40 @@
-import { StyleSheet, View } from "react-native";
-import { Plus, Share, X } from "lucide-react-native";
+import { useState } from "react";
 
-import { space } from "@/theme";
-import { Card } from "@/ui/atoms/Card";
-import { CompactButton } from "@/ui/atoms/CompactButton";
-import { HeaderIconButton } from "@/ui/atoms/HeaderIconButton";
-import { ContentPending } from "@/ui/molecules/ContentPending";
-import { StatCard } from "@/ui/molecules/StatCard";
-import { MilestoneScreen } from "@/ui/organisms/MilestoneScreen";
-import { MonoLabel } from "@/ui/typography/MonoLabel";
-import { SFProTitle } from "@/ui/typography/SFProTitle";
-import { PlanCompleteFlame } from "../components/PlanCompleteFlame";
+import { PlanCompletePage } from "../components/PlanCompletePage";
+import { ReplayControl } from "../components/ReplayControl";
 import { StudyNotFound } from "../components/StudyNotFound";
 import { usePlanComplete } from "../hooks/use-plan-complete";
 
+/** Development builds only: the control that plays the page's opening again. */
+const REPLAYABLE = __DEV__;
+
+/**
+ * A finished plan's page (`PlanCompletePage`): reached straight from its
+ * last day, or by opening a finished plan, over its overview. The first time
+ * it plays the last day and the burst; after that it's simply there. While
+ * developing, Replay plays it all again from the start.
+ */
 export function PlanCompleteScreen() {
-  const view = usePlanComplete();
+  // Each replay is a fresh page, its planet played as if never seen.
+  const [take, setTake] = useState(0);
+  const view = usePlanComplete(take);
 
-  if (!view.found && view.loading) {
-    return (
-      <MilestoneScreen
-        testID="plan-complete-screen"
-        header={
-          <HeaderIconButton
-            testID="plan-complete-close-button"
-            icon={X}
-            accessibilityLabel="Close"
-            onPress={view.close}
-          />
-        }
-        mark={<PlanCompleteFlame testID="plan-complete-flame" />}
-        title="Plan complete"
-      >
-        <ContentPending testID="plan-complete-content-pending" compact />
-      </MilestoneScreen>
-    );
-  }
-
-  if (!view.found) {
+  if (!view.found && !view.loading) {
     return (
       <StudyNotFound testID="plan-complete-not-found" error={view.error} onRetry={view.retry} />
     );
   }
 
-  const { summary } = view;
-
   return (
-    <MilestoneScreen
-      testID="plan-complete-screen"
-      header={
-        <HeaderIconButton
-          testID="plan-complete-close-button"
-          icon={X}
-          accessibilityLabel="Close"
-          onPress={view.close}
+    <>
+      <PlanCompletePage key={take} view={view} />
+      {REPLAYABLE && view.found && (
+        <ReplayControl
+          testID="plan-complete-replay"
+          placement="centre"
+          onReplay={() => setTake((now) => now + 1)}
         />
-      }
-      mark={<PlanCompleteFlame testID="plan-complete-flame" />}
-      title="Plan complete"
-    >
-      <View style={styles.stats}>
-        <StatCard
-          testID="plan-complete-days"
-          value={`${summary.completedDays}/${summary.totalDays}`}
-          label="Days"
-        />
-
-        <StatCard testID="plan-complete-notes" value={String(summary.notes)} label="Notes" />
-
-        <StatCard
-          testID="plan-complete-quiz"
-          value={`${summary.quizCorrect}/${summary.quizTotal}`}
-          label="Quiz"
-        />
-      </View>
-
-      <Card style={styles.next}>
-        <MonoLabel tone="textMuted">Sunday&apos;s coming</MonoLabel>
-
-        <SFProTitle variant="preview">
-          Add next week&apos;s sermon and keep your streak going.
-        </SFProTitle>
-
-        <View style={styles.actions}>
-          <CompactButton
-            testID="plan-complete-add-sermon-button"
-            label="Add sermon"
-            icon={Plus}
-            tone="dark"
-            onPress={view.addSermon}
-          />
-
-          <CompactButton
-            testID="plan-complete-share-button"
-            label="Share"
-            icon={Share}
-            tone="soft"
-            onPress={() => undefined}
-          />
-        </View>
-      </Card>
-    </MilestoneScreen>
+      )}
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  stats: {
-    flexDirection: "row",
-    gap: space[12],
-  },
-
-  next: {
-    gap: space[16],
-  },
-
-  actions: {
-    flexDirection: "row",
-    gap: space[12],
-  },
-});

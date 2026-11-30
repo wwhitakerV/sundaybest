@@ -4,7 +4,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
 import { API_URL, aReminder } from "@tests/factories/api";
-import { aPlan } from "@tests/factories/api-plans";
+import { aPlan, aQuizSession } from "@tests/factories/api-plans";
 import { PROGRESS_NOW, PROGRESS_TODAY, serveProgress } from "@tests/factories/api-progress";
 import { servePlans } from "@tests/mocks/plans-api";
 import { server } from "@tests/mocks/server";
@@ -27,6 +27,8 @@ jest.mock("expo-router", () => ({
   useRouter: jest.fn(),
   useNavigation: jest.fn(),
   useLocalSearchParams: jest.fn(),
+  // The finish page is shown: its plan's planet is read as it comes on screen.
+  useIsFocused: () => true,
 }));
 
 const mockNavigate = jest.fn<void, [ExpoRouter.Href]>();
@@ -54,7 +56,7 @@ async function renderDayComplete(plan = STILL_PRAYING, day = "1") {
   servePlans([STILL_PRAYING, TEMPTATION]);
   serveProgress();
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId: plan.id, day });
-  const view = renderHook(() => useDayComplete());
+  const view = await renderHook(() => useDayComplete());
   await waitFor(() => expect(view.result.current.loading).toBe(false));
   return view;
 }
@@ -85,7 +87,7 @@ describe("useDayComplete", () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ planId: "00000000-0000-4000-8000-00000000dead", day: "1" });
-    const { result } = renderHook(() => useDayComplete());
+    const { result } = await renderHook(() => useDayComplete());
 
     await waitFor(() => expect(result.current.error).not.toBeNull(), { timeout: 10000 });
     expect(result.current.found).toBe(false);
@@ -95,7 +97,7 @@ describe("useDayComplete", () => {
     servePlans([STILL_PRAYING]);
     serveProgress();
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: STILL_PRAYING.id, day: "6" });
-    const { result } = renderHook(() => useDayComplete());
+    const { result } = await renderHook(() => useDayComplete());
 
     await waitFor(() => expect(result.current.error).not.toBeNull(), { timeout: 10000 });
     expect(result.current.found).toBe(false);
@@ -107,25 +109,22 @@ describe("useDayComplete", () => {
     expect(result.current).toMatchObject({ found: true, dayNumber: 1 });
   });
 
-  it("is for today, as the server has it", async () => {
+  it("draws the plan's planet, with what the day grew playing", async () => {
     const { result } = await renderDayComplete();
 
-    expect(result.current).toMatchObject({ today: "2026-09-23" });
+    await waitFor(() => expect(result.current.found && result.current.planet).toBeTruthy(), {
+      timeout: 5000,
+    });
+    expect(result.current.found && result.current.planet?.grownFrom).toBeDefined();
   });
 
-  it("shows the week as Progress does: days studied and missed, today, and the days ahead", async () => {
-    const { result } = await renderDayComplete();
-    const view = result.current;
+  it("keeps the shell whole on the day that finishes the plan: it breaks on Plan complete", async () => {
+    const { result } = await renderDayComplete(TEMPTATION);
 
-    expect(view.found && view.tiles.map(({ look }) => [look.mark, look.today])).toEqual([
-      ["missed", false],
-      ["missed", false],
-      ["done", false],
-      [null, true],
-      [null, false],
-      [null, false],
-      [null, false],
-    ]);
+    await waitFor(() => expect(result.current.found && result.current.planet).toBeTruthy(), {
+      timeout: 5000,
+    });
+    expect(result.current.found && result.current.planet?.opened).toBe(0);
   });
 
   it("looks ahead to the next day's reading, at the reminder's time", async () => {
@@ -145,7 +144,7 @@ describe("useDayComplete", () => {
       ),
     );
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: STILL_PRAYING.id, day: "1" });
-    const { result } = renderHook(() => useDayComplete());
+    const { result } = await renderHook(() => useDayComplete());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current).toMatchObject({
@@ -170,7 +169,7 @@ describe("useDayComplete", () => {
   it("slides the study down on done, back to where it was started", async () => {
     const { result } = await renderDayComplete();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.done();
     });
 
@@ -181,7 +180,7 @@ describe("useDayComplete", () => {
   it("goes on to Plan Complete on done, when that day finished the plan", async () => {
     const { result } = await renderDayComplete(TEMPTATION);
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.done();
     });
 
@@ -194,10 +193,51 @@ describe("useDayComplete haptics", () => {
   it("gives nothing as it's done", async () => {
     const { result } = await renderDayComplete();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.done();
     });
 
     expect(haptics.tapFeedback).not.toHaveBeenCalled();
+  });
+});
+
+describe("useDayComplete's Quick Check", () => {
+  /** Day 1 of Still Praying with its Quick Check finished, its second question missed. */
+  async function finishedQuickCheck() {
+    const quizId = STILL_PRAYING.days[0]?.quickCheckId ?? "";
+    servePlans([STILL_PRAYING, TEMPTATION], {
+      quizzes: {
+        [quizId]: aQuizSession(STILL_PRAYING, 1, { status: "completed", answered: 3, wrong: [2] }),
+      },
+    });
+    serveProgress();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ planId: STILL_PRAYING.id, day: "1" });
+    const view = await renderHook(() => useDayComplete());
+    await waitFor(() => expect(view.result.current.loading).toBe(false));
+    const { result } = view;
+    await waitFor(() => expect(result.current.found && result.current.quickCheck).toBeTruthy());
+    const current = result.current;
+    if (!current.found || !current.quickCheck) throw new Error("its Quick Check should be there");
+    return current.quickCheck;
+  }
+
+  it("reviews the questions in the order they were asked", async () => {
+    const quickCheck = await finishedQuickCheck();
+    expect(quickCheck.review.map((item) => item.number)).toEqual(["01", "02", "03"]);
+  });
+
+  it("is headed simply Quick Check", async () => {
+    const quickCheck = await finishedQuickCheck();
+    expect(quickCheck.head).toBe("QUICK CHECK");
+  });
+
+  it("gives its score in words", async () => {
+    const quickCheck = await finishedQuickCheck();
+    expect(quickCheck.score).toBe("2 correct · 1 missed");
+  });
+
+  it("marks each question, in order, for the capsule", async () => {
+    const quickCheck = await finishedQuickCheck();
+    expect(quickCheck.dots.map((dot) => dot.correct)).toEqual([true, false, true]);
   });
 });

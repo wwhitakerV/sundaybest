@@ -3,9 +3,8 @@ import { Link, type Href } from "expo-router";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 import { BookOpen, Lock } from "lucide-react-native";
 
-import { radius, space, useTheme } from "@/theme";
+import { space, useTheme } from "@/theme";
 import { CompactButton } from "@/ui/atoms/CompactButton";
-import { RoundedEdge } from "@/ui/atoms/RoundedEdge";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
 import { SFProBody } from "@/ui/typography/SFProBody";
@@ -13,8 +12,8 @@ import { BAR_ROW_HEIGHT, BAR_THUMB } from "../hooks/use-study-scroll";
 
 type AnimatedViewStyle = StyleProp<AnimatedStyle<ViewStyle>>;
 
-/** The arch of the bar's foot: the page scrolls up into a rounded window, as into a frame. */
-const FRAME_RADIUS = radius[28];
+/** Its foot's hairline: the tab bar's own weight. */
+const EDGE_WIDTH = 1;
 
 export type StudyBarProps = {
   study: {
@@ -41,9 +40,9 @@ export type StudyBarProps = {
 /**
  * The featured study, once it's scrolled away: a white bar pinned to the top
  * of Home, up behind the status bar — the study's thumbnail, title and day,
- * and a book button to carry on with today — its foot arched at both sides
- * (`RoundedEdge`), so the page scrolls up into a rounded window as into a
- * frame. The bar opens the plan.
+ * and a book button to carry on with today — its foot a straight hairline,
+ * as an iOS bar's, so it reads apart from the page scrolling under it. The
+ * bar opens the plan.
  */
 export function StudyBar({
   study,
@@ -62,7 +61,18 @@ export function StudyBar({
       pointerEvents={touchable ? "box-none" : "none"}
       style={[styles.bar, style]}
     >
-      <View style={{ paddingTop: topInset, backgroundColor: theme.colors.background }}>
+      {/* Its foot a straight hairline, so the bar reads apart from the page scrolling under it. */}
+      <View
+        testID="home-tab-plan-bar-edge"
+        style={[
+          styles.frame,
+          {
+            paddingTop: topInset,
+            backgroundColor: theme.colors.background,
+            borderBottomColor: theme.colors.hairline,
+          },
+        ]}
+      >
         <View style={styles.row}>
           <Link href={href} asChild>
             <Pressable
@@ -97,13 +107,13 @@ export function StudyBar({
           </Animated.View>
         </View>
       </View>
-      <RoundedEdge radius={FRAME_RADIUS} inset={0} />
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { position: "absolute", top: 0, left: 0, right: 0 },
+  frame: { borderBottomWidth: EDGE_WIDTH },
   row: {
     height: BAR_ROW_HEIGHT,
     paddingHorizontal: PAGE_INSET,

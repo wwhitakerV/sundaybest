@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { useNavigation, useRouter } from "expo-router";
+import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 
 import { useWordQuery } from "@/core/api/reader-queries";
 import { selectionFeedback } from "@/core/haptics/haptics";
+import { parsePlanParams } from "@/entities/plan";
+import { onlyPlan } from "../logic/only-plan";
 import {
   WORD_EMPTY,
   WORD_WITHOUT_CHART,
@@ -17,13 +19,15 @@ import {
  * The Word's view model: the Bible as lines, dark where the reader has been;
  * the books studied as chips, with their counts; the book picked — the one
  * studied last, until another is — and its passages in order, each with
- * its text. Picks a book from the map or the chips.
+ * its text. Picks a book from the map or the chips. Opened over a finished
+ * plan's Plan complete (its `planId` in the route), only that plan's.
  */
 export function useWordView() {
   const router = useRouter();
   const navigation = useNavigation();
   const query = useWordQuery();
-  const passages = query.data?.passages ?? [];
+  const planId = parsePlanParams(useLocalSearchParams())?.planId ?? null;
+  const passages = onlyPlan(query.data?.passages ?? [], planId);
   const books = getStudiedBooks(passages);
   const [picked, setPicked] = useState<string | null>(null);
   // The chart, shown or put away for more room to read (a small screen, a long list).

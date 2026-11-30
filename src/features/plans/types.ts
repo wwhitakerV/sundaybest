@@ -1,4 +1,4 @@
-import type { ApiQuiz, ApiQuizAnswerFeedback, ApiStudyDay } from "@/core/api/contracts";
+import type { ApiQuiz, ApiStudyDay } from "@/core/api/contracts";
 import type { Id } from "@/types/domain";
 
 /** Study content shaped exactly for the existing UI, sourced from the API. */
@@ -19,7 +19,7 @@ export type StudyDayContent = {
   prayer: StudyPrayer;
 };
 
-export type QuestionResult = "unanswered" | "correct" | "incorrect";
+export type { QuestionResult } from "@/entities/study";
 export type QuizStatus = "notStarted" | "inProgress" | "completed";
 
 /**
@@ -30,5 +30,3 @@ export type QuickCheckQuestionView = ApiQuiz["questions"][number] & {
   correctChoiceId: Id | null;
   explanation: string | null;
 };
-
-export type QuickCheckAnswerView = ApiQuizAnswerFeedback;

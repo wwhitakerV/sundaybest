@@ -26,6 +26,7 @@ export function TabBarAccessorySlot({ accessory, shown, style }: TabBarAccessory
         testID={accessory.testID}
         label={accessory.label}
         {...(accessory.icon && { icon: accessory.icon })}
+        {...(accessory.artwork && { artwork: accessory.artwork })}
         {...(accessory.waiting && { waiting: true })}
         onPress={accessory.onPress}
       />

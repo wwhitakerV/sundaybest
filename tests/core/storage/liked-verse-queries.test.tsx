@@ -11,7 +11,7 @@ const TODAY = { date: "2026-10-19", reference: "Colossians 3:13" };
 
 /** The like, once the device's likes have been read. */
 async function renderLike() {
-  const view = renderHook(() => useLikedVerse(TODAY));
+  const view = await renderHook(() => useLikedVerse(TODAY));
   await waitFor(() => expect(view.result.current.ready).toBe(true));
   return view;
 }
@@ -36,7 +36,7 @@ describe("useLikedVerse", () => {
   it("is liked at once when it's liked, and the like is kept on the phone", async () => {
     const { result } = await renderLike();
 
-    act(() => result.current.toggle());
+    await act(() => result.current.toggle());
 
     // Shown before the phone has kept it.
     await waitFor(() => expect(result.current.liked).toBe(true));
@@ -47,7 +47,7 @@ describe("useLikedVerse", () => {
     await likeVerse("user-1", TODAY);
     const { result } = await renderLike();
 
-    act(() => result.current.toggle());
+    await act(() => result.current.toggle());
 
     await waitFor(() => expect(result.current.liked).toBe(false));
     await waitFor(() => expect(likedVerses().has(TODAY.date)).toBe(false));
@@ -57,7 +57,7 @@ describe("useLikedVerse", () => {
     const { result } = await renderLike();
     failLikes();
 
-    act(() => result.current.toggle());
+    await act(() => result.current.toggle());
 
     await waitFor(() => expect(result.current.liked).toBe(false));
     expect(likedVerses().has(TODAY.date)).toBe(false);

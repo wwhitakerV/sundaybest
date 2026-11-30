@@ -16,14 +16,14 @@ const PILL_WIDTH = 136;
 describe("StudyNav", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("is addressable as the given testID", () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+  it("is addressable as the given testID", async () => {
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
     expect(screen.getByTestId("study-nav")).toBeOnTheScreen();
   });
 
-  it("floats two separate pills, Previous at the left and Next at the right", () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+  it("floats two separate pills, Previous at the left and Next at the right", async () => {
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
     expect(screen.getByTestId("study-nav")).toHaveStyle({
       flexDirection: "row",
@@ -32,15 +32,15 @@ describe("StudyNav", () => {
     expect(screen.queryByTestId("study-nav-tint")).toBeNull();
   });
 
-  it("shows no dots between them", () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+  it("shows no dots between them", async () => {
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
     expect(screen.queryByTestId("study-nav-dots")).toBeNull();
     expect(screen.queryByTestId("study-nav-dots-dot-0")).toBeNull();
   });
 
-  it("makes each pill as tall as the tab bar's, and as wide as Previous with its padding", () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+  it("makes each pill as tall as the tab bar's, and as wide as Previous with its padding", async () => {
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
     for (const id of ["study-nav-prev-button", "study-nav-next-button"]) {
       expect(screen.getByTestId(id)).toHaveStyle({
@@ -50,8 +50,8 @@ describe("StudyNav", () => {
     }
   });
 
-  it("keeps Next's width when it turns into Finish", () => {
-    render(
+  it("keeps Next's width when it turns into Finish", async () => {
+    await render(
       <StudyNav
         testID="study-nav"
 
@@ -64,43 +64,43 @@ describe("StudyNav", () => {
     expect(screen.getByTestId("study-nav-next-button")).toHaveStyle({ width: PILL_WIDTH });
   });
 
-  it("shows Previous and Next labels by default", () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+  it("shows Previous and Next labels by default", async () => {
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
     expect(screen.getByText("Previous")).toBeOnTheScreen();
     expect(screen.getByText("Next")).toBeOnTheScreen();
   });
 
-  it("makes no haptic of its own as Previous and Next are pressed", () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+  it("makes no haptic of its own as Previous and Next are pressed", async () => {
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
-    fireEvent.press(screen.getByTestId("study-nav-prev-button"));
-    fireEvent.press(screen.getByTestId("study-nav-next-button"));
+    await fireEvent.press(screen.getByTestId("study-nav-prev-button"));
+    await fireEvent.press(screen.getByTestId("study-nav-next-button"));
 
     expect(tapFeedback).not.toHaveBeenCalled();
   });
 
-  it("calls onPrevious when the previous control is pressed", () => {
+  it("calls onPrevious when the previous control is pressed", async () => {
     const onPrevious = jest.fn();
-    render(<StudyNav testID="study-nav" onPrevious={onPrevious} onNext={jest.fn()} />);
+    await render(<StudyNav testID="study-nav" onPrevious={onPrevious} onNext={jest.fn()} />);
 
-    fireEvent.press(screen.getByTestId("study-nav-prev-button"));
+    await fireEvent.press(screen.getByTestId("study-nav-prev-button"));
 
     expect(onPrevious).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onNext when the next control is pressed", () => {
+  it("calls onNext when the next control is pressed", async () => {
     const onNext = jest.fn();
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={onNext} />);
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={onNext} />);
 
-    fireEvent.press(screen.getByTestId("study-nav-next-button"));
+    await fireEvent.press(screen.getByTestId("study-nav-next-button"));
 
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   describe("with a finish action", () => {
-    it("shows Finish with a trophy icon instead of the next arrow", () => {
-      render(
+    it("shows Finish with a trophy icon instead of the next arrow", async () => {
+      await render(
         <StudyNav
           testID="study-nav"
 
@@ -114,9 +114,9 @@ describe("StudyNav", () => {
       expect(screen.queryByText("Next")).toBeNull();
     });
 
-    it("calls onNext when Finish is pressed", () => {
+    it("calls onNext when Finish is pressed", async () => {
       const onNext = jest.fn();
-      render(
+      await render(
         <StudyNav
           testID="study-nav"
 
@@ -126,14 +126,14 @@ describe("StudyNav", () => {
         />,
       );
 
-      fireEvent.press(screen.getByTestId("study-nav-next-button"));
+      await fireEvent.press(screen.getByTestId("study-nav-next-button"));
 
       expect(onNext).toHaveBeenCalledTimes(1);
     });
   });
 
   it("shows the spark burst once the entrance settles", async () => {
-    render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
+    await render(<StudyNav testID="study-nav" onPrevious={jest.fn()} onNext={jest.fn()} />);
 
     expect(await screen.findByTestId("study-nav-sparks")).toBeOnTheScreen();
   });

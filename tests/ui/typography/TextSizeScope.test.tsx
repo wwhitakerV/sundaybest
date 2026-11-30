@@ -10,8 +10,8 @@ const scaledLeading = (offset: number) =>
   Math.round((reading.lineHeight * (reading.fontSize + offset)) / reading.fontSize);
 
 describe("TextSizeScope", () => {
-  it("draws text inside it larger by its offset", () => {
-    render(
+  it("draws text inside it larger by its offset", async () => {
+    await render(
       <TextSizeScope offset={4}>
         <SFProBody testID="text">Grace</SFProBody>
       </TextSizeScope>,
@@ -20,8 +20,8 @@ describe("TextSizeScope", () => {
     expect(screen.getByTestId("text")).toHaveStyle({ fontSize: body.fontSize + 4 });
   });
 
-  it("scales the line height in proportion", () => {
-    render(
+  it("scales the line height in proportion", async () => {
+    await render(
       <TextSizeScope offset={4}>
         <SFProBody testID="text" variant="reading">
           Grace
@@ -35,8 +35,8 @@ describe("TextSizeScope", () => {
     });
   });
 
-  it("draws text smaller for a negative offset", () => {
-    render(
+  it("draws text smaller for a negative offset", async () => {
+    await render(
       <TextSizeScope offset={-4}>
         <SFProBody testID="text" variant="reading">
           Grace
@@ -50,14 +50,14 @@ describe("TextSizeScope", () => {
     });
   });
 
-  it("leaves text outside any scope as designed", () => {
-    render(<SFProBody testID="text">Grace</SFProBody>);
+  it("leaves text outside any scope as designed", async () => {
+    await render(<SFProBody testID="text">Grace</SFProBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ fontSize: body.fontSize });
   });
 
-  it("leaves text as designed at an offset of zero", () => {
-    render(
+  it("leaves text as designed at an offset of zero", async () => {
+    await render(
       <TextSizeScope offset={0}>
         <SFProBody testID="text">Grace</SFProBody>
       </TextSizeScope>,
@@ -66,8 +66,8 @@ describe("TextSizeScope", () => {
     expect(screen.getByTestId("text")).toHaveStyle({ fontSize: body.fontSize });
   });
 
-  it("grows what's typed into a field too", () => {
-    render(
+  it("grows what's typed into a field too", async () => {
+    await render(
       <TextSizeScope offset={4}>
         <TextField testID="field" value="Grace" />
       </TextSizeScope>,

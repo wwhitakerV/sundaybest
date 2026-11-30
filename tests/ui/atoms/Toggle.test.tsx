@@ -3,9 +3,9 @@ import { render, screen, fireEvent } from "@tests/helpers/render";
 import { lightTheme } from "@/theme/tokens";
 import { Toggle } from "@/ui/atoms/Toggle";
 
-function toggle(props: Partial<Parameters<typeof Toggle>[0]> = {}) {
+async function toggle(props: Partial<Parameters<typeof Toggle>[0]> = {}) {
   const onValueChange = jest.fn<void, [boolean]>();
-  render(
+  await render(
     <Toggle
       testID="a-toggle"
       accessibilityLabel="Daily study reminder"
@@ -18,8 +18,8 @@ function toggle(props: Partial<Parameters<typeof Toggle>[0]> = {}) {
 }
 
 describe("Toggle", () => {
-  it("is a switch, named by its label, saying whether it's on", () => {
-    toggle({ value: true });
+  it("is a switch, named by its label, saying whether it's on", async () => {
+    await toggle({ value: true });
 
     const control = screen.getByTestId("a-toggle");
     expect(control).toHaveProp("accessibilityRole", "switch");
@@ -27,26 +27,26 @@ describe("Toggle", () => {
     expect(control).toHaveProp("accessibilityState", { checked: true, disabled: false });
   });
 
-  it("turns on when pressed while off", () => {
-    const onValueChange = toggle({ value: false });
+  it("turns on when pressed while off", async () => {
+    const onValueChange = await toggle({ value: false });
 
-    fireEvent.press(screen.getByTestId("a-toggle"));
+    await fireEvent.press(screen.getByTestId("a-toggle"));
 
     expect(onValueChange).toHaveBeenCalledWith(true);
   });
 
-  it("turns off when pressed while on", () => {
-    const onValueChange = toggle({ value: true });
+  it("turns off when pressed while on", async () => {
+    const onValueChange = await toggle({ value: true });
 
-    fireEvent.press(screen.getByTestId("a-toggle"));
+    await fireEvent.press(screen.getByTestId("a-toggle"));
 
     expect(onValueChange).toHaveBeenCalledWith(false);
   });
 
-  it("ignores a press while disabled", () => {
-    const onValueChange = toggle({ disabled: true });
+  it("ignores a press while disabled", async () => {
+    const onValueChange = await toggle({ disabled: true });
 
-    fireEvent.press(screen.getByTestId("a-toggle"));
+    await fireEvent.press(screen.getByTestId("a-toggle"));
 
     expect(onValueChange).not.toHaveBeenCalled();
     expect(screen.getByTestId("a-toggle")).toHaveProp("accessibilityState", {
@@ -55,8 +55,8 @@ describe("Toggle", () => {
     });
   });
 
-  it("fills its track in the accent when on, as every chosen thing is", () => {
-    toggle({ value: true });
+  it("fills its track in the accent when on, as every chosen thing is", async () => {
+    await toggle({ value: true });
 
     expect(screen.getByTestId("a-toggle-fill")).toHaveStyle({
       backgroundColor: lightTheme.colors.accent,
@@ -64,8 +64,8 @@ describe("Toggle", () => {
     });
   });
 
-  it("leaves its track quiet when off", () => {
-    toggle({ value: false });
+  it("leaves its track quiet when off", async () => {
+    await toggle({ value: false });
 
     expect(screen.getByTestId("a-toggle-track")).toHaveStyle({
       backgroundColor: lightTheme.colors.divider,
@@ -73,8 +73,8 @@ describe("Toggle", () => {
     expect(screen.getByTestId("a-toggle-fill")).toHaveStyle({ opacity: 0 });
   });
 
-  it("is a full tap target", () => {
-    toggle();
+  it("is a full tap target", async () => {
+    await toggle();
 
     const { hitSlop } = screen.getByTestId("a-toggle").props as {
       hitSlop: { top: number; bottom: number };

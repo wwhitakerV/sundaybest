@@ -12,7 +12,7 @@ const BOTTOM_INSET = 34;
 /** How far the panel's edge sits past the screen, so only its curve shows. */
 const EDGE = 1;
 
-function renderFeedback(result: "correct" | "incorrect" = "correct") {
+async function renderFeedback(result: "correct" | "incorrect" = "correct") {
   if (!question) throw new Error("The mock data has no Quick Check question.");
   return render(
     <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: BOTTOM_INSET, left: 0 }}>
@@ -27,8 +27,8 @@ function renderFeedback(result: "correct" | "incorrect" = "correct") {
 }
 
 describe("QuickCheckFeedback", () => {
-  it("keeps its way on where the tab bar's pill sits, above the home indicator", () => {
-    renderFeedback();
+  it("keeps its way on where the tab bar's pill sits, above the home indicator", async () => {
+    await renderFeedback();
 
     expect(screen.getByTestId("quick-check-feedback")).toHaveStyle({
       marginBottom: -EDGE,
@@ -36,8 +36,8 @@ describe("QuickCheckFeedback", () => {
     });
   });
 
-  it("reaches just past both sides, its button in from them as the pill is", () => {
-    renderFeedback();
+  it("reaches just past both sides, its button in from them as the pill is", async () => {
+    await renderFeedback();
 
     expect(screen.getByTestId("quick-check-feedback")).toHaveStyle({
       marginHorizontal: -EDGE,
@@ -45,8 +45,8 @@ describe("QuickCheckFeedback", () => {
     });
   });
 
-  it("draws its edge all the way round, so its rounded corners keep it", () => {
-    renderFeedback("incorrect");
+  it("draws its edge all the way round, so its rounded corners keep it", async () => {
+    await renderFeedback("incorrect");
 
     expect(screen.getByTestId("quick-check-feedback")).toHaveStyle({ borderWidth: EDGE });
   });

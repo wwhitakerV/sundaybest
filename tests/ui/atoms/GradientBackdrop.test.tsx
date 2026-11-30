@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@tests/helpers/render";
+import { hostsOfType } from "@tests/helpers/host-elements";
 
 import { GradientBackdrop } from "@/ui/atoms/GradientBackdrop";
 
@@ -8,8 +9,8 @@ const STOPS = [
 ];
 
 describe("GradientBackdrop", () => {
-  it("fills whatever it's placed in", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
+  it("fills whatever it's placed in", async () => {
+    await render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
 
     expect(screen.getByTestId("a-backdrop")).toHaveStyle({
       position: "absolute",
@@ -20,10 +21,10 @@ describe("GradientBackdrop", () => {
     });
   });
 
-  it("fills its box, however that box's size changes — never redrawing as it animates", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
+  it("fills its box, however that box's size changes — never redrawing as it animates", async () => {
+    await render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
 
-    fireEvent(screen.getByTestId("a-backdrop"), "layout", {
+    await fireEvent(screen.getByTestId("a-backdrop"), "layout", {
       nativeEvent: { layout: { x: 0, y: 0, width: 170, height: 250 } },
     });
 
@@ -31,33 +32,38 @@ describe("GradientBackdrop", () => {
     expect(screen.getByTestId("a-backdrop-drawing")).toHaveProp("height", "100%");
   });
 
-  it("never takes touches", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
+  it("never takes touches", async () => {
+    await render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
 
     expect(screen.getByTestId("a-backdrop")).toHaveProp("pointerEvents", "none");
   });
 
-  it("fills all of it by default", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
+  it("fills all of it by default", async () => {
+    await render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
 
     expect(screen.getByTestId("a-backdrop-fill").props.mask).toBeUndefined();
   });
 
-  it("can show only from a line down, fading in above it", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} reveal={{ from: 240, to: 280 }} />);
+  it("can show only from a line down, fading in above it", async () => {
+    await render(
+      <GradientBackdrop testID="a-backdrop" stops={STOPS} reveal={{ from: 240, to: 280 }} />,
+    );
 
     expect(screen.getByTestId("a-backdrop-fill").props.mask).toMatch(/^gradient-backdrop-mask-/);
   });
 
-  it("reveals down from its line by default", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} reveal={{ from: 240, to: 280 }} />);
+  it("reveals down from its line by default", async () => {
+    await render(
+      <GradientBackdrop testID="a-backdrop" stops={STOPS} reveal={{ from: 240, to: 280 }} />,
+    );
 
-    const fade = screen.UNSAFE_getByProps({ gradientUnits: "userSpaceOnUse" });
-    expect(fade.props).toMatchObject({ x1: "0", y1: 240, x2: "0", y2: 280 });
+    // react-native-svg hands a gradient's units on as a number: `userSpaceOnUse` is 1.
+    const fade = hostsOfType("RNSVGLinearGradient").find(({ props }) => props.gradientUnits === 1);
+    expect(fade?.props).toMatchObject({ x1: "0", y1: 240, x2: "0", y2: 280 });
   });
 
-  it("can reveal across instead: clear at one line, solid by the other", () => {
-    render(
+  it("can reveal across instead: clear at one line, solid by the other", async () => {
+    await render(
       <GradientBackdrop
         testID="a-backdrop"
         stops={STOPS}
@@ -65,18 +71,19 @@ describe("GradientBackdrop", () => {
       />,
     );
 
-    const fade = screen.UNSAFE_getByProps({ gradientUnits: "userSpaceOnUse" });
-    expect(fade.props).toMatchObject({ x1: 260, y1: "0", x2: 170, y2: "0" });
+    // react-native-svg hands a gradient's units on as a number: `userSpaceOnUse` is 1.
+    const fade = hostsOfType("RNSVGLinearGradient").find(({ props }) => props.gradientUnits === 1);
+    expect(fade?.props).toMatchObject({ x1: 260, y1: "0", x2: 170, y2: "0" });
   });
 
-  it("has no image over it unless given one", () => {
-    render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
+  it("has no image over it unless given one", async () => {
+    await render(<GradientBackdrop testID="a-backdrop" stops={STOPS} />);
 
     expect(screen.queryByTestId("a-backdrop-underlay")).toBeNull();
   });
 
-  it("can wash an image over the gradient, faintly", () => {
-    render(
+  it("can wash an image over the gradient, faintly", async () => {
+    await render(
       <GradientBackdrop
         testID="a-backdrop"
         stops={STOPS}
@@ -87,8 +94,8 @@ describe("GradientBackdrop", () => {
     expect(screen.getByTestId("a-backdrop-underlay").props.opacity).toBe(0.2);
   });
 
-  it("reveals the image from the same line as the gradient", () => {
-    render(
+  it("reveals the image from the same line as the gradient", async () => {
+    await render(
       <GradientBackdrop
         testID="a-backdrop"
         stops={STOPS}

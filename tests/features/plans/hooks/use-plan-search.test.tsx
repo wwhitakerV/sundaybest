@@ -21,28 +21,28 @@ beforeEach(() => {
 });
 
 describe("usePlanSearch", () => {
-  it("opens a plan found on top of the search, in one movement: Back returns to the results", () => {
-    const { result } = renderHook(() => usePlanSearch());
+  it("opens a plan found on top of the search, in one movement: Back returns to the results", async () => {
+    const { result } = await renderHook(() => usePlanSearch());
 
-    act(() => result.current.open("plan-1"));
+    await act(() => result.current.open("plan-1"));
 
     expect(mockPush).toHaveBeenCalledWith(placePlanHref("plan-search", "plan-1"));
     expect(mockBack).not.toHaveBeenCalled();
   });
 
-  it("puts the keyboard away as the plan opens", () => {
+  it("puts the keyboard away as the plan opens", async () => {
     const dismiss = jest.spyOn(Keyboard, "dismiss");
-    const { result } = renderHook(() => usePlanSearch());
+    const { result } = await renderHook(() => usePlanSearch());
 
-    act(() => result.current.open("plan-1"));
+    await act(() => result.current.open("plan-1"));
 
     expect(dismiss).toHaveBeenCalled();
   });
 
-  it("closes, back to Plans", () => {
-    const { result } = renderHook(() => usePlanSearch());
+  it("closes, back to Plans", async () => {
+    const { result } = await renderHook(() => usePlanSearch());
 
-    act(() => result.current.close());
+    await act(() => result.current.close());
 
     expect(mockBack).toHaveBeenCalled();
   });

@@ -5,6 +5,7 @@
 export { toAppTab } from "./logic/app-tab";
 export { PLACE_ROUTES, toPlace } from "./logic/place";
 export {
+  openPlanHrefs,
   placePageHref,
   placePlanHref,
   placePrivacyTopicHref,

@@ -1,6 +1,6 @@
 import { Mail } from "lucide-react-native";
-import { fireEvent, render, screen, within } from "@tests/helpers/render";
-import Svg from "react-native-svg";
+import { fireEvent, render, screen } from "@tests/helpers/render";
+import { hostsOfType } from "@tests/helpers/host-elements";
 import { Text } from "react-native";
 
 import { lightTheme } from "@/theme/tokens";
@@ -9,8 +9,8 @@ import { InputField } from "@/ui/molecules/InputField";
 const { colors } = lightTheme;
 
 describe("InputField", () => {
-  it("is the shared field frame with its icon, its placeholder in the supporting grey", () => {
-    render(
+  it("is the shared field frame with its icon, its placeholder in the supporting grey", async () => {
+    await render(
       <InputField
         testID="email"
         icon={Mail}
@@ -25,13 +25,13 @@ describe("InputField", () => {
       minHeight: 52,
       borderColor: colors.containerBorder,
     });
-    expect(within(screen.getByTestId("email-field")).UNSAFE_getByType(Svg)).toBeTruthy();
+    expect(hostsOfType("RNSVGSvgView", screen.getByTestId("email-field"))).toHaveLength(1);
     expect(screen.getByTestId("email").props.placeholderTextColor).toBe(colors.textSupporting);
   });
 
-  it("passes what's typed on", () => {
+  it("passes what's typed on", async () => {
     const onChangeText = jest.fn();
-    render(
+    await render(
       <InputField
         testID="email"
         icon={Mail}
@@ -42,13 +42,13 @@ describe("InputField", () => {
       />,
     );
 
-    fireEvent.changeText(screen.getByTestId("email"), "me@example.com");
+    await fireEvent.changeText(screen.getByTestId("email"), "me@example.com");
 
     expect(onChangeText).toHaveBeenCalledWith("me@example.com");
   });
 
-  it("holds a button at its end", () => {
-    render(
+  it("holds a button at its end", async () => {
+    await render(
       <InputField
         testID="link"
         icon={Mail}
@@ -63,8 +63,8 @@ describe("InputField", () => {
     expect(screen.getByText("Paste")).toBeVisible();
   });
 
-  it("marks what can't be used with an amber edge", () => {
-    render(
+  it("marks what can't be used with an amber edge", async () => {
+    await render(
       <InputField
         testID="link"
         icon={Mail}

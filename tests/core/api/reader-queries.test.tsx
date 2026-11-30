@@ -8,7 +8,7 @@ import { apiQueryKeys } from "@/core/api/query-keys";
 import { useUpdateSettingsMutation } from "@/core/api/reader-queries";
 
 /** The settings update, beside the cache it updates. */
-function renderUpdate() {
+async function renderUpdate() {
   return renderHook(() => ({ update: useUpdateSettingsMutation(), cache: useQueryClient() }));
 }
 
@@ -27,7 +27,7 @@ describe("useUpdateSettingsMutation", () => {
         HttpResponse.json({ settings: someSettings({ bibleTranslation: "ESV" }) }),
       ),
     );
-    const { result } = renderUpdate();
+    const { result } = await renderUpdate();
     for (const key of Object.values(SEEDED)) result.current.cache.setQueryData(key, { seeded: true });
 
     await act(async () => {
@@ -49,7 +49,7 @@ describe("useUpdateSettingsMutation", () => {
         HttpResponse.json({ settings: someSettings({ textSize: "large" }) }),
       ),
     );
-    const { result } = renderUpdate();
+    const { result } = await renderUpdate();
     result.current.cache.setQueryData(SEEDED.week, { seeded: true });
 
     await act(async () => {

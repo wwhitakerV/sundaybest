@@ -10,7 +10,6 @@ import {
   describeUnfinished,
   findNextStep,
   isReflectAnswered,
-  isStudyDone,
   stepsLeftToUnlock,
   toPageIndex,
 } from "@/features/plans/logic/study-steps";
@@ -139,16 +138,6 @@ describe("isReflectAnswered", () => {
 
   it("is not done on a day with no questions", () => {
     expect(isReflectAnswered(["read", "scripture"], [])).toBe(false);
-  });
-});
-
-describe("isStudyDone", () => {
-  it("is done with Devotion, Scripture and Pray — Reflect is optional", () => {
-    expect(isStudyDone(["read", "scripture", "pray"])).toBe(true);
-  });
-
-  it("is not done while Scripture isn't", () => {
-    expect(isStudyDone(["read", "reflect", "pray"])).toBe(false);
   });
 });
 

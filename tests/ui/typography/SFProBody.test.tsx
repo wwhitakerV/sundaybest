@@ -6,8 +6,8 @@ import { SFProBody } from "@/ui/typography/SFProBody";
 const { typography, colors } = lightTheme;
 
 describe("SFProBody", () => {
-  it("defaults to the body variant", () => {
-    render(<SFProBody testID="text">Hello</SFProBody>);
+  it("defaults to the body variant", async () => {
+    await render(<SFProBody testID="text">Hello</SFProBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.body);
   });
@@ -21,8 +21,8 @@ describe("SFProBody", () => {
     ["detail", "cardDetail"],
     ["rowDetail", "rowDetail"],
     ["letter", "dayLetter"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <SFProBody testID="text" variant={variant}>
         Hello
       </SFProBody>,
@@ -33,20 +33,20 @@ describe("SFProBody", () => {
     expect(screen.getByTestId("text")).toHaveStyle(expected);
   });
 
-  it("shows its children", () => {
-    render(<SFProBody>Hello there</SFProBody>);
+  it("shows its children", async () => {
+    await render(<SFProBody>Hello there</SFProBody>);
 
     expect(screen.getByText("Hello there")).toBeOnTheScreen();
   });
 
-  it("defaults to the text colour", () => {
-    render(<SFProBody testID="text">Hello</SFProBody>);
+  it("defaults to the text colour", async () => {
+    await render(<SFProBody testID="text">Hello</SFProBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
 
-  it("takes the colour of a non-default tone", () => {
-    render(
+  it("takes the colour of a non-default tone", async () => {
+    await render(
       <SFProBody testID="text" tone="textMuted">
         Hello
       </SFProBody>,
@@ -55,8 +55,8 @@ describe("SFProBody", () => {
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.textMuted });
   });
 
-  it("applies a layout style on top of the variant", () => {
-    render(
+  it("applies a layout style on top of the variant", async () => {
+    await render(
       <SFProBody testID="text" style={{ marginTop: 4 }}>
         Hello
       </SFProBody>,
@@ -65,8 +65,8 @@ describe("SFProBody", () => {
     expect(screen.getByTestId("text")).toHaveStyle({ marginTop: 4, ...typography.body });
   });
 
-  it("forwards numberOfLines", () => {
-    render(
+  it("forwards numberOfLines", async () => {
+    await render(
       <SFProBody testID="text" numberOfLines={2}>
         Hello
       </SFProBody>,
@@ -75,8 +75,8 @@ describe("SFProBody", () => {
     expect(screen.getByTestId("text").props.numberOfLines).toBe(2);
   });
 
-  it("forwards accessibilityRole and accessibilityLabel", () => {
-    render(
+  it("forwards accessibilityRole and accessibilityLabel", async () => {
+    await render(
       <SFProBody testID="text" accessibilityRole="header" accessibilityLabel="Greeting">
         Hello
       </SFProBody>,

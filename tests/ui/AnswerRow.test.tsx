@@ -5,8 +5,8 @@ import { AnswerRow } from "@/ui/AnswerRow";
 const noop = () => undefined;
 
 describe("AnswerRow", () => {
-  it("forwards testID to the outermost element", () => {
-    render(
+  it("forwards testID to the outermost element", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -20,8 +20,8 @@ describe("AnswerRow", () => {
     expect(screen.getByTestId("an-answer-row")).toBeVisible();
   });
 
-  it("shows its label", () => {
-    render(
+  it("shows its label", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -35,8 +35,8 @@ describe("AnswerRow", () => {
     expect(screen.getByText("The holy Scriptures")).toBeVisible();
   });
 
-  it("shows its status text once given one", () => {
-    render(
+  it("shows its status text once given one", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -51,8 +51,8 @@ describe("AnswerRow", () => {
     expect(screen.getByText("Correct answer")).toBeVisible();
   });
 
-  it("shows its detail text once given one", () => {
-    render(
+  it("shows its detail text once given one", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -67,9 +67,9 @@ describe("AnswerRow", () => {
     expect(screen.getByText("This is what the passage explicitly says.")).toBeVisible();
   });
 
-  it("calls onPress when pressed", () => {
+  it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -80,13 +80,13 @@ describe("AnswerRow", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("an-answer-row"));
+    await fireEvent.press(screen.getByTestId("an-answer-row"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("cannot be pressed once it has no onPress", () => {
-    render(
+  it("cannot be pressed once it has no onPress", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -98,7 +98,7 @@ describe("AnswerRow", () => {
 
     // No onPress to call, and nothing throws for pressing it anyway — the
     // row itself reports it can't be interacted with.
-    fireEvent.press(screen.getByTestId("an-answer-row"));
+    await fireEvent.press(screen.getByTestId("an-answer-row"));
 
     expect(screen.getByTestId("an-answer-row")).toHaveProp(
       "accessibilityState",
@@ -106,8 +106,8 @@ describe("AnswerRow", () => {
     );
   });
 
-  it("reports the radio role as selected once its state is selected", () => {
-    render(
+  it("reports the radio role as selected once its state is selected", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="B"
@@ -122,8 +122,8 @@ describe("AnswerRow", () => {
     expect(screen.getByRole("radio", { selected: true })).toBeVisible();
   });
 
-  it("does not report the radio role as selected while idle", () => {
-    render(
+  it("does not report the radio role as selected while idle", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="B"
@@ -138,8 +138,8 @@ describe("AnswerRow", () => {
     expect(screen.queryByRole("radio", { selected: true })).toBeNull();
   });
 
-  it("reports the checkbox role as checked once its state is selected", () => {
-    render(
+  it("reports the checkbox role as checked once its state is selected", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="B"
@@ -154,8 +154,8 @@ describe("AnswerRow", () => {
     expect(screen.getByRole("checkbox", { checked: true })).toBeVisible();
   });
 
-  it("shows a numbered marker's number", () => {
-    render(
+  it("shows a numbered marker's number", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The Messiah suffers"
@@ -169,8 +169,8 @@ describe("AnswerRow", () => {
     expect(screen.getByText("2")).toBeVisible();
   });
 
-  it("shows no number for a step not yet placed", () => {
-    render(
+  it("shows no number for a step not yet placed", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The Messiah suffers"
@@ -184,8 +184,8 @@ describe("AnswerRow", () => {
     expect(screen.queryByText(/^\d+$/)).toBeNull();
   });
 
-  it("shows its status text for a correct state, never colour alone", () => {
-    render(
+  it("shows its status text for a correct state, never colour alone", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="The holy Scriptures"
@@ -200,8 +200,8 @@ describe("AnswerRow", () => {
     expect(screen.getByText("Correct answer")).toBeVisible();
   });
 
-  it("shows its status text for an incorrect state, never colour alone", () => {
-    render(
+  it("shows its status text for an incorrect state, never colour alone", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="A written account of every apostle"
@@ -216,8 +216,8 @@ describe("AnswerRow", () => {
     expect(screen.getByText("Your answer · Incorrect")).toBeVisible();
   });
 
-  it("carries an accessibility label a screen reader can use on its own", () => {
-    render(
+  it("carries an accessibility label a screen reader can use on its own", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="B"
@@ -236,8 +236,8 @@ describe("AnswerRow", () => {
 });
 
 describe("AnswerRow once revealed", () => {
-  it("still reports the user's own answer as selected", () => {
-    render(
+  it("still reports the user's own answer as selected", async () => {
+    await render(
       <AnswerRow
         testID="an-answer-row"
         label="A written account of every apostle"

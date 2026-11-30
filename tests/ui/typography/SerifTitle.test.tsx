@@ -6,14 +6,14 @@ import { SerifTitle } from "@/ui/typography/SerifTitle";
 const { typography, colors } = lightTheme;
 
 describe("SerifTitle", () => {
-  it("defaults to the heading variant", () => {
-    render(<SerifTitle testID="text">Hello</SerifTitle>);
+  it("defaults to the heading variant", async () => {
+    await render(<SerifTitle testID="text">Hello</SerifTitle>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.editorialHeading);
   });
 
-  it("defaults to the text colour", () => {
-    render(<SerifTitle testID="text">Hello</SerifTitle>);
+  it("defaults to the text colour", async () => {
+    await render(<SerifTitle testID="text">Hello</SerifTitle>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
@@ -23,8 +23,8 @@ describe("SerifTitle", () => {
     ["title", "editorialTitle"],
     ["question", "editorialQuestion"],
     ["quiz", "quizQuestion"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <SerifTitle testID="text" variant={variant}>
         Hello
       </SerifTitle>,

@@ -16,7 +16,9 @@ export default function TabsLayout() {
       <TabBarBannerProvider>
         <GenerationBarHost />
         <Tabs
-          screenOptions={{ headerShown: false }}
+          // Every tab built just after Home's first render, behind the launch intro, so none is
+          // built on its first tap (ADR 0058). Hidden tabs rest: no freezing yet.
+          screenOptions={{ headerShown: false, lazy: false }}
           screenLayout={headerEntranceLayout}
           tabBar={(props) => <AppTabBar {...props} />}
         >

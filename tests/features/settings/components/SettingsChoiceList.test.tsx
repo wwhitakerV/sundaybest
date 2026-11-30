@@ -1,12 +1,12 @@
-import Svg from "react-native-svg";
-import { render, screen, within } from "@tests/helpers/render";
+import { render, screen } from "@tests/helpers/render";
+import { hostsOfType } from "@tests/helpers/host-elements";
 
 import { SettingsChoiceList } from "@/features/settings/components/SettingsChoiceList";
 import { lightTheme } from "@/theme/tokens";
 
 describe("SettingsChoiceList", () => {
-  it("gives each choice a row's height: 64 at least, as every list row has", () => {
-    render(
+  it("gives each choice a row's height: 64 at least, as every list row has", async () => {
+    await render(
       <SettingsChoiceList
         testID="choices"
         choices={[
@@ -21,8 +21,8 @@ describe("SettingsChoiceList", () => {
     expect(screen.getByTestId("choices-ESV")).toHaveStyle({ minHeight: 64 });
   });
 
-  it("ends the chosen row in a black checkmark, as iOS Settings does, and the rest in nothing", () => {
-    render(
+  it("ends the chosen row in a black checkmark, as iOS Settings does, and the rest in nothing", async () => {
+    await render(
       <SettingsChoiceList
         testID="choices"
         choices={[
@@ -34,9 +34,9 @@ describe("SettingsChoiceList", () => {
       />,
     );
 
-    expect(within(screen.getByTestId("choices-BSB-check")).UNSAFE_getByType(Svg).props.stroke).toBe(
-      lightTheme.colors.text,
-    );
+    expect(
+      hostsOfType("RNSVGSvgView", screen.getByTestId("choices-BSB-check"))[0]?.props.stroke,
+    ).toBe(lightTheme.colors.text);
     expect(screen.queryByTestId("choices-ESV-check")).toBeNull();
     expect(screen.queryByTestId("choices-BSB-radio")).toBeNull();
   });

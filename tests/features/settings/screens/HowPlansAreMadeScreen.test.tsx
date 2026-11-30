@@ -24,8 +24,8 @@ beforeEach(() => {
 });
 
 describe("HowPlansAreMadeScreen", () => {
-  it("is named in the bar beside Back, then opens on its title and a line to read", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("is named in the bar beside Back, then opens on its title and a line to read", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
     expect(
       within(screen.getByTestId("how-plans-are-made")).getByText("How plans are made"),
@@ -37,8 +37,8 @@ describe("HowPlansAreMadeScreen", () => {
     expect(screen.queryByTestId("how-plans-are-made-hero")).toBeNull();
   });
 
-  it("walks the five steps in order, on a card, each named then said", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("walks the five steps in order, on a card, each named then said", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
     const steps = screen.getByTestId("how-plans-are-made-steps");
     expect(steps).toHaveStyle(ABOUT_CARD);
@@ -53,8 +53,8 @@ describe("HowPlansAreMadeScreen", () => {
     }
   });
 
-  it("features its statement on Scripture in serif, on a soft card, as Scripture is", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("features its statement on Scripture in serif, on a soft card, as Scripture is", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
     const quote = screen.getByTestId("how-plans-are-made-quote");
     expect(quote).toHaveStyle(ABOUT_CARD);
@@ -63,8 +63,8 @@ describe("HowPlansAreMadeScreen", () => {
     );
   });
 
-  it("sets out what stays true under the Study's heading, on a card", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("sets out what stays true under the Study's heading, on a card", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
     expect(screen.getByRole("header", { name: HOW_PLANS_ARE_MADE.truths.heading })).toHaveStyle(
       lightTheme.typography.stepTitle,
@@ -74,24 +74,24 @@ describe("HowPlansAreMadeScreen", () => {
     }
   });
 
-  it("goes on to how SundayBest handles your data, from a row", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("goes on to how SundayBest handles your data, from a row", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
-    fireEvent.press(screen.getByRole("button", { name: HOW_PLANS_ARE_MADE.privacyLink }));
+    await fireEvent.press(screen.getByRole("button", { name: HOW_PLANS_ARE_MADE.privacyLink }));
 
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/settings/privacy-policy");
   });
 
-  it("sets nothing in bold", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("sets nothing in bold", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
     expect(boldOnPage("how-plans-are-made")).toEqual([]);
   });
 
-  it("goes back when Back is pressed", () => {
-    render(<HowPlansAreMadeScreen />);
+  it("goes back when Back is pressed", async () => {
+    await render(<HowPlansAreMadeScreen />);
 
-    fireEvent.press(screen.getByTestId("how-plans-are-made-back-button"));
+    await fireEvent.press(screen.getByTestId("how-plans-are-made-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

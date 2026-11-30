@@ -6,14 +6,14 @@ import { SFProLabel } from "@/ui/typography/SFProLabel";
 const { typography, colors } = lightTheme;
 
 describe("SFProLabel", () => {
-  it("defaults to the button variant", () => {
-    render(<SFProLabel testID="text">Hello</SFProLabel>);
+  it("defaults to the button variant", async () => {
+    await render(<SFProLabel testID="text">Hello</SFProLabel>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.button);
   });
 
-  it("defaults to the text colour", () => {
-    render(<SFProLabel testID="text">Hello</SFProLabel>);
+  it("defaults to the text colour", async () => {
+    await render(<SFProLabel testID="text">Hello</SFProLabel>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
@@ -29,8 +29,8 @@ describe("SFProLabel", () => {
     ["stepLabel", "stepLabel"],
     ["tileNumber", "tileNumber"],
     ["statusTime", "statusTime"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <SFProLabel testID="text" variant={variant}>
         Hello
       </SFProLabel>,

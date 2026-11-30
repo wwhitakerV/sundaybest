@@ -22,15 +22,15 @@ beforeEach(() => {
 });
 
 describe("ExamPassagesScreen", () => {
-  it("is headed Passages", () => {
-    render(<ExamPassagesScreen />);
+  it("is headed Passages", async () => {
+    await render(<ExamPassagesScreen />);
 
     expect(screen.getByTestId("exam-passages-sheet")).toBeVisible();
     expect(screen.getByRole("header")).toHaveTextContent("Passages");
   });
 
-  it("lists every passage in the exam's source scope, in order", () => {
-    render(<ExamPassagesScreen />);
+  it("lists every passage in the exam's source scope, in order", async () => {
+    await render(<ExamPassagesScreen />);
 
     exam.summary.sourceLinks.forEach((link, index) => {
       expect(screen.getByTestId(`exam-overview-source-link-${index}`)).toHaveTextContent(
@@ -39,17 +39,17 @@ describe("ExamPassagesScreen", () => {
     });
   });
 
-  it("opens a passage when pressed", () => {
-    render(<ExamPassagesScreen />);
+  it("opens a passage when pressed", async () => {
+    await render(<ExamPassagesScreen />);
 
-    fireEvent.press(screen.getByTestId("exam-overview-source-link-0"));
+    await fireEvent.press(screen.getByTestId("exam-overview-source-link-0"));
 
     expect(openPassageLink).toHaveBeenCalledWith(exam.summary.sourceLinks[0]!.url);
   });
 
-  it("says so when it hasn't the exam", () => {
+  it("says so when it hasn't the exam", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ examId: "THEO-99-99" });
-    render(<ExamPassagesScreen />);
+    await render(<ExamPassagesScreen />);
 
     expect(screen.getByTestId("exam-passages-unavailable")).toBeVisible();
   });

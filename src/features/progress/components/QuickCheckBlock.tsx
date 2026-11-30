@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { radius, space, useTheme } from "@/theme";
-import type { DayBlock } from "../logic/recall";
+import type { DayBlock } from "../logic/quick-check-copy";
 
 /** Five columns of two: every Quick Check's ten places, kept low. */
 const COLUMNS = 5;
@@ -12,9 +12,12 @@ const UP = 2;
  * picture, glanced at. A missed one is an amber dot — a target when in view; a
  * question never answered, a dash.
  */
+/** The small block's dots sit 3pt apart: off the scale, so its six dots fit a row's picture. */
+const SMALL_GAP = 3;
+
 const SIZES = {
   large: { dot: 12, gap: space[8], shownRing: 2.5, dash: 2.5, shownDash: 3 },
-  small: { dot: 6, gap: 3, shownRing: 1, dash: 1.5, shownDash: 1.5 },
+  small: { dot: 6, gap: SMALL_GAP, shownRing: 1, dash: 1.5, shownDash: 1.5 },
 } as const;
 
 /** How tall a block of a size is: its two rows and the gap between. */

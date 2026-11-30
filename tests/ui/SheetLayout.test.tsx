@@ -4,8 +4,8 @@ import { render, screen } from "@tests/helpers/render";
 import { lightTheme } from "@/theme/tokens";
 import { FORM_SHEET_GRABBER_TOP, HALF_SHEET_OPTIONS, SheetLayout } from "@/ui/SheetLayout";
 
-function renderSheet() {
-  render(
+async function renderSheet() {
+  await render(
     <SheetLayout testID="a-sheet" title="Topics covered">
       <Text>How Jesus reads the Scriptures</Text>
     </SheetLayout>,
@@ -13,30 +13,30 @@ function renderSheet() {
 }
 
 describe("SheetLayout", () => {
-  it("heads what it holds with its title", () => {
-    renderSheet();
+  it("heads what it holds with its title", async () => {
+    await renderSheet();
 
     expect(screen.getByRole("header")).toHaveTextContent("Topics covered");
     expect(screen.getByText("How Jesus reads the Scriptures")).toBeVisible();
   });
 
-  it("is one scrolling list, its title pinned at the top — nothing beside it for the sheet to lay over", () => {
-    renderSheet();
+  it("is one scrolling list, its title pinned at the top — nothing beside it for the sheet to lay over", async () => {
+    await renderSheet();
 
     const sheet = screen.getByTestId("a-sheet");
     expect(sheet).toHaveProp("stickyHeaderIndices", [0]);
     expect(sheet).toHaveProp("contentInsetAdjustmentBehavior", "never");
   });
 
-  it("draws its own grabber in the pinned header, 7pt from the sheet's top", () => {
-    renderSheet();
+  it("draws its own grabber in the pinned header, 7pt from the sheet's top", async () => {
+    await renderSheet();
 
     expect(screen.getByTestId("a-sheet-grabber")).toBeOnTheScreen();
     expect(FORM_SHEET_GRABBER_TOP).toBe(7);
   });
 
-  it("pins its title on the page's background, so what scrolls under it is hidden", () => {
-    renderSheet();
+  it("pins its title on the page's background, so what scrolls under it is hidden", async () => {
+    await renderSheet();
 
     expect(screen.getByTestId("a-sheet-header")).toHaveStyle({
       backgroundColor: lightTheme.colors.background,

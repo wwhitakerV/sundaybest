@@ -26,8 +26,8 @@ function Page({ first, second }: { first: boolean; second: boolean }) {
 }
 
 describe("the status bar's tone", () => {
-  it("is dark on the page until something asks for light", () => {
-    render(
+  it("is dark on the page until something asks for light", async () => {
+    await render(
       <StatusBarToneProvider>
         <ShowTone />
       </StatusBarToneProvider>,
@@ -36,8 +36,8 @@ describe("the status bar's tone", () => {
     expect(screen.getByTestId("tone")).toHaveTextContent("dark");
   });
 
-  it("is light while something over a dark hero asks for it", () => {
-    render(
+  it("is light while something over a dark hero asks for it", async () => {
+    await render(
       <StatusBarToneProvider>
         <StatusBarTone light />
         <ShowTone />
@@ -47,16 +47,16 @@ describe("the status bar's tone", () => {
     expect(screen.getByTestId("tone")).toHaveTextContent("light");
   });
 
-  it("takes what was asked last, as iOS's StatusBar stack does", () => {
-    render(<Page first second={false} />);
+  it("takes what was asked last, as iOS's StatusBar stack does", async () => {
+    await render(<Page first second={false} />);
 
     expect(screen.getByTestId("tone")).toHaveTextContent("dark");
   });
 
-  it("goes back to what was asked before once the last asker leaves", () => {
-    render(<Page first second={false} />);
+  it("goes back to what was asked before once the last asker leaves", async () => {
+    await render(<Page first second={false} />);
 
-    fireEvent.press(screen.getByTestId("leave"));
+    await fireEvent.press(screen.getByTestId("leave"));
 
     expect(screen.getByTestId("tone")).toHaveTextContent("light");
   });

@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from "@tests/helpers/render";
+import { lucideIcons } from "@tests/helpers/host-elements";
 import { Heart } from "lucide-react-native";
 
 import { RoundIconButton } from "@/ui/atoms/RoundIconButton";
 import { lightTheme } from "@/theme/tokens";
 
-const renderButton = (props: Partial<Parameters<typeof RoundIconButton>[0]> = {}) => {
+const renderButton = async (props: Partial<Parameters<typeof RoundIconButton>[0]> = {}) => {
   const onPress = jest.fn();
-  render(
+  await render(
     <RoundIconButton
       testID="a-button"
       icon={Heart}
@@ -19,14 +20,14 @@ const renderButton = (props: Partial<Parameters<typeof RoundIconButton>[0]> = {}
 };
 
 describe("RoundIconButton", () => {
-  it("is a button, named for what it does", () => {
-    renderButton();
+  it("is a button, named for what it does", async () => {
+    await renderButton();
 
     expect(screen.getByRole("button", { name: "Like" })).toBeOnTheScreen();
   });
 
-  it("is the app's round icon button on the page: white, with the page's edge", () => {
-    renderButton();
+  it("is the app's round icon button on the page: white, with the page's edge", async () => {
+    await renderButton();
 
     expect(screen.getByTestId("a-button")).toHaveStyle({
       backgroundColor: lightTheme.colors.background,
@@ -35,28 +36,28 @@ describe("RoundIconButton", () => {
     });
   });
 
-  it("does what it's given when pressed", () => {
-    const { onPress } = renderButton();
+  it("does what it's given when pressed", async () => {
+    const { onPress } = await renderButton();
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("says it's off until it's on", () => {
-    renderButton();
+  it("says it's off until it's on", async () => {
+    await renderButton();
 
     expect(screen.getByTestId("a-button")).not.toBeSelected();
   });
 
-  it("when on, says so, and fills its icon in the colour it's given", () => {
-    renderButton({ on: true, onColor: lightTheme.colors.accent });
+  it("when on, says so, and fills its icon in the colour it's given", async () => {
+    await renderButton({ on: true, onColor: lightTheme.colors.accent });
 
     expect(screen.getByTestId("a-button")).toBeSelected();
     // Lucide's icons take no testID through to what they draw: the icon itself says how it's drawn.
-    expect(screen.UNSAFE_getByType(Heart).props).toMatchObject({
+    expect(lucideIcons("heart")[0]?.props).toMatchObject({
       fill: lightTheme.colors.accent,
-      color: lightTheme.colors.accent,
+      stroke: lightTheme.colors.accent,
     });
   });
 });

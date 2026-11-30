@@ -5,8 +5,8 @@ import { READING_PAPERS } from "@/theme";
 import { PaperPicker } from "@/features/plans/components/PaperPicker";
 
 describe("PaperPicker", () => {
-  it("offers the four papers, in order", () => {
-    render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
+  it("offers the four papers, in order", async () => {
+    await render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
 
     for (const paper of READING_PAPERS) {
       expect(screen.getByTestId(`paper-${paper.id}`)).toBeVisible();
@@ -14,8 +14,8 @@ describe("PaperPicker", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(4);
   });
 
-  it("names each paper under its swatch", () => {
-    render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
+  it("names each paper under its swatch", async () => {
+    await render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
 
     for (const label of ["Cloud", "Cream", "Strato", "Night"]) {
       expect(screen.getByRole("radio", { name: label })).toBeVisible();
@@ -23,8 +23,8 @@ describe("PaperPicker", () => {
     }
   });
 
-  it("edges each swatch as every card is", () => {
-    render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
+  it("edges each swatch as every card is", async () => {
+    await render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
 
     for (const paper of READING_PAPERS) {
       expect(screen.getByTestId(`paper-${paper.id}-swatch`)).toHaveStyle({
@@ -33,8 +33,8 @@ describe("PaperPicker", () => {
     }
   });
 
-  it("paints each swatch in its paper's colour", () => {
-    render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
+  it("paints each swatch in its paper's colour", async () => {
+    await render(<PaperPicker testID="paper" selected="cloud" onSelect={() => undefined} />);
 
     for (const paper of READING_PAPERS) {
       expect(screen.getByTestId(`paper-${paper.id}-swatch`)).toHaveStyle({
@@ -43,34 +43,34 @@ describe("PaperPicker", () => {
     }
   });
 
-  it("marks only the selected paper as selected", () => {
-    render(<PaperPicker testID="paper" selected="strato" onSelect={() => undefined} />);
+  it("marks only the selected paper as selected", async () => {
+    await render(<PaperPicker testID="paper" selected="strato" onSelect={() => undefined} />);
 
     expect(screen.getByRole("radio", { name: "Strato" })).toBeSelected();
     expect(screen.getByRole("radio", { name: "Cloud" })).not.toBeSelected();
     expect(screen.getByRole("radio", { name: "Night" })).not.toBeSelected();
   });
 
-  it("calls onSelect with the paper's id when one is pressed", () => {
+  it("calls onSelect with the paper's id when one is pressed", async () => {
     const onSelect = jest.fn<void, [string]>();
-    render(<PaperPicker testID="paper" selected="cloud" onSelect={onSelect} />);
+    await render(<PaperPicker testID="paper" selected="cloud" onSelect={onSelect} />);
 
-    fireEvent.press(screen.getByTestId("paper-night"));
+    await fireEvent.press(screen.getByTestId("paper-night"));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("night");
   });
 
-  it("draws a single active border", () => {
-    render(<PaperPicker testID="paper" selected="cream" onSelect={() => undefined} />);
+  it("draws a single active border", async () => {
+    await render(<PaperPicker testID="paper" selected="cream" onSelect={() => undefined} />);
 
     expect(screen.getAllByTestId("paper-indicator")).toHaveLength(1);
   });
 
-  it("puts the border on the selected swatch as soon as the row is laid out, with no slide", () => {
-    render(<PaperPicker testID="paper" selected="strato" onSelect={() => undefined} />);
+  it("puts the border on the selected swatch as soon as the row is laid out, with no slide", async () => {
+    await render(<PaperPicker testID="paper" selected="strato" onSelect={() => undefined} />);
 
-    fireEvent(screen.getByTestId("paper"), "layout", {
+    await fireEvent(screen.getByTestId("paper"), "layout", {
       nativeEvent: { layout: { width: 400, height: 140, x: 0, y: 0 } },
     });
 

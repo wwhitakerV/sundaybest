@@ -10,8 +10,8 @@ jest.mock("@/core/accessibility/use-reduce-motion", () => ({
 }));
 
 /** Measures the exams page's shelf as an iPhone would, so its books have room to be drawn. */
-function measureShelf() {
-  fireEvent(screen.getByTestId("exams-carousel"), "layout", {
+async function measureShelf() {
+  await fireEvent(screen.getByTestId("exams-carousel"), "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 393, height: 480 } },
   });
 }
@@ -35,18 +35,18 @@ describe("theology exams", () => {
     async () => {
       // A returning reader, already onboarded: the app opens on Home.
       servePlans([]);
-      renderApp();
+      await renderApp();
       await screen.findByTestId("home-tab-screen");
       // Fun has no tab for now; its route is still there.
-      act(() => router.navigate("/fun"));
+      await act(() => router.navigate("/fun"));
 
-      fireEvent.press(await screen.findByTestId("fun-games-exams"));
+      await fireEvent.press(await screen.findByTestId("fun-games-exams"));
 
       expect(await screen.findByTestId("exams-screen")).toBeVisible();
-      measureShelf();
+      await measureShelf();
 
-      fireEvent.press(screen.getByTestId("exams-folio-THEO-01"));
-      fireEvent.press(await screen.findByTestId("exam-subject-item-THEO-01-01"));
+      await fireEvent.press(screen.getByTestId("exams-folio-THEO-01"));
+      await fireEvent.press(await screen.findByTestId("exam-subject-item-THEO-01-01"));
 
       expect(await screen.findByTestId("exam-overview-screen")).toBeVisible();
       // Above the tabs: the tab bar steps aside, so its action has the bottom of the screen.
@@ -54,10 +54,10 @@ describe("theology exams", () => {
         pointerEvents: "none",
       });
 
-      fireEvent.press(screen.getByTestId("exam-overview-start-button"));
+      await fireEvent.press(screen.getByTestId("exam-overview-start-button"));
 
       expect(await screen.findByTestId("exam-session-screen")).toBeVisible();
-      fireEvent.press(screen.getByTestId("exam-session-start-button"));
+      await fireEvent.press(screen.getByTestId("exam-session-start-button"));
       expect(screen.getByText("1 of 15")).toBeVisible();
     },
     FULL_APP_WALK_MS,
@@ -68,17 +68,17 @@ describe("theology exams", () => {
     async () => {
       // A returning reader, already onboarded: the app opens on Home.
       servePlans([]);
-      renderApp();
+      await renderApp();
       await screen.findByTestId("home-tab-screen");
       // Fun has no tab for now; its route is still there.
-      act(() => router.navigate("/fun"));
-      fireEvent.press(await screen.findByTestId("fun-games-exams"));
+      await act(() => router.navigate("/fun"));
+      await fireEvent.press(await screen.findByTestId("fun-games-exams"));
       expect(await screen.findByTestId("exams-screen")).toBeVisible();
-      measureShelf();
-      fireEvent.press(screen.getByTestId("exams-folio-THEO-01"));
-      fireEvent.press(await screen.findByTestId("exam-subject-item-THEO-01-01"));
+      await measureShelf();
+      await fireEvent.press(screen.getByTestId("exams-folio-THEO-01"));
+      await fireEvent.press(await screen.findByTestId("exam-subject-item-THEO-01-01"));
 
-      fireEvent.press(await screen.findByTestId("exam-overview-topics-button"));
+      await fireEvent.press(await screen.findByTestId("exam-overview-topics-button"));
 
       expect(await screen.findByTestId("exam-topics-sheet")).toBeVisible();
     },
@@ -90,14 +90,14 @@ describe("theology exams", () => {
     async () => {
       // A returning reader, already onboarded: the app opens on Home.
       servePlans([]);
-      renderApp();
+      await renderApp();
       await screen.findByTestId("home-tab-screen");
       // Fun has no tab for now; its route is still there.
-      act(() => router.navigate("/fun"));
-      fireEvent.press(await screen.findByTestId("fun-games-exams"));
+      await act(() => router.navigate("/fun"));
+      await fireEvent.press(await screen.findByTestId("fun-games-exams"));
 
-      fireEvent.press(await screen.findByTestId("exams-all-subjects-button"));
-      fireEvent.press(await screen.findByTestId("exam-subjects-THEO-03"));
+      await fireEvent.press(await screen.findByTestId("exams-all-subjects-button"));
+      await fireEvent.press(await screen.findByTestId("exam-subjects-THEO-03"));
 
       expect(await screen.findByTestId("exams-screen")).toBeVisible();
       expect(screen.getByTestId("exams-position")).toHaveTextContent("Subject 03 / 12");

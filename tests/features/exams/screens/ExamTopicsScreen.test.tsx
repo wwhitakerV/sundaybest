@@ -22,32 +22,32 @@ beforeEach(() => {
 });
 
 describe("ExamTopicsScreen", () => {
-  it("is headed Topics covered", () => {
-    render(<ExamTopicsScreen />);
+  it("is headed Topics covered", async () => {
+    await render(<ExamTopicsScreen />);
 
     expect(screen.getByTestId("exam-topics-sheet")).toBeVisible();
     expect(screen.getByRole("header")).toHaveTextContent("Topics covered");
   });
 
-  it("lists each topic the exam explores, in order", () => {
-    render(<ExamTopicsScreen />);
+  it("lists each topic the exam explores, in order", async () => {
+    await render(<ExamTopicsScreen />);
 
     exam.summary.explore.forEach((item, index) => {
       expect(screen.getByTestId(`exam-topics-${index}`)).toHaveTextContent(item.title);
     });
   });
 
-  it("opens the passage a topic is explored in", () => {
-    render(<ExamTopicsScreen />);
+  it("opens the passage a topic is explored in", async () => {
+    await render(<ExamTopicsScreen />);
 
-    fireEvent.press(screen.getByTestId("exam-topics-1"));
+    await fireEvent.press(screen.getByTestId("exam-topics-1"));
 
     expect(openPassageLink).toHaveBeenCalledWith(exam.summary.explore[1]!.passage.url);
   });
 
-  it("says so when it hasn't the exam", () => {
+  it("says so when it hasn't the exam", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ examId: "THEO-99-99" });
-    render(<ExamTopicsScreen />);
+    await render(<ExamTopicsScreen />);
 
     expect(screen.getByTestId("exam-topics-unavailable")).toBeVisible();
   });

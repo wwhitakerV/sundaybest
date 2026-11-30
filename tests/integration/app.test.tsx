@@ -12,22 +12,26 @@ const FULL_APP_MOUNT_MS = 20_000;
 
 describe("app routes", () => {
   it(
-    "renders the welcome screen at / for a reader not yet onboarded",
+    "opens on Home for a reader not yet onboarded: Home welcomes a newcomer itself",
     async () => {
-      renderApp();
+      await renderApp();
 
       expect(
-        await screen.findByTestId("welcome-screen", undefined, { timeout: 10_000 }),
-      ).toBeVisible();
+        await screen.findByTestId("home-tab-screen", undefined, { timeout: 10_000 }),
+      ).toBeOnTheScreen();
     },
     FULL_APP_MOUNT_MS,
   );
 
-  it("mounts / as the initial route", () => {
-    // Kept as the result object: destructuring getPathname detaches it from
-    // its `this` (@typescript-eslint/unbound-method).
-    const view = renderApp();
+  it(
+    "moves on from / to Home as it mounts",
+    async () => {
+      // Kept as the result object: destructuring getPathname detaches it from
+      // its `this` (@typescript-eslint/unbound-method).
+      const view = await renderApp();
 
-    expect(view.getPathname()).toBe("/");
-  });
+      expect(view.getPathname()).toBe("/home");
+    },
+    FULL_APP_MOUNT_MS,
+  );
 });

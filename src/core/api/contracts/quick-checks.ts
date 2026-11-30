@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { apiIdSchema, isoDateTimeSchema } from "./common";
+import { apiIdSchema, explanationSchema, isoDateTimeSchema } from "./common";
 
 /** One question of a Quick Check as the reader was last asked it: whether they remembered, and the right answer. */
 export const recalledQuestionSchema = z.object({
@@ -14,6 +14,11 @@ export const recalledQuestionSchema = z.object({
   scripture: z.boolean(),
   /** The verse it's about, when it's about one. */
   reference: z.string().max(200).nullable(),
+  /**
+   * Why the right answer is right, as the Quick Check explained it — null if
+   * it gave none. Missing from an older server, it's read as none.
+   */
+  explanation: explanationSchema.default(null),
 });
 
 /** A Quick Check the reader has finished, as their latest finished attempt left it. */

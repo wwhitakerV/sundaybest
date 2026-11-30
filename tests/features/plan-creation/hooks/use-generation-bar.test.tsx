@@ -64,7 +64,7 @@ function useHostedBar() {
 
 describe("useGenerationBar", () => {
   it("shows the reader's newest build", async () => {
-    const { result } = renderHook(useGenerationBar);
+    const { result } = await renderHook(useGenerationBar);
 
     await waitFor(() =>
       expect(result.current.view).toEqual({
@@ -78,20 +78,20 @@ describe("useGenerationBar", () => {
 
   it("opens a ready plan in the tab it's showing over, and takes it off the bar", async () => {
     current = [aGeneration({ status: "completed", progress: 100 })];
-    const { result } = renderHook(useGenerationBar);
+    const { result } = await renderHook(useGenerationBar);
     await waitFor(() => expect(result.current.view?.kind).toBe("ready"));
 
-    act(() => result.current.open());
+    await act(() => result.current.open());
 
     expect(push).toHaveBeenCalledWith(tabPlanHref("settings", aGeneration().planId));
     await waitFor(() => expect(dismissed).toEqual([aGeneration().id]));
   });
 
   it("dismisses a build", async () => {
-    const { result } = renderHook(useGenerationBar);
+    const { result } = await renderHook(useGenerationBar);
     await waitFor(() => expect(result.current.view).not.toBeNull());
 
-    act(() => result.current.dismiss());
+    await act(() => result.current.dismiss());
 
     await waitFor(() => expect(result.current.view).toBeNull());
     expect(dismissed).toEqual([aGeneration().id]);
@@ -104,10 +104,10 @@ describe("useGenerationBar", () => {
         error: { code: "unknown", message: "We couldn’t create this plan right now." },
       }),
     ];
-    const { result } = renderHook(useGenerationBar);
+    const { result } = await renderHook(useGenerationBar);
     await waitFor(() => expect(result.current.view?.kind).toBe("failed"));
 
-    act(() => result.current.retry());
+    await act(() => result.current.retry());
 
     await waitFor(() => expect(retried).toEqual([aGeneration().id]));
   });
@@ -119,10 +119,10 @@ describe("useGenerationBar", () => {
         error: { code: "noCaptions", message: "We couldn’t find usable captions." },
       }),
     ];
-    const { result } = renderHook(useGenerationBar);
+    const { result } = await renderHook(useGenerationBar);
     await waitFor(() => expect(result.current.view?.kind).toBe("failed"));
 
-    act(() => result.current.chooseAnother());
+    await act(() => result.current.chooseAnother());
 
     expect(push).toHaveBeenCalledWith(NEW_PLAN_HREF);
     await waitFor(() => expect(dismissed).toEqual([aGeneration().id]));
@@ -131,12 +131,12 @@ describe("useGenerationBar", () => {
   it("shows a plan building the moment it's asked for", async () => {
     current = [];
     server.use(http.post(`${API_URL}/v1/plans`, () => new Promise<never>(() => undefined)));
-    const { result } = renderHook(() => ({
+    const { result } = await renderHook(() => ({
       bar: useGenerationBar(),
       create: useCreatePlanMutation(),
     }));
 
-    act(() =>
+    await act(() =>
       result.current.create.mutate({
         sermonId: aGeneration().sermonId!,
         lengthDays: 5,
@@ -162,11 +162,11 @@ describe("useGenerationBar", () => {
         return HttpResponse.json({ planId: aGeneration().planId, generationId: aGeneration().id });
       }),
     );
-    const { result } = renderHook(() => ({
+    const { result } = await renderHook(() => ({
       bar: useGenerationBar(),
       create: useCreatePlanMutation(),
     }));
-    act(() =>
+    await act(() =>
       result.current.create.mutate({
         sermonId: aGeneration().sermonId!,
         lengthDays: 5,
@@ -175,7 +175,7 @@ describe("useGenerationBar", () => {
     );
     await waitFor(() => expect(result.current.bar.view?.kind).toBe("building"));
 
-    act(() => result.current.bar.dismiss());
+    await act(() => result.current.bar.dismiss());
     expect(result.current.bar.view).toBeNull();
     answer();
 
@@ -184,7 +184,7 @@ describe("useGenerationBar", () => {
   });
 
   it("gives the success feel when a plan it's watching becomes ready", async () => {
-    const { result } = renderHook(useHostedBar);
+    const { result } = await renderHook(useHostedBar);
     await waitFor(() => expect(result.current.view?.kind).toBe("building"));
 
     current = [aGeneration({ status: "completed", progress: 100 })];
@@ -195,7 +195,7 @@ describe("useGenerationBar", () => {
   });
 
   it("gives the error feel when a plan it's watching fails", async () => {
-    const { result } = renderHook(useHostedBar);
+    const { result } = await renderHook(useHostedBar);
     await waitFor(() => expect(result.current.view?.kind).toBe("building"));
 
     current = [
@@ -211,7 +211,7 @@ describe("useGenerationBar", () => {
 
   it("gives no feel for a plan already ready when the app opens", async () => {
     current = [aGeneration({ status: "completed", progress: 100 })];
-    const { result } = renderHook(useHostedBar);
+    const { result } = await renderHook(useHostedBar);
 
     await waitFor(() => expect(result.current.view?.kind).toBe("ready"));
     expect(successFeedback).not.toHaveBeenCalled();

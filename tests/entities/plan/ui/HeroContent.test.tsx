@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@tests/helpers/render";
+import { lucideIcons } from "@tests/helpers/host-elements";
 
-import { BookOpen, Lock, Plus } from "lucide-react-native";
+import { Plus } from "lucide-react-native";
 
 import { lightTheme } from "@/theme/tokens";
 import { HeroContent, type HeroContentProps, type HeroPlan } from "@/entities/plan/ui/HeroContent";
@@ -14,7 +15,7 @@ const TEST_IDS = {
   progress: "a-hero-progress",
 };
 
-function renderContent({
+async function renderContent({
   plan,
   ...overrides
 }: Partial<Omit<HeroContentProps, "plan">> & { plan?: Partial<HeroPlan> } = {}) {
@@ -40,16 +41,16 @@ function renderContent({
 }
 
 describe("HeroContent", () => {
-  it("says where the plan stands, its title, and its church", () => {
-    renderContent();
+  it("says where the plan stands, its title, and its church", async () => {
+    await renderContent();
 
     expect(screen.getByTestId("a-hero-status")).toHaveTextContent("IN PROGRESS · DAY 2 OF 6");
     expect(screen.getByRole("header", { name: "Today I Choose to Be a Blessing" })).toBeVisible();
     expect(screen.getByText("VOUS Church")).toBeVisible();
   });
 
-  it("puts Continue under the title and church, right above what today holds", () => {
-    renderContent();
+  it("puts Continue under the title and church, right above what today holds", async () => {
+    await renderContent();
 
     const order = screen.getAllByText(/./).map((text) => text.props.children as unknown);
     expect(order.indexOf("Continue Day 2")).toBeGreaterThan(order.indexOf("VOUS Church"));
@@ -58,14 +59,14 @@ describe("HeroContent", () => {
     );
   });
 
-  it("leaves the church out when there isn't one", () => {
-    renderContent({ plan: { church: null } });
+  it("leaves the church out when there isn't one", async () => {
+    await renderContent({ plan: { church: null } });
 
     expect(screen.queryByText("VOUS Church")).toBeNull();
   });
 
-  it("sets its words on a soft shadow, dark behind white type", () => {
-    renderContent({ light: true });
+  it("sets its words on a soft shadow, dark behind white type", async () => {
+    await renderContent({ light: true });
 
     expect(screen.getByTestId("a-hero-status")).toHaveStyle({
       textShadowColor: lightTheme.colors.inkHaloOnDark,
@@ -73,8 +74,8 @@ describe("HeroContent", () => {
     });
   });
 
-  it("…and light behind black type", () => {
-    renderContent({ light: false });
+  it("…and light behind black type", async () => {
+    await renderContent({ light: false });
 
     expect(screen.getByTestId("a-hero-title")).toHaveStyle({
       color: lightTheme.colors.inkOnLight,
@@ -82,36 +83,36 @@ describe("HeroContent", () => {
     });
   });
 
-  it("continues with the plan", () => {
+  it("continues with the plan", async () => {
     const onContinue = jest.fn();
-    renderContent({ onContinue });
+    await renderContent({ onContinue });
 
-    fireEvent.press(screen.getByTestId("a-hero-continue"));
+    await fireEvent.press(screen.getByTestId("a-hero-continue"));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("a-hero-continue")).toHaveAccessibleName("Continue Day 2");
   });
 
-  it("lets Continue go while it's handed over elsewhere", () => {
-    renderContent({ continueHandOver: { shown: false, onLayout: () => undefined } });
+  it("lets Continue go while it's handed over elsewhere", async () => {
+    await renderContent({ continueHandOver: { shown: false, onLayout: () => undefined } });
 
     expect(screen.getByTestId("a-hero-continue-slot")).toHaveProp("pointerEvents", "none");
   });
 
-  it("reports where Continue sits", () => {
+  it("reports where Continue sits", async () => {
     const onContinueLayout = jest.fn();
-    renderContent({ continueHandOver: { shown: true, onLayout: onContinueLayout } });
+    await renderContent({ continueHandOver: { shown: true, onLayout: onContinueLayout } });
 
-    fireEvent(screen.getByTestId("a-hero-continue-slot"), "layout", {
+    await fireEvent(screen.getByTestId("a-hero-continue-slot"), "layout", {
       nativeEvent: { layout: { x: 0, y: 320, width: 200, height: 44 } },
     });
 
     expect(onContinueLayout).toHaveBeenCalledTimes(1);
   });
 
-  it("says what today holds, and how far through the plan is", () => {
+  it("says what today holds, and how far through the plan is", async () => {
     // The day-by-day line is off by default; this is a hero that shows it.
-    renderContent({ showProgress: true });
+    await renderContent({ showProgress: true });
 
     expect(screen.getByTestId("a-hero-today")).toHaveTextContent(
       "Today: Grace is received · 9 min",
@@ -120,59 +121,59 @@ describe("HeroContent", () => {
     expect(screen.getByTestId("a-hero-progress")).toBeOnTheScreen();
   });
 
-  it("takes its placement from the hero", () => {
-    renderContent({ style: { marginTop: 32 } });
+  it("takes its placement from the hero", async () => {
+    await renderContent({ style: { marginTop: 32 } });
 
     expect(screen.getByTestId("a-hero-content")).toHaveStyle({ marginTop: 32 });
   });
 
-  it("gives the title a touch more room under where the plan stands", () => {
-    renderContent();
+  it("gives the title a touch more room under where the plan stands", async () => {
+    await renderContent();
 
     // 2pt on top of the 6pt between the status, title, and church.
     expect(screen.getByTestId("a-hero-status")).toHaveStyle({ marginBottom: 2 });
   });
 
-  it("sets Continue apart from the plan's name", () => {
-    renderContent();
+  it("sets Continue apart from the plan's name", async () => {
+    await renderContent();
 
     expect(screen.getByTestId("a-hero-continue-slot")).toHaveStyle({ marginTop: 24 });
   });
 
-  it("keeps what today holds close under Continue, as its caption", () => {
-    renderContent();
+  it("keeps what today holds close under Continue, as its caption", async () => {
+    await renderContent();
 
     expect(screen.getByTestId("a-hero-continue-slot")).toHaveStyle({ marginBottom: 10 });
   });
 
-  it("sets the day-by-day line well apart, a thing of its own", () => {
+  it("sets the day-by-day line well apart, a thing of its own", async () => {
     // The day-by-day line is off by default; this is a hero that shows it.
-    renderContent({ showProgress: true });
+    await renderContent({ showProgress: true });
 
     expect(screen.getByTestId("a-hero-today")).toHaveStyle({ marginBottom: 28 });
   });
 
-  it("leaves the day-by-day line out unless asked for it", () => {
-    renderContent();
+  it("leaves the day-by-day line out unless asked for it", async () => {
+    await renderContent();
 
     expect(screen.queryByTestId("a-hero-progress")).toBeNull();
   });
 
-  it("can leave the day-by-day line out, for a page that shows the days itself", () => {
-    renderContent({ showProgress: false });
+  it("can leave the day-by-day line out, for a page that shows the days itself", async () => {
+    await renderContent({ showProgress: false });
 
     expect(screen.queryByTestId("a-hero-progress")).toBeNull();
     expect(screen.queryByLabelText("1 of 6 days done")).toBeNull();
   });
 
-  it("then ends on what today holds, without the room the line would've had", () => {
-    renderContent({ showProgress: false });
+  it("then ends on what today holds, without the room the line would've had", async () => {
+    await renderContent({ showProgress: false });
 
     expect(screen.getByTestId("a-hero-today")).not.toHaveStyle({ marginBottom: 28 });
   });
 
-  it("greys Continue out, with a lock, while the next day isn't open yet", () => {
-    renderContent({
+  it("greys Continue out, with a lock, while the next day isn't open yet", async () => {
+    await renderContent({
       plan: {
         words: {
           status: "IN PROGRESS · DAY 3 OF 6",
@@ -188,24 +189,24 @@ describe("HeroContent", () => {
     // Opaque and grey — plainly there, plainly not ready — never the hero's white or black.
     expect(button).toHaveStyle({ backgroundColor: lightTheme.colors.waitingFill, borderWidth: 0 });
     expect(screen.getByText("Day 3 tomorrow")).toHaveStyle({ color: lightTheme.colors.waitingInk });
-    expect(screen.UNSAFE_getAllByType(Lock)).toHaveLength(1);
+    expect(lucideIcons("lock")).toHaveLength(1);
   });
 
-  it("leads its action with an open book, as a way into the day", () => {
-    renderContent();
+  it("leads its action with an open book, as a way into the day", async () => {
+    await renderContent();
 
-    expect(screen.UNSAFE_getAllByType(BookOpen)).toHaveLength(1);
+    expect(lucideIcons("book-open")).toHaveLength(1);
   });
 
-  it("takes another icon for an action that isn't a day — Add a sermon's plus", () => {
-    renderContent({ actionIcon: Plus });
+  it("takes another icon for an action that isn't a day — Add a sermon's plus", async () => {
+    await renderContent({ actionIcon: Plus });
 
-    expect(screen.UNSAFE_getAllByType(Plus)).toHaveLength(1);
-    expect(screen.UNSAFE_queryAllByType(BookOpen)).toHaveLength(0);
+    expect(lucideIcons("plus")).toHaveLength(1);
+    expect(lucideIcons("book-open")).toHaveLength(0);
   });
 
-  it("leaves out the church line when there's no church", () => {
-    renderContent({ plan: { church: null } });
+  it("leaves out the church line when there's no church", async () => {
+    await renderContent({ plan: { church: null } });
 
     expect(screen.queryByText("VOUS Church")).toBeNull();
   });

@@ -5,8 +5,8 @@ import { lightTheme } from "@/theme/tokens";
 import { CategoryChip } from "@/features/fun/components/CategoryChip";
 
 describe("CategoryChip", () => {
-  it("is a 44 pt-tall button named by its label", () => {
-    render(
+  it("is a 44 pt-tall button named by its label", async () => {
+    await render(
       <CategoryChip
         testID="a-chip"
         label="Streaks"
@@ -21,8 +21,8 @@ describe("CategoryChip", () => {
     expect(chip).toHaveAccessibleName("Streaks");
   });
 
-  it("is white with a hairline border when it isn't picked", () => {
-    render(
+  it("is white with a hairline border when it isn't picked", async () => {
+    await render(
       <CategoryChip testID="a-chip" label="Streaks" selected={false} onPress={() => undefined} />,
     );
 
@@ -33,8 +33,10 @@ describe("CategoryChip", () => {
     expect(screen.getByTestId("a-chip")).not.toBeSelected();
   });
 
-  it("fills a soft grey, with a stronger label, when it's picked", () => {
-    render(<CategoryChip testID="a-chip" label="Streaks" selected onPress={() => undefined} />);
+  it("fills a soft grey, with a stronger label, when it's picked", async () => {
+    await render(
+      <CategoryChip testID="a-chip" label="Streaks" selected onPress={() => undefined} />,
+    );
 
     expect(screen.getByTestId("a-chip")).toHaveStyle({
       backgroundColor: lightTheme.colors.segmentActiveBackground,
@@ -46,11 +48,13 @@ describe("CategoryChip", () => {
     });
   });
 
-  it("calls onPress when pressed", () => {
+  it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
-    render(<CategoryChip testID="a-chip" label="Streaks" selected={false} onPress={onPress} />);
+    await render(
+      <CategoryChip testID="a-chip" label="Streaks" selected={false} onPress={onPress} />,
+    );
 
-    fireEvent.press(screen.getByTestId("a-chip"));
+    await fireEvent.press(screen.getByTestId("a-chip"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });

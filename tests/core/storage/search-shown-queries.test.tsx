@@ -11,7 +11,7 @@ beforeEach(() => forgetShownSearches());
 
 describe("useEarnedSearch", () => {
   it("offers search once the list reaches its threshold, and records that it has", async () => {
-    const { result } = renderHook(() => useEarnedSearch("plans", 10, 10));
+    const { result } = await renderHook(() => useEarnedSearch("plans", 10, 10));
 
     expect(result.current).toBe(true);
     await waitFor(() => expect(shownSearches().has("plans")).toBe(true));
@@ -20,7 +20,7 @@ describe("useEarnedSearch", () => {
   it("keeps offering search once it's been offered, though the list has shrunk", async () => {
     await markSearchShown("user-1", "weeks");
 
-    const { result } = renderHook(() => useEarnedSearch("weeks", 2, 8));
+    const { result } = await renderHook(() => useEarnedSearch("weeks", 2, 8));
 
     await waitFor(() => expect(result.current).toBe(true));
   });
@@ -29,7 +29,7 @@ describe("useEarnedSearch", () => {
     await markSearchShown("user-1", "weeks");
 
     // Weeks' record read, so the other list's has been too.
-    const { result } = renderHook(() => ({
+    const { result } = await renderHook(() => ({
       weeks: useEarnedSearch("weeks", 2, 8),
       plans: useEarnedSearch("plans", 9, 10),
     }));

@@ -19,14 +19,37 @@ export function getApiSamplePlans(plans: readonly ApiPlanSummary[]): ApiPlanSumm
   return plans.filter((plan) => plan.isSample && plan.status === "ready");
 }
 
-function getApiInProgressPlans(plans: readonly ApiPlanSummary[]): ApiPlanSummary[] {
-  return getApiUserPlans(plans)
-    .filter((plan) => plan.status === "active")
-    .sort((a, b) => compareNullableIsoDesc(a.startedAt, b.startedAt));
+/**
+ * When a plan was last active: the later of when it was last opened on this
+ * phone (`opened`, by plan) and its own last change — so a plan just made, or
+ * just studied, counts as just active too.
+ */
+export function lastActiveAt(
+  plan: ApiPlanSummary,
+  opened: Readonly<Record<string, string>>,
+): string {
+  const at = opened[plan.id];
+  return at !== undefined && at > plan.updatedAt ? at : plan.updatedAt;
 }
 
-export function getApiActivePlan(plans: readonly ApiPlanSummary[]): ApiPlanSummary | null {
-  return getApiInProgressPlans(plans)[0] ?? null;
+/**
+ * The plan under way that Home features: the one most recently opened, or
+ * studied, on this phone — and of two at once, the one started last.
+ */
+export function getApiActivePlan(
+  plans: readonly ApiPlanSummary[],
+  opened: Readonly<Record<string, string>> = {},
+): ApiPlanSummary | null {
+  return (
+    getApiUserPlans(plans)
+      .filter((plan) => plan.status === "active")
+      .sort(
+        (a, b) =>
+          lastActiveAt(b, opened).localeCompare(lastActiveAt(a, opened)) ||
+          // Last active at the same moment: the one started last.
+          compareNullableIsoDesc(a.startedAt, b.startedAt),
+      )[0] ?? null
+  );
 }
 
 export function getApiCompletedPlans(plans: readonly ApiPlanSummary[]): ApiPlanSummary[] {

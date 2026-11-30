@@ -3,26 +3,26 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 
 import { controlHeight, iconSize, radius, space, useTheme } from "@/theme";
-import { Card } from "@/ui/atoms/Card";
 import { Divider } from "@/ui/atoms/Divider";
+import { SerifTitle } from "@/ui/typography/SerifTitle";
 import { SFProBody } from "@/ui/typography/SFProBody";
 
 /**
  * Each row's picture sits in this slot: small and fixed, a symbol of what the
  * row holds rather than a chart of it, so it never crowds the words.
  */
-const PICTURE = { width: 28, height: 20 } as const;
+const PICTURE = { width: 32, height: 22 } as const;
 /**
  * The Word's symbol: a few bars of varied heights — dark for days of study,
  * a lighter grey for the rest — against the card's grey.
  */
 const BARS = [
-  { height: 13, studied: true },
-  { height: 8, studied: false },
-  { height: 17, studied: true },
-  { height: 6, studied: true },
-  { height: 11, studied: false },
   { height: 15, studied: true },
+  { height: 9, studied: false },
+  { height: 20, studied: true },
+  { height: 7, studied: true },
+  { height: 13, studied: false },
+  { height: 17, studied: true },
 ] as const;
 const BAR_WIDTH = 2;
 /** Quick Check's symbol: answers in three rows of four — mostly right, some missed — in the results' green and red. */
@@ -31,9 +31,9 @@ const ANSWERS = [
   [true, false, true, true],
   [true, true, true, false],
 ] as const;
-const DOT = 5;
+const DOT = 6;
 /** Your words' symbol: a few lines of writing, of uneven lengths, the last one short. */
-const LINES = [28, 22, 14] as const;
+const LINES = [32, 25, 16] as const;
 const LINE_HEIGHT = 2;
 
 export type ProgressRowsProps = {
@@ -52,8 +52,8 @@ export type ProgressRowsProps = {
 };
 
 /**
- * What the reader has gathered, in all, on one card as Settings groups its
- * rows: each its name and one line — never two — and a small symbol of it in
+ * What the reader has gathered, in all, set as an editorial contents list —
+ * no card, a hairline over each row, its name in the serif: each its name and one line — never two — and a small symbol of it in
  * a fixed slot: bars for the Word, lines of writing for their words, Quick
  * Check's right and missed as a grid of dots — and Settings' chevron. Your words is always there; the others once
  * there's something in them. Each row opens its page.
@@ -155,7 +155,7 @@ export function ProgressRows({
   }
 
   return (
-    <Card testID="progress-rows" kind="list" style={styles.card}>
+    <View testID="progress-rows">
       {rows.map((row, index) => (
         <Fragment key={row.key}>
           {index > 0 && <Divider />}
@@ -164,13 +164,12 @@ export function ProgressRows({
             accessibilityRole={row.onPress ? "button" : undefined}
             disabled={!row.onPress}
             {...(row.onPress && { onPress: row.onPress })}
-            style={[
-              styles.row,
-              { gap: space[16], paddingHorizontal: space[16], paddingVertical: space[14] },
-            ]}
+            style={[styles.row, { gap: space[16], paddingVertical: space[14] }]}
           >
             <View style={[styles.copy, { gap: space[2] }]}>
-              <SFProBody numberOfLines={1}>{row.title}</SFProBody>
+              <SerifTitle variant="stageCompact" numberOfLines={1}>
+                {row.title}
+              </SerifTitle>
               <SFProBody variant="rowDetail" tone="textSupporting" numberOfLines={1}>
                 {row.line}
               </SFProBody>
@@ -184,13 +183,11 @@ export function ProgressRows({
           </Pressable>
         </Fragment>
       ))}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Settings' group card: the soft fill, its edge, rows on it with hairlines between.
-  card: { overflow: "hidden" },
   row: { minHeight: controlHeight.row, flexDirection: "row", alignItems: "center" },
   copy: { flex: 1 },
   // Every symbol fills the slot's width, so their edges line up row to row.

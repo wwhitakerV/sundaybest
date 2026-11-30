@@ -11,7 +11,8 @@ import { describeDayPills, type DayStepKey } from "../logic/day-rail";
 import { describeNextStep, nextStepOf, openDayOf } from "../logic/next-step";
 import { describePlanAbout } from "../logic/plan-about";
 import { describeFolio, describeIssue } from "../logic/plan-library";
-import { findNextStep, isStudyDone } from "../logic/study-steps";
+import { isStudyDone } from "@/entities/study";
+import { findNextStep } from "../logic/study-steps";
 import { usePlanMoreMenu } from "./use-plan-more-menu";
 import { useSelectedDay } from "./use-selected-day";
 import { useClearReadyBuild } from "./use-clear-ready-build";
@@ -40,6 +41,7 @@ export function usePlanDetail(planId: string) {
     currentDayNumber,
     quickCheckEnabled: plan?.quickCheckEnabled ?? false,
     planReady: plan?.status === "ready",
+    planFinished: plan?.status === "completed",
     todayDate,
   });
 

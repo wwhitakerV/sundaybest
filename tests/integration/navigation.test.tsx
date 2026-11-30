@@ -60,26 +60,29 @@ const TEMPTATION = aPlan({
 async function openApp(plans: readonly ApiPlanDetail[] = [ACTIVE, NO_QUIZ, TEMPTATION]) {
   servePlans(plans);
   serveProgress();
-  const view = renderApp();
+  const view = await renderApp();
   await screen.findByTestId("home-tab-screen");
   return view;
 }
 
-/** Opens a plan's overview from the Plans tab. */
+/** Opens a plan's overview from the Plans tab: from its shelf, or the lead if it's that. */
 async function openFromPlans(plan: ApiPlanDetail) {
-  fireEvent.press(screen.getByTestId("tab-plans"));
-  fireEvent.press(await screen.findByTestId(`plans-item-${plan.id}`));
-  await screen.findByTestId("plan-overview-continue-button");
+  await fireEvent.press(screen.getByTestId("tab-plans"));
+  await screen.findByTestId("plans-lead-open");
+  await fireEvent.press(
+    screen.queryByTestId(`plans-shelf-${plan.id}`) ?? screen.getByTestId("plans-lead-open"),
+  );
+  await screen.findByTestId("plan-overview-day-title");
 }
 
 /** Read, Scripture, two Reflect questions, then Pray — and Finish. */
 async function studyTheDay() {
   await screen.findByTestId("study-read-body");
   for (const next of ["scripture", "reflect", "reflect", "pray"]) {
-    fireEvent.press(screen.getByTestId("study-nav-next-button"));
+    await fireEvent.press(screen.getByTestId("study-nav-next-button"));
     await screen.findByTestId(`study-${next}-body`);
   }
-  fireEvent.press(screen.getByTestId("study-nav-next-button"));
+  await fireEvent.press(screen.getByTestId("study-nav-next-button"));
 }
 
 /**
@@ -96,12 +99,12 @@ describe("navigation", () => {
 
       // Pushed onto Home's stack (not the Plans tab's), so iOS's zoom
       // transition can run from the card.
-      fireEvent.press(await screen.findByTestId("home-tab-active-plan"));
+      await fireEvent.press(await screen.findByTestId("home-tab-active-plan"));
       expect(view.getPathname()).toBe(`/home/${ACTIVE.id}`);
-      expect(await screen.findByTestId("plan-overview-title")).toHaveTextContent(ACTIVE.title);
+      expect(await screen.findByTestId("plan-overview-day-title")).toBeOnTheScreen();
 
       // Back to where it was opened from, as iOS's Back does.
-      fireEvent.press(screen.getByTestId("plan-overview-back-button"));
+      await fireEvent.press(screen.getByTestId("plan-overview-back-button"));
       expect(view.getPathname()).toBe("/home");
     },
     LONG_FLOW_TIMEOUT_MS,
@@ -113,14 +116,13 @@ describe("navigation", () => {
       const view = await openApp();
       await openFromPlans(NO_QUIZ);
 
-      fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
-      expect(await screen.findByText("Day 1 of 3")).toBeVisible();
+      await fireEvent.press(screen.getByTestId("plan-overview-step-read"));
       await studyTheDay();
 
       expect(await screen.findByTestId("day-complete-screen")).toBeVisible();
       expect(view.getPathname()).toBe(`/study/${NO_QUIZ.id}/day-complete`);
 
-      fireEvent.press(await screen.findByTestId("day-complete-done-button"));
+      await fireEvent.press(await screen.findByTestId("day-complete-done-button"));
       expect(view.getPathname()).toBe(`/plans/${NO_QUIZ.id}`);
     },
     LONG_FLOW_TIMEOUT_MS,
@@ -131,33 +133,33 @@ describe("navigation", () => {
     async () => {
       const view = await openApp();
       await openFromPlans(TEMPTATION);
-      fireEvent.press(screen.getByTestId("plan-overview-continue-button"));
+      await fireEvent.press(screen.getByTestId("plan-overview-step-read"));
       await studyTheDay();
 
       // Finish opens the Quick Check, not Day Complete.
       expect(await screen.findByTestId("quick-check-intro")).toBeVisible();
       expect(view.getPathname()).toBe(`/study/${TEMPTATION.id}/quick-check`);
       expect(screen.queryByTestId("day-complete-screen")).toBeNull();
-      fireEvent.press(screen.getByTestId("quick-check-start-button"));
+      await fireEvent.press(screen.getByTestId("quick-check-start-button"));
 
       // Right, wrong, right — all in place; the route never changes. A tap is the answer.
-      fireEvent.press(await screen.findByTestId("quick-check-choice-a"));
+      await fireEvent.press(await screen.findByTestId("quick-check-choice-a"));
       expect(await screen.findByText("That's the one")).toBeVisible();
-      fireEvent.press(screen.getByTestId("quick-check-next-button"));
+      await fireEvent.press(screen.getByTestId("quick-check-next-button"));
       await screen.findByText("Question 2?");
-      fireEvent.press(screen.getByTestId("quick-check-choice-b"));
+      await fireEvent.press(screen.getByTestId("quick-check-choice-b"));
       expect(await screen.findByText("Not quite")).toBeVisible();
-      fireEvent.press(screen.getByTestId("quick-check-next-button"));
+      await fireEvent.press(screen.getByTestId("quick-check-next-button"));
       await screen.findByText("Question 3?");
-      fireEvent.press(screen.getByTestId("quick-check-choice-a"));
+      await fireEvent.press(screen.getByTestId("quick-check-choice-a"));
       await screen.findByTestId("quick-check-feedback");
-      fireEvent.press(screen.getByTestId("quick-check-finish-button"));
+      await fireEvent.press(screen.getByTestId("quick-check-finish-button"));
 
       // Scored and the day completed in one movement: its results never show on the way.
       expect(await screen.findByTestId("day-complete-screen")).toBeVisible();
       expect(view.getPathname()).toBe(`/study/${TEMPTATION.id}/day-complete`);
       expect(screen.queryByTestId("quick-check-results")).toBeNull();
-      expect(screen.getByText("You remembered 2 of 3")).toBeVisible();
+      expect(await screen.findByText("2 correct · 1 missed")).toBeOnTheScreen();
     },
     LONG_FLOW_TIMEOUT_MS,
   );
@@ -182,9 +184,9 @@ describe("navigation", () => {
       await openApp();
 
       expect(screen.queryByTestId("home-tab-account-button")).toBeNull();
-      fireEvent.press(screen.getByTestId("tab-plans"));
+      await fireEvent.press(screen.getByTestId("tab-plans"));
       expect(screen.queryByTestId("plans-account-button")).toBeNull();
-      fireEvent.press(screen.getByTestId("tab-progress"));
+      await fireEvent.press(screen.getByTestId("tab-progress"));
       expect(screen.queryByTestId("progress-account-button")).toBeNull();
     },
     LONG_FLOW_TIMEOUT_MS,
@@ -195,13 +197,13 @@ describe("navigation", () => {
     async () => {
       const view = await openApp();
 
-      fireEvent.press(screen.getByTestId("tab-settings"));
+      await fireEvent.press(screen.getByTestId("tab-settings"));
       expect(view.getPathname()).toBe("/settings");
 
-      fireEvent.press(await screen.findByTestId("settings-daily-reminder-row"));
+      await fireEvent.press(await screen.findByTestId("settings-daily-reminder-row"));
       expect(view.getPathname()).toBe("/settings/daily-reminder");
 
-      fireEvent.press(await screen.findByTestId("daily-reminder-back-button"));
+      await fireEvent.press(await screen.findByTestId("daily-reminder-back-button"));
       expect(view.getPathname()).toBe("/settings");
     },
     LONG_FLOW_TIMEOUT_MS,
@@ -212,15 +214,15 @@ describe("navigation", () => {
     async () => {
       const view = await openApp();
 
-      fireEvent.press(screen.getByTestId("tab-settings"));
-      fireEvent.press(await screen.findByTestId("settings-privacy-policy-row"));
+      await fireEvent.press(screen.getByTestId("tab-settings"));
+      await fireEvent.press(await screen.findByTestId("settings-privacy-policy-row"));
       expect(view.getPathname()).toBe("/settings/privacy-policy");
 
-      fireEvent.press(await screen.findByTestId("privacy-policy-details-keep"));
+      await fireEvent.press(await screen.findByTestId("privacy-policy-details-keep"));
       expect(view.getPathname()).toBe("/settings/privacy/keep");
       expect(await screen.findByTestId("privacy-topic-quote")).toBeVisible();
 
-      fireEvent.press(screen.getByTestId("privacy-topic-back-button"));
+      await fireEvent.press(screen.getByTestId("privacy-topic-back-button"));
       expect(view.getPathname()).toBe("/settings/privacy-policy");
     },
     LONG_FLOW_TIMEOUT_MS,
@@ -232,7 +234,7 @@ describe("navigation", () => {
       async () => {
         await openApp();
 
-        fireEvent.press(await screen.findByTestId("home-tab-active-plan"));
+        await fireEvent.press(await screen.findByTestId("home-tab-active-plan"));
         await screen.findByTestId("plan-overview-back-button");
 
         expect(hasHeaderEntrance("plan-overview-back-button")).toBe(true);

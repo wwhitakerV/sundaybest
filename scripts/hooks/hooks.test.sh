@@ -73,5 +73,41 @@ check "exits 0 when nothing changed" "0" "$?"
 "$VERIFY" --files README.md docs/PROJECT.md >/dev/null 2>&1
 check "exits 0 when no TypeScript changed" "0" "$?"
 
+# Type errors count in the app's own code and in what changed — not in an
+# untouched test elsewhere, which would turn every turn red.
+fake="$TMP/fake-tsc.sh"
+pass_bin="$TMP/pass.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$pass_bin"
+chmod +x "$pass_bin"
+fake_tsc() {
+  printf '#!/usr/bin/env bash\necho "%s(1,1): error TS2339: nope."\nexit 2\n' "$1" > "$fake"
+  chmod +x "$fake"
+}
+run_fake() {
+  VERIFY_TURN_TSC="$fake" VERIFY_TURN_JEST="$pass_bin" "$VERIFY" --files "$@" >/dev/null 2>&1
+}
+
+fake_tsc "tests/ui/somewhere/Else.test.tsx"
+run_fake src/ui/atoms/FloatingButton.tsx
+check "ignores type errors in an untouched test file" "0" "$?"
+
+fake_tsc "src/ui/atoms/Card.tsx"
+run_fake src/ui/atoms/FloatingButton.tsx
+check "fails on a type error anywhere in the app's code" "2" "$?"
+
+fake_tsc "tests/ui/organisms/tab-bar/use-tab-bar-minimize.test.ts"
+run_fake tests/ui/organisms/tab-bar/use-tab-bar-minimize.test.ts
+check "fails on a type error in a changed test file" "2" "$?"
+
+# Only files changed since the last turn are checked, not every uncommitted file.
+state="$TMP/verify-turn.state"
+printf '{}' | VERIFY_TURN_STATE="$state" "$VERIFY" >/dev/null 2>&1
+check "first run records a baseline and exits 0" "0:yes" "$?:$([[ -f "$state" ]] && echo yes || echo no)"
+
+start=$SECONDS
+printf '{}' | VERIFY_TURN_STATE="$state" "$VERIFY" >/dev/null 2>&1
+code=$?
+check "an unchanged tree skips typecheck and tests" "0:fast" "$code:$([[ $((SECONDS - start)) -lt 3 ]] && echo fast || echo slow)"
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [[ $fail -eq 0 ]]

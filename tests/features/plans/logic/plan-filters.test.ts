@@ -1,19 +1,4 @@
-import { describeEmptyLibrary, getPlanFilterOptions } from "@/features/plans/logic/plan-filters";
-
-describe("getPlanFilterOptions", () => {
-  it("labels each filter with its count, in order", () => {
-    expect(getPlanFilterOptions({ inProgress: 1, done: 2 })).toEqual([
-      { label: "In progress", count: 1 },
-      { label: "Done", count: 2 },
-    ]);
-  });
-
-  it("gives zero counts for no plans", () => {
-    expect(getPlanFilterOptions({ inProgress: 0, done: 0 }).map(({ count }) => count)).toEqual([
-      0, 0,
-    ]);
-  });
-});
+import { describeEmptyLibrary } from "@/features/plans/logic/plan-filters";
 
 describe("describeEmptyLibrary", () => {
   it.each([

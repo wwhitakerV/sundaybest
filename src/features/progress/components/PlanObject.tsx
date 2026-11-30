@@ -1,149 +1,203 @@
-import {
-  BlurMask,
-  Canvas,
-  Group,
-  Image,
-  Oval,
-  Path,
-  Skia,
-  SweepGradient,
-  useImage,
-  vec,
-} from "@shopify/react-native-skia";
+import { Canvas, Picture, Skia } from "@shopify/react-native-skia";
 import { useIsFocused } from "expo-router";
-import { useEffect, useMemo } from "react";
-import {
-  Easing,
-  cancelAnimation,
-  useDerivedValue,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+import { useCallback, useEffect, useMemo } from "react";
+import { runOnJS, useDerivedValue, useSharedValue } from "react-native-reanimated";
 
-import { useReduceMotion } from "@/core/accessibility/use-reduce-motion";
+import { useReduceMotionSetting } from "@/core/accessibility/use-reduce-motion";
+import { logger } from "@/core/monitoring/logger";
+import { SCULPTURE_MARKS } from "@/entities/sculpture";
 import { motion, useTheme } from "@/theme";
-import PLAN_OBJECT from "../../../../assets/images/progress/plan-object.png";
+import CROSS_ART_IMAGE from "../../../../assets/images/progress/cross.png";
+import CRACK_MAP from "../../../../assets/images/progress/crack-map.png";
+import PLANET_MAP from "../../../../assets/images/progress/planet-map.jpg";
+import { useBurst } from "../hooks/use-burst";
+import { useFreedPictures } from "../hooks/use-freed-pictures";
+import { useKeptImage } from "../hooks/use-kept-image";
+import { useOpenEntrance } from "../hooks/use-open-entrance";
+import { useOpenShell } from "../hooks/use-open-shell";
+import { usePlanetBase } from "../hooks/use-planet-base";
+import { usePlanetClock } from "../hooks/use-planet-clock";
+import { useSharedImage } from "../hooks/use-shared-image";
+import { useMist } from "../hooks/use-mist";
+import { useSculptureInscription } from "../hooks/use-sculpture-inscription";
+import { useSculptureRelief } from "../hooks/use-sculpture-relief";
+import { reliefStrength } from "../logic/relief-strength";
+import { litShown } from "../logic/lit-shown";
+import { openEntrance } from "../logic/open-entrance";
+import { planetSpin } from "../logic/planet-spin";
+import { drawPlanet } from "./draw-planet";
+import { roomFor } from "./planet-canvas-room";
+import type { PlanObjectProps } from "./plan-object-props";
+import { PLANET_EFFECT, PLANET_EFFECT_ERROR } from "./planet-effect";
+import { drawEntering } from "./draw-entering";
+import { recordFrame } from "./record-frame";
 
-/** The object's own proportions: a hand-made form, a touch taller than it's wide (1659 × 1689 in its image). */
-export const PLAN_OBJECT_ASPECT = 845 / 830;
+/** How deep its formations read, as built (tuned in the sculpture gallery). */
+export const RELIEF_DEPTH = 10;
+/** A plan's cracks as baked, and its bands round the ball's own axis, when it gives neither. */
+const [UNTURNED, UPRIGHT] = [{ around: 0, mirror: 1, flip: 1 } as const, { x: 0, y: 1, z: 0 }];
+/** How deep its inscription's letters are cut (tuned in the sculpture gallery). */
+export const TEXT_DEPTH = 4;
+
+/** Says, once, that a frame couldn't be drawn and why: so a blank planet is never a mystery. */
+function reportFrameFailure(message: string) {
+  logger.warn("The plan object couldn't draw a frame", { message });
+}
+
 /**
- * The light: its fine bright line; its glow round it, and the glow it casts
- * on the stone's face inside the edge; how quickly it rises at the top and
- * how far its end fades (of the circle), so neither end is a hard stop; and
- * how much the glow breathes.
+ * SundayBest's plan object: a white plaster planet (`drawPlanet`), turning
+ * very slowly on its upright axis as a globe does (`motion.planObject`), lit
+ * from the upper left, sitting on the page in its own soft shadow — a fine
+ * red light travelling clockwise round its edge from the top as the plan's
+ * done (`lit`), its glow breathing. Its sculpture grows into its surface as
+ * the plan's done (`parts`), its light reaching on with it, and its
+ * inscription's words are cut in round it (`inscription`), turning the other
+ * way. Its own map never changes: only what's carved on it, and its light.
+ * Still under Reduce Motion, and off screen, picking up where it stopped; on
+ * a finish page (`finale`), quickened as its change is made. Already open
+ * when shown, it comes in once it's all ready (`useOpenEntrance`).
  */
-const LIGHT = {
-  line: 1.6,
-  glow: 9,
-  glowBlur: 7,
-  spill: 18,
-  spillBlur: 14,
-  rise: 0.012,
-  fade: 0.06,
-  breathe: 0.18,
-};
-/** Its shadow on the card: down and to the right of a light from the upper left, soft, faint. */
-const SHADOW = { dx: 6, dy: 12, blur: 16, opacity: 0.16, drift: 3 };
-
-export type PlanObjectProps = {
-  /** How much of its edge is lit red (0–1). */
-  lit: number;
-  /** Its width; its height follows its own proportions. */
-  size: number;
-  testID?: string;
-};
-
-/**
- * SundayBest's plan object: a rough white form, sitting on the card in its
- * own soft shadow, a fine red light travelling clockwise round its edge from
- * the top as the plan's done (`lit`) — glowing, spilling a little onto its
- * face, fading where it ends. The light breathes and the shadow drifts, so
- * slowly it's felt more than seen (`motion.planObject`); still under Reduce
- * Motion, and while Progress isn't on screen. The object never changes:
- * only its light does.
- */
-export function PlanObject({ lit, size, testID = "plan-object" }: PlanObjectProps) {
+export function PlanObject({
+  lit,
+  litFrom,
+  size,
+  whiteness,
+  parts,
+  grownFrom,
+  reliefDepth = RELIEF_DEPTH,
+  growKey = 0,
+  inscription,
+  inscribedFrom,
+  textDepth = TEXT_DEPTH,
+  bandAxis = UPRIGHT,
+  cracked = 0,
+  crackedFrom,
+  crackTurn = UNTURNED,
+  opened = 0,
+  openedFrom,
+  crossStyle = "ornate",
+  spread = 1,
+  marks = SCULPTURE_MARKS,
+  small = false,
+  paused = false,
+  held = false,
+  finale,
+  onTrouble,
+  testID = "plan-object",
+}: PlanObjectProps) {
   const { colors } = useTheme();
-  const image = useImage(PLAN_OBJECT);
-  const reduceMotion = useReduceMotion();
+  const report = useCallback(
+    (message: string) => {
+      reportFrameFailure(message);
+      onTrouble?.(message);
+    },
+    [onTrouble],
+  );
+  const map = useSharedImage("planet-map", PLANET_MAP, true, (error) =>
+    report(`The planet's map didn't load: ${error.message}`),
+  );
+  const reduceMotion = useReduceMotionSetting(); // null until known: nothing moves before then
+  const changeStill = held ? null : reduceMotion; // held, its change waits as for motion
   const focused = useIsFocused();
-  const room = SHADOW.dx + SHADOW.blur * 2;
-  const width = size;
-  const height = size * PLAN_OBJECT_ASPECT;
-  const oval = useMemo(() => Skia.XYWHRect(room, room, width, height), [room, width, height]);
-  const centre = vec(room + width / 2, room + height / 2);
-  const face = useMemo(() => Skia.PathBuilder.Make().addOval(oval).detach(), [oval]);
-  const share = Math.min(1, Math.max(0, lit));
-
-  // Clockwise from the top, round the object's very edge.
-  const arc = useMemo(
-    () =>
-      share > 0
-        ? Skia.PathBuilder.Make()
-            .addArc(
-              Skia.XYWHRect(oval.x + 0.5, oval.y + 0.5, oval.width - 1, oval.height - 1),
-              -90,
-              360 * share,
-            )
-            .detach()
-        : null,
-    [oval, share],
+  const relief = useSculptureRelief({
+    parts,
+    grownFrom,
+    small,
+    still: changeStill,
+    growKey,
+    strength: reliefStrength(marks),
+  });
+  const text = useSculptureInscription({ bands: inscription, inscribedFrom, small });
+  // The cross's art: loaded with the first planet built (Progress, at launch), then shared.
+  const crossArt = useKeptImage("cross", crossStyle === "ornate" ? CROSS_ART_IMAGE : null);
+  const ornate = opened > 0 && crossStyle === "ornate";
+  const mist = useMist(crackTurn.around, Skia.Color(colors.accent));
+  const cracks = useSharedImage("crack-map", CRACK_MAP, false, (error) =>
+    report(`The crack map didn't load: ${error.message}`),
   );
-  const light = useMemo(() => {
-    const red = Skia.Color(colors.accent);
-    const gone = Float32Array.from(red);
-    gone[3] = 0;
-    const rise = Math.min(LIGHT.rise, share / 4);
-    const fadeFrom = Math.max(rise, share - LIGHT.fade);
-    return share >= 1
-      ? { colors: [red, red], positions: [0, 1] }
-      : { colors: [gone, red, red, gone, gone], positions: [0, rise, fadeFrom, share, 1] };
-  }, [colors.accent, share]);
-  const shadow = useMemo(() => {
-    const ink = Float32Array.from(Skia.Color(colors.text));
-    ink[3] = SHADOW.opacity;
-    return ink;
-  }, [colors.text]);
 
-  const breath = useSharedValue(0);
-  const drift = useSharedValue(0);
-  const moving = focused && !reduceMotion;
+  const base = usePlanetBase({
+    map,
+    relief,
+    text,
+    cracks,
+    mist,
+    whiteness,
+    reliefDepth,
+    textDepth,
+    bandAxis,
+    crackTurn,
+    cracked,
+    crackedFrom,
+    opened,
+    openedFrom,
+    crossStyle,
+    crossArt,
+    spread,
+    size,
+  });
+  const grow = finale?.grow ?? relief?.grow;
+  const burstStill = finale?.burst === false ? null : changeStill;
+  const burst = useBurst({ opened, openedFrom, still: burstStill, replay: growKey });
+  const reported = useSharedValue(false);
   useEffect(() => {
-    if (!moving) {
-      cancelAnimation(breath);
-      cancelAnimation(drift);
-      return;
-    }
-    const ease = Easing.inOut(Easing.sin);
-    breath.set(
-      withRepeat(withTiming(1, { duration: motion.planObject.breatheMs, easing: ease }), -1, true),
-    );
-    drift.set(
-      withRepeat(withTiming(1, { duration: motion.planObject.driftMs, easing: ease }), -1, true),
-    );
-    return () => {
-      cancelAnimation(breath);
-      cancelAnimation(drift);
-    };
-  }, [moving, breath, drift]);
-  const glowOpacity = useDerivedValue(() => 0.5 + LIGHT.breathe * breath.get());
-  const spillOpacity = useDerivedValue(() => 0.16 + LIGHT.breathe * 0.5 * breath.get());
-  const shadowShift = useDerivedValue(() => [
-    { translateX: SHADOW.dx + SHADOW.drift * (drift.get() - 0.5) },
-    { translateY: SHADOW.dy - SHADOW.drift * 0.5 * (drift.get() - 0.5) },
-  ]);
-
-  const sweep = (
-    <SweepGradient
-      c={centre}
-      colors={light.colors}
-      positions={light.positions}
-      // A sweep starts at 3 o'clock: turned a quarter back, it starts at the top, with the light.
-      transform={[{ rotate: -Math.PI / 2 }]}
-      origin={centre}
-    />
+    if (!PLANET_EFFECT)
+      report(`Its shader didn't compile: ${PLANET_EFFECT_ERROR ?? "no reason given"}`);
+  }, [report]);
+  // Broken open, it stops turning where it broke (`brokeAt`) and its pieces hover — as images,
+  // so a planet left open on screen costs next to nothing a frame.
+  const moving = focused && reduceMotion === false && !small && !paused;
+  const elapsed = usePlanetClock(moving, finale?.speed);
+  const shell = useOpenShell({ opened, openedFrom, elapsed, look: base, size, small });
+  const look = useMemo(
+    () =>
+      base && {
+        ...base,
+        brokeAt: shell.brokeAt,
+        restsAt: shell.restsAt,
+        pushes: shell.pushes,
+        sprites: shell.sprites,
+      },
+    [base, shell.brokeAt, shell.restsAt, shell.pushes, shell.sprites],
   );
+  // Already open when shown (drawn large), it comes in once its pieces, mist and cross are ready.
+  const entrance = useOpenEntrance({
+    open: opened >= 1 && opened <= (openedFrom ?? opened) && !small,
+    ready: look !== null && shell.sprites !== null && (!ornate || crossArt !== null),
+    known: reduceMotion !== null,
+  });
+  const enterStill = reduceMotion === true;
+
+  const { breatheMs, driftMs } = motion.planObject;
+  const room = roomFor(size, spread);
+  const picture = useDerivedValue(() =>
+    recordFrame(size + room * 2, (canvas, bin) => {
+      if (!look || size <= 0) return;
+      const [t, tau, g] = [elapsed.get(), Math.PI * 2, grow ? grow.get() : 1];
+      const centre = { cx: room + size / 2, cy: room + size / 2 };
+      try {
+        drawEntering(canvas, centre, openEntrance(entrance.get(), enterStill), bin, () =>
+          drawPlanet(canvas, room, room, size, litShown(lit, litFrom, g), look, {
+            bin,
+            spin: planetSpin(t),
+            breath: 0.5 - 0.5 * Math.cos((tau * t) / breatheMs),
+            drift: 0.5 - 0.5 * Math.cos((tau * t) / driftMs),
+            grow: g,
+            burst: burst.progress.get(),
+            now: t,
+            cross: { rise: burst.crossRise.get(), fade: burst.crossFade.get() },
+          }),
+        );
+      } catch (error) {
+        // Never thrown on the UI thread: a frame that can't be drawn is left empty — and said, once.
+        if (!reported.get()) {
+          reported.set(true);
+          runOnJS(report)(`A frame couldn't be drawn: ${String(error)}`);
+        }
+      }
+    }),
+  );
+  useFreedPictures(picture);
 
   return (
     <Canvas
@@ -151,37 +205,9 @@ export function PlanObject({ lit, size, testID = "plan-object" }: PlanObjectProp
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: width + room * 2, height: height + room * 2, margin: -room }}
+      style={{ width: size + room * 2, height: size + room * 2, margin: -room }}
     >
-      <Group transform={shadowShift}>
-        <Oval rect={oval} color={shadow}>
-          <BlurMask blur={SHADOW.blur} style="normal" />
-        </Oval>
-      </Group>
-      {/* Clipped to its own edge: nothing of its image's corners ever shows on the card. */}
-      {image && (
-        <Group clip={face}>
-          <Image image={image} rect={oval} fit="fill" />
-        </Group>
-      )}
-      {arc && (
-        <>
-          {/* The light it casts on the stone's face, just inside the edge. */}
-          <Group clip={face} opacity={spillOpacity}>
-            <Path path={arc} style="stroke" strokeWidth={LIGHT.spill}>
-              {sweep}
-              <BlurMask blur={LIGHT.spillBlur} style="normal" />
-            </Path>
-          </Group>
-          <Path path={arc} style="stroke" strokeWidth={LIGHT.glow} opacity={glowOpacity}>
-            {sweep}
-            <BlurMask blur={LIGHT.glowBlur} style="normal" />
-          </Path>
-          <Path path={arc} style="stroke" strokeWidth={LIGHT.line} strokeCap="round">
-            {sweep}
-          </Path>
-        </>
-      )}
+      <Picture picture={picture} />
     </Canvas>
   );
 }

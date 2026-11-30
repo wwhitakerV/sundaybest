@@ -1,6 +1,7 @@
 import { StyleSheet, type StyleProp, type TextStyle } from "react-native";
 import { screen } from "@testing-library/react-native";
 
+import { hostsOfType } from "./host-elements";
 import { lightTheme } from "@/theme/tokens";
 
 /**
@@ -8,10 +9,8 @@ import { lightTheme } from "@/theme/tokens";
  * on every Settings page): each line's weight and face.
  */
 export function typeOnPage(barTestID: string) {
-  const isText = (node: { type: unknown }) => node.type === "Text";
-  const inBar = new Set(screen.getByTestId(barTestID).findAll(isText));
-  return screen.root
-    .findAll(isText)
+  const inBar = new Set(hostsOfType("Text", screen.getByTestId(barTestID)));
+  return hostsOfType("Text")
     .filter((node) => !inBar.has(node))
     .map((node) => {
       const style = StyleSheet.flatten(node.props.style as StyleProp<TextStyle>);

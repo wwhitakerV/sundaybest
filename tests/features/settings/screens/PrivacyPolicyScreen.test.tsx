@@ -24,15 +24,15 @@ beforeEach(() => {
 });
 
 describe("PrivacyPolicyScreen", () => {
-  it("is named in the bar beside Back, like every Settings page", () => {
-    render(<PrivacyPolicyScreen />);
+  it("is named in the bar beside Back, like every Settings page", async () => {
+    await render(<PrivacyPolicyScreen />);
 
     expect(within(screen.getByTestId("privacy-policy")).getByText("Privacy policy")).toBeVisible();
     expect(screen.queryByTestId("privacy-policy-hero")).toBeNull();
   });
 
-  it("opens on its promise as the page's title, and a line in the Study's reading type", () => {
-    render(<PrivacyPolicyScreen />);
+  it("opens on its promise as the page's title, and a line in the Study's reading type", async () => {
+    await render(<PrivacyPolicyScreen />);
 
     expect(screen.getByRole("header", { name: "Your study belongs to you." })).toHaveStyle(
       ABOUT_TITLE,
@@ -44,8 +44,8 @@ describe("PrivacyPolicyScreen", () => {
     ).toHaveStyle(ABOUT_READING);
   });
 
-  it("answers the big three at a glance, on a card, each with what it means", () => {
-    render(<PrivacyPolicyScreen />);
+  it("answers the big three at a glance, on a card, each with what it means", async () => {
+    await render(<PrivacyPolicyScreen />);
 
     const glance = screen.getByTestId("privacy-policy-glance");
     expect(glance).toHaveStyle(ABOUT_CARD);
@@ -58,8 +58,8 @@ describe("PrivacyPolicyScreen", () => {
     expect(card.getByText("Nothing follows you across other apps or websites.")).toBeVisible();
   });
 
-  it("opens each page of the details from a row, the complete policy last", () => {
-    render(<PrivacyPolicyScreen />);
+  it("opens each page of the details from a row, the complete policy last", async () => {
+    await render(<PrivacyPolicyScreen />);
 
     expect(screen.getByRole("header", { name: "The details" })).toBeVisible();
     expect(screen.getByTestId("privacy-policy-details")).toHaveStyle(ABOUT_CARD);
@@ -71,14 +71,14 @@ describe("PrivacyPolicyScreen", () => {
       ["The complete policy", "policy"],
     ];
     for (const [label, id] of rows) {
-      fireEvent.press(screen.getByRole("button", { name: label }));
+      await fireEvent.press(screen.getByRole("button", { name: label }));
       // In Settings' own tab, where the page is when it isn't opened from a plan.
       expect(mockPush).toHaveBeenLastCalledWith(tabPrivacyTopicHref("settings", id));
     }
   });
 
-  it("says when the policy took effect, at its foot", () => {
-    render(<PrivacyPolicyScreen />);
+  it("says when the policy took effect, at its foot", async () => {
+    await render(<PrivacyPolicyScreen />);
 
     expect(
       within(screen.getByTestId("privacy-policy-footnote")).getByText(
@@ -87,16 +87,16 @@ describe("PrivacyPolicyScreen", () => {
     ).toBeOnTheScreen();
   });
 
-  it("sets nothing in bold", () => {
-    render(<PrivacyPolicyScreen />);
+  it("sets nothing in bold", async () => {
+    await render(<PrivacyPolicyScreen />);
 
     expect(boldOnPage("privacy-policy")).toEqual([]);
   });
 
-  it("goes back to Settings when Back is pressed", () => {
-    render(<PrivacyPolicyScreen />);
+  it("goes back to Settings when Back is pressed", async () => {
+    await render(<PrivacyPolicyScreen />);
 
-    fireEvent.press(screen.getByTestId("privacy-policy-back-button"));
+    await fireEvent.press(screen.getByTestId("privacy-policy-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

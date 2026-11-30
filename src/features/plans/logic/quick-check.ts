@@ -1,5 +1,5 @@
 import type { Id } from "@/types/domain";
-import type { QuestionResult, QuickCheckQuestionView, QuizStatus } from "../types";
+import type { QuestionResult, QuizStatus } from "../types";
 
 /**
  * How a choice looks:
@@ -92,36 +92,12 @@ export function getResumeIndex(questionIds: readonly Id[], answeredIds: readonly
   return next === -1 ? Math.max(0, questionIds.length - 1) : next;
 }
 
-/** The line over a question: where it's from, or that it's a verse to finish. */
-export function getQuestionKicker(
-  question: Pick<QuickCheckQuestionView, "kind" | "source">,
-): string {
-  if (question.kind === "finishTheVerse") return "Finish the verse";
-  return question.source === "sermon" ? "From the sermon" : "From Scripture";
-}
-
-/** A prompt's blank: three or more underscores. */
-const BLANK = /_{3,}/;
 /**
  * The blank as drawn before a word fills it: a line of underscores. Never
  * spaces — iOS draws no underline under spaces at the end of a line, so a
  * blank of spaces vanished wherever the verse wrapped at it.
  */
 const BLANK_LINE = "________";
-const INSTRUCTION = /^\s*finish the verse:\s*/i;
-const QUOTES = /^[“"]|[”"]$/g;
-
-/**
- * A finish-the-verse prompt as the verse either side of its blank, without
- * the "Finish the verse:" instruction or the quote marks round it — or null
- * for a prompt with no blank.
- */
-export function splitVersePrompt(prompt: string): { before: string; after: string } | null {
-  const verse = prompt.replace(INSTRUCTION, "").trim().replace(QUOTES, "");
-  const blank = BLANK.exec(verse);
-  if (!blank) return null;
-  return { before: verse.slice(0, blank.index), after: verse.slice(blank.index + blank[0].length) };
-}
 
 /** What a verse's blank shows: the word picked for it, or the blank line until there is one. */
 export function verseBlank(filled: string | null): string {

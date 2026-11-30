@@ -192,7 +192,7 @@ describe("coachCopy", () => {
       "Draw across it. A tap won't count.",
     );
     expect(coachCopy(at("paint", { nudge: "right" }), pairs)?.title).toBe(
-      "Apple is the right one. Let it rise.",
+      "Apple is the correct one. Let it rise.",
     );
   });
 
@@ -207,7 +207,7 @@ describe("coachCopy", () => {
   it("asks for the wrong pick on purpose, naming the right answer to mark", () => {
     expect(coachCopy(at("pick"), pairs)).toEqual({
       title: "Now see a wrong pick.",
-      detail: "Mark Ice this time, the right answer, and watch.",
+      detail: "Mark Ice this time, the correct answer, and watch.",
       action: null,
     });
     expect(coachCopy(at("pick", { nudge: "wrong" }), pairs)?.title).toBe("Mark Ice this time.");
@@ -226,7 +226,7 @@ describe("coachCopy", () => {
     expect(coachCopy(at("ready", { alone: "right" }), pairs)?.title).toBe("You're ready.");
     expect(coachCopy(at("ready", { alone: "right" }), pairs)?.action).toBe("Play today's six");
     expect(coachCopy(at("ready", { alone: "wrong" }), pairs)?.detail).toMatch(
-      /Green was the right/,
+      /Green was the correct/,
     );
     expect(coachCopy(at("ready", { alone: "missed" }), pairs)?.detail).toMatch(/before they reach/);
   });

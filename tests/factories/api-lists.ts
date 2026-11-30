@@ -36,6 +36,7 @@ export const aRecalledQuickCheck = defineFactory<ApiRecalledQuickCheck>(() => ({
       correct: true,
       scripture: false,
       reference: null,
+      explanation: null,
     },
   ],
 }));

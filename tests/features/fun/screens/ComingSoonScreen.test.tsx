@@ -12,7 +12,7 @@ jest.mock("expo-router", () => ({
 
 const mockBack = jest.fn<void, []>();
 
-function renderFor(destination: unknown) {
+async function renderFor(destination: unknown) {
   jest.mocked(useLocalSearchParams).mockReturnValue({ destination } as never);
   return render(<ComingSoonScreen />);
 }
@@ -24,29 +24,29 @@ beforeEach(() => {
 });
 
 describe("ComingSoonScreen", () => {
-  it("is addressable as fun-coming-soon-screen", () => {
-    renderFor("duel");
+  it("is addressable as fun-coming-soon-screen", async () => {
+    await renderFor("duel");
 
     expect(screen.getByTestId("fun-coming-soon-screen")).toBeVisible();
   });
 
-  it("names the game it's standing in for, and says it's coming soon", () => {
-    renderFor("daily-trivia");
+  it("names the game it's standing in for, and says it's coming soon", async () => {
+    await renderFor("daily-trivia");
 
     expect(screen.getByRole("header", { name: "Daily Trivia" })).toBeVisible();
     expect(screen.getByText("Coming soon")).toBeVisible();
   });
 
-  it("goes back to Fun", () => {
-    renderFor("heads-up");
+  it("goes back to Fun", async () => {
+    await renderFor("heads-up");
 
-    fireEvent.press(screen.getByTestId("fun-coming-soon-back-button"));
+    await fireEvent.press(screen.getByTestId("fun-coming-soon-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
-  it("says plainly that a destination it doesn't know isn't here", () => {
-    renderFor("plans");
+  it("says plainly that a destination it doesn't know isn't here", async () => {
+    await renderFor("plans");
 
     expect(screen.getByText("This isn't here")).toBeVisible();
     expect(screen.queryByText("Coming soon")).toBeNull();

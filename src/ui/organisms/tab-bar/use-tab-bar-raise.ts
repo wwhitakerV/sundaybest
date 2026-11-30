@@ -4,10 +4,18 @@ import {
   useSharedValue,
   withSpring,
   type SharedValue,
+  type WithSpringConfig,
 } from "react-native-reanimated";
 
 /** A touch under-damped: the button settles into its new place with a small give. */
 const RAISE_SPRING = { damping: 16, stiffness: 170, mass: 0.9 };
+
+/**
+ * The floating button's spring, leaving the bar and coming back: the bar's
+ * own, but landing dead still. It comes back as the tabs open, and they
+ * bounce already — its own overshoot on top read as a second bounce.
+ */
+export const FAB_SPRING: WithSpringConfig = { ...RAISE_SPRING, overshootClamping: true };
 
 /** Where the screen's button sits in the tab bar, from the bar's top left and right. */
 type AccessorySlot = { top: number; left: number; right: number };
@@ -48,11 +56,14 @@ function clamp01(value: number): number {
 }
 
 /** A 0–1 value that springs to `on` whenever it changes; it follows the system Reduce Motion setting. */
-function useSpringProgress(on: boolean): SharedValue<number> {
+function useSpringProgress(
+  on: boolean,
+  config: WithSpringConfig = RAISE_SPRING,
+): SharedValue<number> {
   const progress = useSharedValue(on ? 1 : 0);
   useEffect(() => {
-    progress.set(withSpring(on ? 1 : 0, RAISE_SPRING));
-  }, [on, progress]);
+    progress.set(withSpring(on ? 1 : 0, config));
+  }, [on, progress, config]);
   return progress;
 }
 
@@ -70,7 +81,7 @@ export function useTabBarRaise(state: TabBarRaiseState, geometry: TabBarRaiseGeo
   const button = useSpringProgress(state.buttonRaised);
   const fab = useSpringProgress(state.fabShrunk);
   const tint = useSpringProgress(state.tintRaised);
-  const gone = useSpringProgress(state.fabHidden);
+  const gone = useSpringProgress(state.fabHidden, FAB_SPRING);
   const { beside, fabScale, lift, fabDrop } = geometry;
   const up = geometry.raised;
 

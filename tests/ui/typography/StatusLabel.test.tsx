@@ -8,8 +8,8 @@ import { lightTheme } from "@/theme/tokens";
 jest.mock("@/ui/typography/use-text-scale", () => ({ useTextScale: () => 1.5 }));
 
 describe("StatusLabel", () => {
-  it("draws the time in the status bar's own type", () => {
-    render(<StatusLabel variant="time">1</StatusLabel>);
+  it("draws the time in the status bar's own type", async () => {
+    await render(<StatusLabel variant="time">1</StatusLabel>);
 
     expect(screen.getByText("1")).toHaveStyle({
       fontFamily: lightTheme.typography.statusBarTime.fontFamily,
@@ -17,31 +17,29 @@ describe("StatusLabel", () => {
     });
   });
 
-  it("never grows with the reader's text size, as iOS's bar doesn't", () => {
-    render(
+  it("never grows with the reader's text size, as iOS's bar doesn't", async () => {
+    await render(
       <TextSizeScope offset={4}>
-        <StatusLabel variant="figures">82</StatusLabel>
+        <StatusLabel variant="time">82</StatusLabel>
       </TextSizeScope>,
     );
 
     expect(screen.getByText("82")).toHaveStyle({
-      fontSize: lightTheme.typography.statusBarFigures.fontSize,
+      fontSize: lightTheme.typography.statusBarTime.fontSize,
     });
     expect(screen.getByText("82")).toHaveProp("allowFontScaling", false);
   });
 
-  it("sets its figures in italic when asked", () => {
-    render(
-      <StatusLabel variant="figures" italic>
-        37
-      </StatusLabel>,
-    );
+  it("draws the time's colon in its own, smaller type", async () => {
+    await render(<StatusLabel variant="colon">:</StatusLabel>);
 
-    expect(screen.getByText("37")).toHaveStyle({ fontStyle: "italic" });
+    expect(screen.getByText(":")).toHaveStyle({
+      fontSize: lightTheme.typography.statusBarColon.fontSize,
+    });
   });
 
-  it("takes the tone it's given", () => {
-    render(
+  it("takes the tone it's given", async () => {
+    await render(
       <StatusLabel variant="time" tone="statusInkOnDark">
         9
       </StatusLabel>,

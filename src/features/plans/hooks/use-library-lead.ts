@@ -2,11 +2,12 @@ import { useRef, useState } from "react";
 import { useWindowDimensions, type View } from "react-native";
 import { runOnJS, useAnimatedReaction, type SharedValue } from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { BookOpen, Lock } from "lucide-react-native";
+import { Lock } from "lucide-react-native";
 
 import type { ApiPlanSummary } from "@/core/api/contracts";
+import { usePlansQuery } from "@/core/api/plan-queries";
 import { seriesLine } from "@/entities/sermon";
-import { placePlanHref } from "@/entities/tabs";
+import { openPlanHrefs } from "@/entities/tabs";
 import { useFrameClearance } from "@/ui/organisms/ScrollFrame";
 import { useHideTabBarFab, useTabBarAccessory } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { isLeadContinueOutOfView } from "../logic/lead-hand-over";
@@ -22,7 +23,8 @@ type Measured = { top: number; height: number; measuredAt: number };
  * sermon's, when nothing is), its days and Continue — its artwork opening
  * it. Whenever Continue's out of view — below the fold on a short
  * phone, or scrolled up under the header — the tab bar takes it, in the
- * floating button's place. `scrolled` is the library's scroll; `headerFoot`
+ * floating button's place: with more than one plan, the sermon's artwork
+ * beside it, so it says which. `scrolled` is the library's scroll; `headerFoot`
  * where its header ends, down the screen.
  */
 export function useLibraryLead(
@@ -32,6 +34,10 @@ export function useLibraryLead(
 ) {
   const router = useRouter();
   const detail = usePlanDetail(plan.id);
+  // With more than one plan, Continue shows which one it's for: its sermon's artwork.
+  const plans = usePlansQuery().data?.plans ?? [];
+  const several = plans.filter((candidate) => candidate.status !== "archived").length > 1;
+  const artwork = several ? plan.sermon.thumbnailUrl : null;
 
   const clearance = useFrameClearance();
   const { height: screenHeight } = useWindowDimensions();
@@ -60,7 +66,8 @@ export function useLibraryLead(
     {
       label: detail.continueLabel ?? "",
       testID: "plans-tab-bar-continue",
-      icon: detail.continueWaiting ? Lock : BookOpen,
+      // The sermon's artwork when there's more than one plan; else no icon, a lock when it's waiting.
+      ...(artwork ? { artwork } : detail.continueWaiting && { icon: Lock }),
       waiting: detail.continueWaiting,
       onPress: detail.openCurrentDay,
     },
@@ -90,7 +97,11 @@ export function useLibraryLead(
           }
         : null,
     openCurrentDay: detail.openCurrentDay,
-    open: () => router.push(placePlanHref("plans", plan.id)),
+    // A finished plan opens at its finish, its overview slipped in under it.
+    open: () => {
+      for (const href of openPlanHrefs("plans", plan.id, plan.status === "completed"))
+        router.push(href);
+    },
     /** Continue, measured where it sits on the screen as it's laid out. */
     continuePlace: {
       ref: continueRef,

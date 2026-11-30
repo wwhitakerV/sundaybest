@@ -54,11 +54,14 @@ export function EditorialStatusBar({
   );
 }
 
-/** The time centred on `timeX` (or at a home-button bar's left edge). */
+/** The time, 4pt left of where iOS centres its own: optically in place in the editorial face. */
+const TIME_NUDGE = 4;
+
+/** The time centred on `timeX` (or at a home-button bar's left edge), nudged left. */
 function timeEar(layout: StatusBarPlacement) {
   return layout.edged
-    ? { left: space[16], alignItems: "flex-start" as const }
-    : { left: 0, width: layout.timeX * 2, alignItems: "center" as const };
+    ? { left: space[16] - TIME_NUDGE, alignItems: "flex-start" as const }
+    : { left: -TIME_NUDGE, width: layout.timeX * 2, alignItems: "center" as const };
 }
 
 /**

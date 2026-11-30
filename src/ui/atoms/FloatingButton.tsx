@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
 import type { LucideIcon } from "lucide-react-native";
 
 import { space, useTheme } from "@/theme";
@@ -7,12 +8,16 @@ import { SFProLabel } from "@/ui/typography/SFProLabel";
 import { toneColor, type Tone } from "../typography/tone";
 
 const ICON_SIZE = 20;
+/** Artwork in the icon's place: a small 16:9 thumbnail, its corners just softened at this size. */
+const ARTWORK = { width: 40, height: 22.5, radius: 5 };
 const BORDER_WIDTH = 1;
 
 export type FloatingButtonProps = {
   label: string;
   /** An icon before the label. */
   icon?: LucideIcon;
+  /** Artwork before the label, in the icon's place (a sermon's thumbnail): which one it's for. */
+  artwork?: string | null;
   /** A screen's primary action: filled black, as the primary control is. */
   primary?: boolean;
   /** A lower-emphasis action beside the main one: edged as lightly as the bar itself. */
@@ -36,6 +41,7 @@ export type FloatingButtonProps = {
 export function FloatingButton({
   label,
   icon: Icon,
+  artwork = null,
   primary = false,
   quiet = false,
   waiting = false,
@@ -70,14 +76,25 @@ export function FloatingButton({
         disabled && styles.disabled,
       ]}
     >
-      {Icon && (
-        <View testID={`${testID}-icon`}>
-          <Icon
-            size={ICON_SIZE}
-            color={primary || waiting ? ink : theme.colors.chromeIcon}
-            strokeWidth={theme.icon.strokeWidth}
-          />
-        </View>
+      {artwork ? (
+        <Image
+          testID={`${testID}-artwork`}
+          source={{ uri: artwork }}
+          style={[styles.artwork, { backgroundColor: theme.colors.segmentBackground }]}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          recyclingKey={artwork}
+        />
+      ) : (
+        Icon && (
+          <View testID={`${testID}-icon`}>
+            <Icon
+              size={ICON_SIZE}
+              color={primary || waiting ? ink : theme.colors.chromeIcon}
+              strokeWidth={theme.icon.strokeWidth}
+            />
+          </View>
+        )
       )}
       <SFProLabel numberOfLines={1} tone={tone}>
         {label}
@@ -91,6 +108,7 @@ const DISABLED_OPACITY = 0.4;
 
 const styles = StyleSheet.create({
   disabled: { opacity: DISABLED_OPACITY },
+  artwork: { width: ARTWORK.width, height: ARTWORK.height, borderRadius: ARTWORK.radius },
   button: {
     flex: 1,
     height: FLOATING_NAV_BAR.capsuleHeight,

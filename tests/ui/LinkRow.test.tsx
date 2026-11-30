@@ -4,8 +4,8 @@ import { BookOpen } from "lucide-react-native";
 import { LinkRow } from "@/ui/LinkRow";
 
 describe("LinkRow", () => {
-  it("is a link, named by its label, saying where it goes", () => {
-    render(
+  it("is a link, named by its label, saying where it goes", async () => {
+    await render(
       <LinkRow
         testID="a-row"
         icon={BookOpen}
@@ -21,9 +21,9 @@ describe("LinkRow", () => {
     expect(row).toHaveProp("accessibilityHint", "Opens Luke 24:25-49 in Safari");
   });
 
-  it("follows it when pressed", () => {
+  it("follows it when pressed", async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <LinkRow
         testID="a-row"
         icon={BookOpen}
@@ -33,7 +33,7 @@ describe("LinkRow", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("a-row"));
+    await fireEvent.press(screen.getByTestId("a-row"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });

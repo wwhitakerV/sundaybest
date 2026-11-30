@@ -1,10 +1,5 @@
 import { getApiActivePlan, getApiSamplePlan, getApiUserPlans } from "@/features/plans";
-import {
-  HOME_PREVIEW_NAMES,
-  nextHomePreview,
-  previewHome,
-  type HomePreview,
-} from "@/features/home/logic/home-preview";
+import { HOME_PREVIEWS, previewHome, type HomePreview } from "@/features/home/logic/home-preview";
 
 const art = {
   blessing: "https://example.test/blessing.jpg",
@@ -18,15 +13,8 @@ const plansFor = (preview: HomePreview) => {
 };
 
 describe("Home's previews", () => {
-  it("steps through every state, then back to the real Home", () => {
-    const seen: HomePreview[] = [];
-    let current: HomePreview = "real";
-    do {
-      seen.push(current);
-      current = nextHomePreview(current);
-    } while (current !== "real");
-
-    expect(seen).toEqual([
+  it("lists every state in the menu's order, the real Home first", () => {
+    expect(HOME_PREVIEWS.map(([preview]) => preview)).toEqual([
       "real",
       "loading",
       "error",
@@ -39,7 +27,7 @@ describe("Home's previews", () => {
   });
 
   it("names each for its button", () => {
-    expect(HOME_PREVIEW_NAMES.dayDone).toBe("Today done");
+    expect(new Map(HOME_PREVIEWS).get("dayDone")).toBe("Today done");
   });
 
   it("leaves the real Home alone, and shows loading and an error as they are", () => {

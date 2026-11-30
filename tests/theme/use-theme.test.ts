@@ -18,10 +18,10 @@ jest.mock("react-native/Libraries/Utilities/useColorScheme", () => ({
 }));
 
 describe("useTheme", () => {
-  it("resolves the light theme when the OS is in light mode", () => {
+  it("resolves the light theme when the OS is in light mode", async () => {
     mockColorScheme.mockReturnValue("light");
 
-    const { result } = renderHook(() => useTheme());
+    const { result } = await renderHook(() => useTheme());
 
     expect(result.current).toBe(lightTheme);
   });
@@ -31,18 +31,18 @@ describe("useTheme", () => {
    * setting — the app ignores `useColorScheme()` entirely for now rather
    * than tracking it, so there is nothing to resolve differently here.
    */
-  it("resolves the light theme even when the OS is in dark mode", () => {
+  it("resolves the light theme even when the OS is in dark mode", async () => {
     mockColorScheme.mockReturnValue("dark");
 
-    const { result } = renderHook(() => useTheme());
+    const { result } = await renderHook(() => useTheme());
 
     expect(result.current).toBe(lightTheme);
   });
 
-  it("resolves the light theme when the OS expresses no preference", () => {
+  it("resolves the light theme when the OS expresses no preference", async () => {
     mockColorScheme.mockReturnValue(null);
 
-    const { result } = renderHook(() => useTheme());
+    const { result } = await renderHook(() => useTheme());
 
     expect(result.current).toBe(lightTheme);
   });

@@ -18,6 +18,12 @@ import {
   persistServerCache,
 } from "./offline-cache";
 import type { RemindersEnvelope, SettingsEnvelope } from "./query-cache-sync";
+import {
+  quickChecksQueryOptions,
+  reflectionPromptsQueryOptions,
+  weekQueryOptions,
+  wordQueryOptions,
+} from "./query-options";
 import { enqueueMutation } from "@/core/storage/mutation-outbox";
 import { withoutUndefined } from "@/utils/object/withoutUndefined";
 
@@ -69,11 +75,7 @@ export function useRemindersQuery() {
  */
 export function useWeekQuery(weekStart: string) {
   const api = useSundayBestApi();
-  return useQuery({
-    queryKey: apiQueryKeys.week(weekStart),
-    queryFn: () => api.week.get(weekStart),
-    placeholderData: (previous) => previous,
-  });
+  return useQuery({ ...weekQueryOptions(api, weekStart), placeholderData: (previous) => previous });
 }
 
 /** Every week a plan ran in, for finding one again. In memory only, like the week it opens. */
@@ -85,19 +87,19 @@ export function useWeeksQuery() {
 /** Every Quick Check the reader has finished, as last taken: what was remembered, and the right answers. */
 export function useQuickChecksQuery() {
   const api = useSundayBestApi();
-  return useQuery({ queryKey: apiQueryKeys.quickChecks, queryFn: () => api.quickChecks.get() });
+  return useQuery(quickChecksQueryOptions(api));
 }
 
 /** Every reflection question in the reader's plans, for Your words to match with what was written. */
 export function useReflectionPromptsQuery() {
   const api = useSundayBestApi();
-  return useQuery({ queryKey: apiQueryKeys.reflections, queryFn: () => api.reflections.get() });
+  return useQuery(reflectionPromptsQueryOptions(api));
 }
 
 /** The Word: every passage the reader has finished, each with a line from it. */
 export function useWordQuery() {
   const api = useSundayBestApi();
-  return useQuery({ queryKey: apiQueryKeys.word, queryFn: () => api.word.get() });
+  return useQuery(wordQueryOptions(api));
 }
 
 export function useUpdateSettingsMutation() {

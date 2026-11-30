@@ -1,6 +1,6 @@
-import { Stop } from "react-native-svg";
 import { ScrollView, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@tests/helpers/render";
+import { gradientStopOpacities, type HostElement } from "@tests/helpers/host-elements";
 
 import { SFProBody } from "@/ui/typography/SFProBody";
 import { EDGE_FADE, GRADUAL_FADE } from "@/ui/organisms/frame-edges";
@@ -14,7 +14,7 @@ import { useFrameClearance } from "@/ui/organisms/ScrollFrame";
 import { ScrollScreen } from "@/ui/organisms/ScrollScreen";
 import { ScrollToTopProvider, useScrollToTop } from "@/ui/organisms/status-bar/scroll-to-top";
 
-function renderPage(extra: { feedback?: boolean } = {}) {
+async function renderPage(extra: { feedback?: boolean } = {}) {
   return render(
     <ScrollScreen
       testID="a-page"
@@ -29,35 +29,47 @@ function renderPage(extra: { feedback?: boolean } = {}) {
   );
 }
 
-function layOut(testID: string, height: number) {
-  fireEvent(screen.getByTestId(testID), "layout", {
+async function layOut(testID: string, height: number) {
+  await fireEvent(screen.getByTestId(testID), "layout", {
     nativeEvent: { layout: { x: 0, y: 0, width: 390, height } },
   });
 }
 
-function stopOpacities(within: ReturnType<typeof screen.getByTestId>) {
-  return within
-    .findAll((node) => node.type === Stop)
-    .map((stop) => stop.props.stopOpacity as unknown);
+function stopOpacities(within: HostElement) {
+  return gradientStopOpacities(within).flat();
 }
 
 describe("ScrollScreen", () => {
-  it("shows its header, content, footer, and overlay", () => {
-    renderPage();
+  it("can't be scrolled while it's locked", async () => {
+    await render(
+      <ScrollScreen testID="a-page" locked>
+        <SFProBody>The content</SFProBody>
+      </ScrollScreen>,
+    );
+    expect(screen.getByTestId("a-page-scroll").props.scrollEnabled).toBe(false);
+  });
+
+  it("scrolls freely when it isn't locked", async () => {
+    await renderPage();
+    expect(screen.getByTestId("a-page-scroll").props.scrollEnabled).not.toBe(false);
+  });
+
+  it("shows its header, content, footer, and overlay", async () => {
+    await renderPage();
 
     for (const text of ["The header", "The content", "The footer", "The overlay"]) {
       expect(screen.getByText(text)).toBeVisible();
     }
   });
 
-  it("runs its scroll view the screen's full width, with no side inset around it", () => {
-    renderPage();
+  it("runs its scroll view the screen's full width, with no side inset around it", async () => {
+    await renderPage();
 
     expect(screen.getByTestId("a-page-scroll")).not.toHaveStyle({ paddingHorizontal: PAGE_INSET });
   });
 
-  it("puts the page inset on the scroll's content", () => {
-    renderPage();
+  it("puts the page inset on the scroll's content", async () => {
+    await renderPage();
 
     const content = StyleSheet.flatten(
       screen.getByTestId("a-page-scroll").props.contentContainerStyle as object,
@@ -65,8 +77,8 @@ describe("ScrollScreen", () => {
     expect(content).toMatchObject({ paddingHorizontal: PAGE_INSET, paddingBottom: 16 });
   });
 
-  it("floats its header over the top of the scroll, inset like the content", () => {
-    renderPage();
+  it("floats its header over the top of the scroll, inset like the content", async () => {
+    await renderPage();
 
     expect(screen.getByTestId("a-page-header")).toHaveStyle({
       position: "absolute",
@@ -75,23 +87,23 @@ describe("ScrollScreen", () => {
     });
   });
 
-  it("backs its header with the page, fading out below it, before it's even measured", () => {
-    renderPage();
+  it("backs its header with the page, fading out below it, before it's even measured", async () => {
+    await renderPage();
 
     expect(
       screen.getByTestId("a-page-header-backdrop", { includeHiddenElements: true }),
     ).toHaveStyle({ position: "absolute", top: 0, bottom: -EDGE_FADE });
   });
 
-  it("starts its content clear of the header and its fade", () => {
-    renderPage();
-    layOut("a-page-header", 100);
+  it("starts its content clear of the header and its fade", async () => {
+    await renderPage();
+    await layOut("a-page-header", 100);
 
     expect(screen.getByTestId("a-page-top-clearance")).toHaveStyle({ height: 100 + EDGE_FADE });
   });
 
-  it("starts its content at the page top when there is no header", () => {
-    render(
+  it("starts its content at the page top when there is no header", async () => {
+    await render(
       <ScrollScreen testID="a-page">
         <SFProBody>The content</SFProBody>
       </ScrollScreen>,
@@ -100,31 +112,31 @@ describe("ScrollScreen", () => {
     expect(screen.getByTestId("a-page-top-clearance")).toHaveStyle({ height: PAGE_TOP });
   });
 
-  it("puts its footer in the dock, where the tab bar's pill sits", () => {
-    renderPage();
+  it("puts its footer in the dock, where the tab bar's pill sits", async () => {
+    await renderPage();
 
     expect(screen.getByTestId("a-page-dock")).toHaveStyle({ bottom: getFloatingNavBarBottom(0) });
     expect(screen.getByTestId("a-page-dock")).toContainElement(screen.getByText("The footer"));
   });
 
-  it("ends its content clear of the dock and its fade", () => {
-    renderPage();
+  it("ends its content clear of the dock and its fade", async () => {
+    await renderPage();
 
     expect(screen.getByTestId("a-page-bottom-clearance")).toHaveStyle({
       height: getFloatingNavBarTintHeight(getFloatingNavBarBottom(0)),
     });
   });
 
-  it("shows a verdict panel in the dock's place, pinned to the screen's bottom", () => {
-    renderPage({ feedback: true });
+  it("shows a verdict panel in the dock's place, pinned to the screen's bottom", async () => {
+    await renderPage({ feedback: true });
 
     expect(screen.queryByTestId("a-page-dock")).toBeNull();
     expect(screen.getByTestId("a-page-panel")).toHaveStyle({ position: "absolute", bottom: 0 });
     expect(screen.getByText("The verdict")).toBeVisible();
   });
 
-  it("fades the bottom edge above the home indicator when nothing is at the foot", () => {
-    render(
+  it("fades the bottom edge above the home indicator when nothing is at the foot", async () => {
+    await render(
       <ScrollScreen testID="a-page">
         <SFProBody>The content</SFProBody>
       </ScrollScreen>,
@@ -135,8 +147,8 @@ describe("ScrollScreen", () => {
     });
   });
 
-  it("lets the page show faintly through its header, at the edges' lighter peak", () => {
-    renderPage();
+  it("lets the page show faintly through its header, at the edges' lighter peak", async () => {
+    await renderPage();
 
     const backdrop = screen.getByTestId("a-page-header-backdrop", { includeHiddenElements: true });
     expect(
@@ -146,8 +158,8 @@ describe("ScrollScreen", () => {
     expect(stopOpacities(backdrop)[0]).toBe(edgeFade.peak);
   });
 
-  it("can keep its header fully solid, for a page that asks", () => {
-    render(
+  it("can keep its header fully solid, for a page that asks", async () => {
+    await render(
       <ScrollScreen testID="a-page" header={<SFProBody>The header</SFProBody>} solidHeader>
         <SFProBody>The content</SFProBody>
       </ScrollScreen>,
@@ -158,19 +170,19 @@ describe("ScrollScreen", () => {
     ).toHaveStyle({ opacity: 1 });
   });
 
-  it("ends a page with nothing at its foot on the same lighter peak", () => {
-    render(
+  it("ends a page with nothing at its foot on the same lighter peak", async () => {
+    await render(
       <ScrollScreen testID="a-page">
         <SFProBody>The content</SFProBody>
       </ScrollScreen>,
     );
 
     const fade = screen.getByTestId("a-page-bottom-fade", { includeHiddenElements: true });
-    expect(Math.max(...(stopOpacities(fade) as number[]))).toBe(edgeFade.peak);
+    expect(Math.max(...stopOpacities(fade))).toBe(edgeFade.peak);
   });
 
   describe("with a gradual header fade", () => {
-    function renderGradual() {
+    async function renderGradual() {
       return render(
         <ScrollScreen
           testID="a-page"
@@ -182,15 +194,15 @@ describe("ScrollScreen", () => {
       );
     }
 
-    it("keeps the fade inside the header's block, as room at its foot", () => {
-      renderGradual();
+    it("keeps the fade inside the header's block, as room at its foot", async () => {
+      await renderGradual();
 
       expect(screen.getByTestId("a-page-header")).toHaveStyle({ paddingBottom: GRADUAL_FADE });
     });
 
-    it("ends the fade at the header's bottom edge, content starting there", () => {
-      renderGradual();
-      layOut("a-page-header", 160);
+    it("ends the fade at the header's bottom edge, content starting there", async () => {
+      await renderGradual();
+      await layOut("a-page-header", 160);
 
       expect(
         screen.getByTestId("a-page-header-backdrop", { includeHiddenElements: true }),
@@ -200,8 +212,8 @@ describe("ScrollScreen", () => {
   });
 
   describe("with a soft header fade", () => {
-    it("ends the header at its last row, the fade running 10pt past it", () => {
-      render(
+    it("ends the header at its last row, the fade running 10pt past it", async () => {
+      await render(
         <ScrollScreen
           testID="a-page"
           header={<SFProBody>The header</SFProBody>}
@@ -210,7 +222,7 @@ describe("ScrollScreen", () => {
           <SFProBody>The content</SFProBody>
         </ScrollScreen>,
       );
-      layOut("a-page-header", 150);
+      await layOut("a-page-header", 150);
 
       expect(screen.getByTestId("a-page-header")).not.toHaveStyle({ paddingBottom: GRADUAL_FADE });
       expect(
@@ -228,7 +240,10 @@ describe("ScrollScreen with a hero under its header", () => {
     return <SFProBody testID="hero-room">{String(heroTop)}</SFProBody>;
   }
 
-  function renderHeroPage(props: { headerBackdrop?: boolean; onScroll?: (y: number) => void }) {
+  async function renderHeroPage(props: {
+    headerBackdrop?: boolean;
+    onScroll?: (y: number) => void;
+  }) {
     return render(
       <ScrollScreen
         testID="a-page"
@@ -241,41 +256,41 @@ describe("ScrollScreen with a hero under its header", () => {
     );
   }
 
-  it("starts its content at the very top, under the status bar and header", () => {
-    renderHeroPage({});
-    layOut("a-page-header", 100);
+  it("starts its content at the very top, under the status bar and header", async () => {
+    await renderHeroPage({});
+    await layOut("a-page-header", 100);
 
     expect(screen.getByTestId("a-page-top-clearance")).toHaveStyle({ height: 0 });
   });
 
-  it("tells the hero how much room the header takes, so its words start below it", () => {
-    renderHeroPage({});
-    layOut("a-page-header", 100);
+  it("tells the hero how much room the header takes, so its words start below it", async () => {
+    await renderHeroPage({});
+    await layOut("a-page-header", 100);
 
     expect(screen.getByTestId("hero-room")).toHaveTextContent("100");
   });
 
-  it("hides the header's backdrop while the hero is under it", () => {
-    renderHeroPage({ headerBackdrop: false });
+  it("hides the header's backdrop while the hero is under it", async () => {
+    await renderHeroPage({ headerBackdrop: false });
 
     expect(
       screen.queryByTestId("a-page-header-backdrop", { includeHiddenElements: true }),
     ).toBeNull();
   });
 
-  it("brings the backdrop back once the page is under the header", () => {
-    renderHeroPage({ headerBackdrop: true });
+  it("brings the backdrop back once the page is under the header", async () => {
+    await renderHeroPage({ headerBackdrop: true });
 
     expect(
       screen.getByTestId("a-page-header-backdrop", { includeHiddenElements: true }),
     ).toBeOnTheScreen();
   });
 
-  it("says how far it has scrolled", () => {
+  it("says how far it has scrolled", async () => {
     const onScroll = jest.fn<void, [number]>();
-    renderHeroPage({ onScroll });
+    await renderHeroPage({ onScroll });
 
-    fireEvent.scroll(screen.getByTestId("a-page-scroll"), {
+    await fireEvent.scroll(screen.getByTestId("a-page-scroll"), {
       nativeEvent: { contentOffset: { x: 0, y: 120 } },
     });
 
@@ -284,8 +299,8 @@ describe("ScrollScreen with a hero under its header", () => {
 });
 
 describe("ScrollScreen, fixed", () => {
-  function renderFixed() {
-    render(
+  async function renderFixed() {
+    await render(
       <ScrollScreen testID="page" fixed>
         <SFProBody>A page that fits the screen</SFProBody>
       </ScrollScreen>,
@@ -293,30 +308,30 @@ describe("ScrollScreen, fixed", () => {
     return screen.getByTestId("page-scroll");
   }
 
-  it("is no scroller at all, so it can never grow past the screen with what's in it", () => {
-    expect(renderFixed().type).not.toBe("RCTScrollView");
+  it("is no scroller at all, so it can never grow past the screen with what's in it", async () => {
+    expect((await renderFixed()).type).not.toBe("RCTScrollView");
   });
 
-  it("fills the room between its ends, for a part of it to take what's left", () => {
-    expect(renderFixed()).toHaveStyle({ flex: 1 });
+  it("fills the room between its ends, for a part of it to take what's left", async () => {
+    expect(await renderFixed()).toHaveStyle({ flex: 1 });
   });
 
-  it("keeps the page inset at its sides", () => {
-    expect(renderFixed()).toHaveStyle({ paddingHorizontal: PAGE_INSET });
+  it("keeps the page inset at its sides", async () => {
+    expect(await renderFixed()).toHaveStyle({ paddingHorizontal: PAGE_INSET });
   });
 });
 
 describe("ScrollScreen and the status bar", () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it("scrolls back to its top when the status bar is tapped, as iOS's does", () => {
+  it("scrolls back to its top when the status bar is tapped, as iOS's does", async () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
     let tapBar: () => void = () => undefined;
     function Bar() {
       tapBar = useScrollToTop();
       return null;
     }
-    render(
+    await render(
       <ScrollToTopProvider>
         <ScrollScreen testID="a-page">
           <SFProBody>The content</SFProBody>
@@ -325,8 +340,60 @@ describe("ScrollScreen and the status bar", () => {
       </ScrollToTopProvider>,
     );
 
-    act(() => tapBar());
+    await act(() => tapBar());
 
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+  });
+});
+
+describe("ScrollScreen's scroller", () => {
+  it("hands its scroller to a page that scrolls itself to a part of it", async () => {
+    const scrollRef = { current: null as ScrollView | null };
+    await render(
+      <ScrollScreen testID="a-page" scrollRef={scrollRef}>
+        <SFProBody>The content</SFProBody>
+      </ScrollScreen>,
+    );
+
+    expect(scrollRef.current).not.toBeNull();
+  });
+});
+
+describe("ScrollScreen's overlay", () => {
+  function TopRoom({ testID }: { testID: string }) {
+    const { top } = useFrameClearance();
+    return <SFProBody testID={testID}>{String(top)}</SFProBody>;
+  }
+
+  it("keeps clear of the top as the page's content does: for a heading held there", async () => {
+    await render(
+      <ScrollScreen
+        testID="a-page"
+        header={<SFProBody>The header</SFProBody>}
+        overlay={<TopRoom testID="overlay-room" />}
+      >
+        <TopRoom testID="content-room" />
+      </ScrollScreen>,
+    );
+    await layOut("a-page-header", 100);
+
+    const content = screen.getByTestId("content-room");
+    expect(content).not.toHaveTextContent("0", { exact: true });
+    expect(screen.getByTestId("overlay-room")).toHaveTextContent(String(content.props.children));
+  });
+});
+
+describe("ScrollScreen's motion", () => {
+  it("tells the page when a finger starts moving it", async () => {
+    const onScrollBeginDrag = jest.fn<void, []>();
+    await render(
+      <ScrollScreen testID="a-page" scrollMotion={{ onScrollBeginDrag }}>
+        <SFProBody>Content</SFProBody>
+      </ScrollScreen>,
+    );
+
+    await fireEvent(screen.getByTestId("a-page-scroll"), "scrollBeginDrag");
+
+    expect(onScrollBeginDrag).toHaveBeenCalled();
   });
 });

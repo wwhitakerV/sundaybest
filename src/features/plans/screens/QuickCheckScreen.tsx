@@ -14,7 +14,7 @@ import { QuickCheckFeedback } from "../components/QuickCheckFeedback";
 import { QuickCheckHeader } from "../components/QuickCheckHeader";
 import { QuickCheckLaunch } from "../components/QuickCheckLaunch";
 import { QuickCheckQuestion } from "../components/QuickCheckQuestion";
-import { QuickCheckResults } from "../components/QuickCheckResults";
+import { QuickCheckAnswersLabel, QuickCheckResults } from "@/entities/study";
 import { StudyNotFound } from "../components/StudyNotFound";
 import { useQuickCheckSession } from "../hooks/use-quick-check-session";
 import { getScoreHeadline } from "../logic/quick-check";
@@ -101,7 +101,7 @@ export function QuickCheckScreen() {
             />
           }
           title={getScoreHeadline(score)}
-          subtitle={`${score.percentage}% right`}
+          subtitle={`${score.percentage}% correct`}
           // Taking it again on the left; done on the right.
           footer={
             <View style={[styles.finishedFoot, { gap: space[12] }]}>
@@ -119,7 +119,10 @@ export function QuickCheckScreen() {
             </View>
           }
         >
-          <QuickCheckResults testID="quick-check-results" items={view.review} />
+          <View style={{ gap: space[4] }}>
+            <QuickCheckAnswersLabel testID="quick-check-results-answers-label" />
+            <QuickCheckResults testID="quick-check-results" items={view.review} />
+          </View>
         </MilestoneScreen>
       );
     }

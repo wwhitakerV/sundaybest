@@ -6,8 +6,8 @@ import { HeaderEntranceContext } from "@/ui/header-entrance/header-entrance";
 import { hasHeaderEntrance } from "@tests/helpers/header-entrance";
 
 describe("HeaderIconButton", () => {
-  it("forwards testID to the outermost pressable", () => {
-    render(
+  it("forwards testID to the outermost pressable", async () => {
+    await render(
       <HeaderIconButton
         testID="a-header-icon-button"
         icon={X}
@@ -19,9 +19,9 @@ describe("HeaderIconButton", () => {
     expect(screen.getByTestId("a-header-icon-button")).toBeVisible();
   });
 
-  it("calls onPress when pressed", () => {
+  it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <HeaderIconButton
         testID="a-header-icon-button"
         icon={X}
@@ -30,13 +30,13 @@ describe("HeaderIconButton", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("a-header-icon-button"));
+    await fireEvent.press(screen.getByTestId("a-header-icon-button"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("has an accessibility role of button with the given label", () => {
-    render(
+  it("has an accessibility role of button with the given label", async () => {
+    await render(
       <HeaderIconButton
         testID="a-header-icon-button"
         icon={X}
@@ -48,8 +48,8 @@ describe("HeaderIconButton", () => {
     expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
   });
 
-  it("is a 49x49 circle", () => {
-    render(
+  it("is a 49x49 circle", async () => {
+    await render(
       <HeaderIconButton
         testID="a-header-icon-button"
         icon={X}
@@ -65,8 +65,8 @@ describe("HeaderIconButton", () => {
     });
   });
 
-  it("applies a hairline border and white background", () => {
-    render(
+  it("applies a hairline border and white background", async () => {
+    await render(
       <HeaderIconButton
         testID="a-header-icon-button"
         icon={X}
@@ -82,8 +82,8 @@ describe("HeaderIconButton", () => {
     });
   });
 
-  it("arrives with its entrance by default", () => {
-    render(
+  it("arrives with its entrance by default", async () => {
+    await render(
       <HeaderIconButton
         testID="a-header-icon-button"
         icon={X}
@@ -95,8 +95,8 @@ describe("HeaderIconButton", () => {
     expect(hasHeaderEntrance("a-header-icon-button")).toBe(true);
   });
 
-  it("is just there, no entrance, when its screen says to hold still", () => {
-    render(
+  it("is just there, no entrance, when its screen says to hold still", async () => {
+    await render(
       <HeaderEntranceContext.Provider value={{ arrivals: 1, animate: false }}>
         <HeaderIconButton
           testID="a-header-icon-button"
@@ -110,7 +110,7 @@ describe("HeaderIconButton", () => {
     expect(hasHeaderEntrance("a-header-icon-button")).toBe(false);
   });
 
-  it("comes in afresh each time its screen is arrived at", () => {
+  it("comes in afresh each time its screen is arrived at", async () => {
     const button = (arrivals: number) => (
       <HeaderEntranceContext.Provider value={{ arrivals, animate: true }}>
         <HeaderIconButton
@@ -121,17 +121,17 @@ describe("HeaderIconButton", () => {
         />
       </HeaderEntranceContext.Provider>
     );
-    const view = render(button(1));
+    const view = await render(button(1));
     const first = screen.getByTestId("a-header-icon-button");
 
-    view.rerender(button(2));
+    await view.rerender(button(2));
 
     expect(screen.getByTestId("a-header-icon-button")).not.toBe(first);
   });
 
   describe("over a colour of the content's own", () => {
-    it("is dark with a light icon over a dark colour", () => {
-      render(
+    it("is dark with a light icon over a dark colour", async () => {
+      await render(
         <HeaderIconButton
           testID="a-header-icon-button"
           icon={X}
@@ -147,8 +147,8 @@ describe("HeaderIconButton", () => {
       });
     });
 
-    it("is light with a dark icon over a light colour", () => {
-      render(
+    it("is light with a dark icon over a light colour", async () => {
+      await render(
         <HeaderIconButton
           testID="a-header-icon-button"
           icon={X}

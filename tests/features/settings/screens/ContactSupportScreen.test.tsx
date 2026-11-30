@@ -20,8 +20,8 @@ beforeEach(() => {
 });
 
 describe("ContactSupportScreen", () => {
-  it("is named in the bar beside Back, then opens on its title and a line to read", () => {
-    render(<ContactSupportScreen />);
+  it("is named in the bar beside Back, then opens on its title and a line to read", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(
       within(screen.getByTestId("contact-support")).getByText("Contact support"),
@@ -33,47 +33,47 @@ describe("ContactSupportScreen", () => {
     expect(screen.queryByTestId("contact-support-hero")).toBeNull();
   });
 
-  it("asks what it's about as a row of the app's chips, a question to start", () => {
-    render(<ContactSupportScreen />);
+  it("asks what it's about as a row of the app's chips, a question to start", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(screen.getByTestId("contact-support-topics-option-Question")).toBeSelected();
-    fireEvent.press(screen.getByTestId("contact-support-topics-option-Bug"));
+    await fireEvent.press(screen.getByTestId("contact-support-topics-option-Bug"));
 
     expect(screen.getByTestId("contact-support-topics-option-Bug")).toBeSelected();
     expect(screen.getByTestId("contact-support-topics-option-Question")).not.toBeSelected();
   });
 
-  it("asks for the message in the words of what it's about", () => {
-    render(<ContactSupportScreen />);
+  it("asks for the message in the words of what it's about", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(screen.getByLabelText("Message")).toHaveProp("placeholder", "What's your question?");
-    fireEvent.press(screen.getByTestId("contact-support-topics-option-Bug"));
+    await fireEvent.press(screen.getByTestId("contact-support-topics-option-Bug"));
     expect(screen.getByLabelText("Message")).toHaveProp("placeholder", "What happened?");
-    fireEvent.press(screen.getByTestId("contact-support-topics-option-Idea"));
+    await fireEvent.press(screen.getByTestId("contact-support-topics-option-Idea"));
     expect(screen.getByLabelText("Message")).toHaveProp("placeholder", "What's your idea?");
   });
 
-  it("takes a name, an email, and a message", () => {
-    render(<ContactSupportScreen />);
+  it("takes a name, an email, and a message", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(screen.getByLabelText("Name")).toHaveProp("placeholder", "Name (optional)");
     expect(screen.getByLabelText("Email")).toHaveProp("keyboardType", "email-address");
     expect(screen.getByLabelText("Message")).toHaveProp("multiline", true);
   });
 
-  it("holds Send until there's an email and a message", () => {
-    render(<ContactSupportScreen />);
+  it("holds Send until there's an email and a message", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(screen.getByTestId("contact-support-send")).toBeDisabled();
-    fireEvent.changeText(screen.getByLabelText("Email"), "reader@example.com");
+    await fireEvent.changeText(screen.getByLabelText("Email"), "reader@example.com");
     expect(screen.getByTestId("contact-support-send")).toBeDisabled();
-    fireEvent.changeText(screen.getByLabelText("Message"), "The reminder didn't ring.");
+    await fireEvent.changeText(screen.getByLabelText("Message"), "The reminder didn't ring.");
 
     expect(screen.getByTestId("contact-support-send")).toBeEnabled();
   });
 
-  it("says what's sent along, and what never to send, in one line at its foot", () => {
-    render(<ContactSupportScreen />);
+  it("says what's sent along, and what never to send, in one line at its foot", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(
       within(screen.getByTestId("contact-support-footnote")).getByText(
@@ -82,16 +82,16 @@ describe("ContactSupportScreen", () => {
     ).toBeOnTheScreen();
   });
 
-  it("sets nothing in bold", () => {
-    render(<ContactSupportScreen />);
+  it("sets nothing in bold", async () => {
+    await render(<ContactSupportScreen />);
 
     expect(boldOnPage("contact-support")).toEqual([]);
   });
 
-  it("goes back when Back is pressed", () => {
-    render(<ContactSupportScreen />);
+  it("goes back when Back is pressed", async () => {
+    await render(<ContactSupportScreen />);
 
-    fireEvent.press(screen.getByTestId("contact-support-back-button"));
+    await fireEvent.press(screen.getByTestId("contact-support-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

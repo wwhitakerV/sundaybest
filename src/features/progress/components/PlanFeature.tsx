@@ -1,105 +1,91 @@
-import { StyleSheet, View, useWindowDimensions } from "react-native";
-import { ArrowUpRight, MoveRight } from "lucide-react-native";
+import { useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { space } from "@/theme";
-import { Card } from "@/ui/atoms/Card";
-import { CompactButton } from "@/ui/atoms/CompactButton";
-import { PAGE_INSET } from "@/ui/organisms/Screen";
+import { Arrive } from "@/ui/arrival/Arrive";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
 import { SerifTitle } from "@/ui/typography/SerifTitle";
-import { SFProBody } from "@/ui/typography/SFProBody";
-import type { PlanFeatureView } from "../logic/plan-feature";
-import { PLAN_OBJECT_ASPECT, PlanObject } from "./PlanObject";
+import type { PlanPlanet } from "../hooks/use-plan-planet";
+import { PlanetRoom, type PlanetIntro } from "./PlanetRoom";
 
-/** The object's width, of the card's: the card's centrepiece, the words still whole beside it. */
-const OBJECT_SHARE = 0.46;
-/** How far below the card's top inset the object sits: clear of the ↗ above it. */
-const OBJECT_TOP = 40;
-/** How far the object leans past the card's right inset, so it's set into the card, not boxed by it. */
-const OBJECT_LEAN = 4;
-/** The words keep to this share of the card, the object having the rest. */
-const WORDS_SHARE = 0.6;
+/** More room under the disc than over it: the foot row set clear of it. */
+const FOOT_AIR = space[12];
 
 export type PlanFeatureProps = {
-  feature: PlanFeatureView;
-  onExplore: () => void;
+  title: string;
+  church: string | null;
+  /** The plan's planet (`usePlanPlanet`); none drawn until it's known. */
+  planet: PlanPlanet | null;
+  /** What's set under the planet: Progress's days explored and the way into the week; Plan complete's buttons. */
+  foot: ReactNode;
+  /** A finish page's opening (`PlanetRoom`'s `intro`): its words come in round the planet after. */
+  intro?: PlanetIntro;
   testID?: string;
 };
 
 /**
- * Progress's plan, on a light card: its dates, title and church at the top;
- * SundayBest's plan object at its right (`PlanObject`), its edge lit red as
- * far as the plan's done; the way into the week (↗) over it; and at its foot,
- * how many days have been explored and "Explore your week".
+ * A plan, straight on the page: its title, its church under it; then
+ * SundayBest's plan object, centred and as large as the room the page
+ * leaves it (`PlanObject`) — the plan's own, its edge lit red as far as
+ * it's done — and under it, its `foot`.
  */
 export function PlanFeature({
-  feature,
-  onExplore,
+  title,
+  church,
+  planet,
+  foot,
+  intro,
   testID = "progress-plan-feature",
 }: PlanFeatureProps) {
-  const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = screenWidth - PAGE_INSET * 2;
-  const size = Math.round(cardWidth * OBJECT_SHARE);
-  const objectHeight = Math.round(size * PLAN_OBJECT_ASPECT);
+  // The words' room, always two lines of title and one of church, whatever this plan's are.
+  const [reserve, setReserve] = useState(0);
 
   return (
-    <Card testID={testID} kind="feature">
-      <View style={{ minHeight: OBJECT_TOP + objectHeight }}>
-        <View style={[styles.object, { top: OBJECT_TOP, right: -OBJECT_LEAN }]}>
-          <PlanObject lit={feature.lit} size={size} />
-        </View>
-        <View style={styles.open}>
-          <CompactButton
-            testID="progress-plan-open"
-            label="Explore your week"
-            icon={ArrowUpRight}
-            iconOnly
-            tone="light"
-            onPress={onExplore}
-          />
-        </View>
-        <View style={[styles.words, { maxWidth: cardWidth * WORDS_SHARE }]}>
-          {feature.range && (
-            <MonoLabel variant="labelTracked" tone="textSupporting">
-              {feature.range}
+    <View testID={testID} style={styles.feature}>
+      {/* Above the planet, they come down into place; below it, the foot rises (a finish page's). */}
+      <Arrive from="above" order={1}>
+        <View style={[styles.words, { minHeight: reserve }]}>
+          {/* Unseen: two lines of title and one of church, measured, so the planet never moves. */}
+          <View
+            style={styles.measure}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            onLayout={(event) => setReserve(Math.ceil(event.nativeEvent.layout.height))}
+          >
+            <SerifTitle variant="title" numberOfLines={2}>
+              {"Ag\nAg"}
+            </SerifTitle>
+            <MonoLabel variant="labelTracked" numberOfLines={1}>
+              AG
             </MonoLabel>
-          )}
-          <SerifTitle variant="title" accessibilityRole="header" numberOfLines={3}>
-            {feature.title}
+          </View>
+          <SerifTitle variant="title" accessibilityRole="header" numberOfLines={2}>
+            {title}
           </SerifTitle>
-          {feature.church && (
-            <MonoLabel variant="labelTracked" tone="textSupporting">
-              {feature.church}
+          {church && (
+            <MonoLabel variant="labelTracked" tone="textSupporting" numberOfLines={1}>
+              {church}
             </MonoLabel>
           )}
         </View>
-      </View>
-      <View style={styles.foot}>
-        <SFProBody variant="rowDetail" tone="textSupporting">
-          {feature.explored}
-        </SFProBody>
-        <CompactButton
-          testID="progress-plan-explore"
-          label="Explore your week"
-          icon={MoveRight}
-          iconPosition="end"
-          typeset
-          tone="light"
-          onPress={onExplore}
-        />
-      </View>
-    </Card>
+      </Arrive>
+      <PlanetRoom
+        testID={`${testID}-room`}
+        planet={planet}
+        style={styles.room}
+        {...(intro && { intro })}
+      />
+      <Arrive from="below" order={1}>
+        {foot}
+      </Arrive>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  object: { position: "absolute" },
-  open: { position: "absolute", top: 0, right: 0 },
-  words: { gap: space[6] },
-  foot: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: space[16],
-  },
+  feature: { flex: 1 },
+  words: { gap: space[4] },
+  measure: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0, gap: space[4] },
+  room: { marginBottom: FOOT_AIR },
 });

@@ -40,7 +40,7 @@ export type ScrollFrameProps = {
   footer?: ReactNode;
   /** A verdict (`FeedbackPanel`) shown in the dock's place, pinned to the screen's bottom. */
   feedback?: ReactNode;
-  /** Over everything, drawn last: a sheet, a floating close. */
+  /** Over everything, drawn last: a sheet, a floating close, a held heading (it knows the clearance). */
   overlay?: ReactNode;
   /**
    * The page opens with a hero of its own colour that reaches the top of the
@@ -71,7 +71,6 @@ export const SCROLL_INSET = { paddingHorizontal: PAGE_INSET } as const;
 /** Between a header's parts: a title and its filters. */
 const HEADER_GAP = space[12];
 
-/** How far the content keeps clear of each end, and whether a verdict's panel is up and measured. */
 /**
  * How far the content keeps clear of each end, whether a verdict's panel is
  * up and measured, and — for a hero under the header — the room it leaves
@@ -148,66 +147,68 @@ export function ScrollFrame({
         }}
       >
         {children}
-      </FrameClearanceContext.Provider>
 
-      {header || topEdge === "none" ? null : (
-        // No header: the status bar still gets its fade.
-        <TopFade
-          testID={`${testID}-top-fade`}
-          height={edges.top.height}
-          solidHeight={edges.top.solid}
-          peak={edgeFade.peak}
-        />
-      )}
-      {header ? (
-        <View
-          ref={headerRef}
-          testID={`${testID}-header`}
-          onLayout={(event: LayoutChangeEvent) => setHeaderHeight(event.nativeEvent.layout.height)}
-          style={[
-            styles.header,
-            { paddingTop: insetTop + PAGE_TOP },
-            headerFade === "gradual" && styles.gradualRoom,
-          ]}
-        >
-          {headerBackdrop && (
-            <HeaderBackdrop
-              fade={headerFade}
-              solid={solidHeader}
-              testID={`${testID}-header-backdrop`}
-            />
-          )}
-          {header}
-        </View>
-      ) : null}
-
-      {foot.kind === "dock" ? null : (
-        <FadeAway
-          testID={`${testID}-bottom-edge`}
-          hidden={bottomFadeHidden}
-          style={[styles.bottomEdge, { height: edges.bottom.height }]}
-        >
-          <BottomFade
-            testID={`${testID}-bottom-fade`}
-            height={edges.bottom.height}
-            solidHeight={edges.bottom.solid}
+        {header || topEdge === "none" ? null : (
+          // No header: the status bar still gets its fade.
+          <TopFade
+            testID={`${testID}-top-fade`}
+            height={edges.top.height}
+            solidHeight={edges.top.solid}
             peak={edgeFade.peak}
           />
-        </FadeAway>
-      )}
-      {feedback ? (
-        <View
-          testID={`${testID}-panel`}
-          onLayout={(event: LayoutChangeEvent) => setPanelHeight(event.nativeEvent.layout.height)}
-          style={styles.panel}
-        >
-          {feedback}
-        </View>
-      ) : footer ? (
-        <FloatingDock testID={`${testID}-dock`}>{footer}</FloatingDock>
-      ) : null}
+        )}
+        {header ? (
+          <View
+            ref={headerRef}
+            testID={`${testID}-header`}
+            onLayout={(event: LayoutChangeEvent) =>
+              setHeaderHeight(event.nativeEvent.layout.height)
+            }
+            style={[
+              styles.header,
+              { paddingTop: insetTop + PAGE_TOP },
+              headerFade === "gradual" && styles.gradualRoom,
+            ]}
+          >
+            {headerBackdrop && (
+              <HeaderBackdrop
+                fade={headerFade}
+                solid={solidHeader}
+                testID={`${testID}-header-backdrop`}
+              />
+            )}
+            {header}
+          </View>
+        ) : null}
 
-      {overlay}
+        {foot.kind === "dock" ? null : (
+          <FadeAway
+            testID={`${testID}-bottom-edge`}
+            hidden={bottomFadeHidden}
+            style={[styles.bottomEdge, { height: edges.bottom.height }]}
+          >
+            <BottomFade
+              testID={`${testID}-bottom-fade`}
+              height={edges.bottom.height}
+              solidHeight={edges.bottom.solid}
+              peak={edgeFade.peak}
+            />
+          </FadeAway>
+        )}
+        {feedback ? (
+          <View
+            testID={`${testID}-panel`}
+            onLayout={(event: LayoutChangeEvent) => setPanelHeight(event.nativeEvent.layout.height)}
+            style={styles.panel}
+          >
+            {feedback}
+          </View>
+        ) : footer ? (
+          <FloatingDock testID={`${testID}-dock`}>{footer}</FloatingDock>
+        ) : null}
+
+        {overlay}
+      </FrameClearanceContext.Provider>
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from "@tests/helpers/render";
+import { render, screen, fireEvent } from "@tests/helpers/render";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
@@ -16,6 +16,8 @@ jest.mock("expo-router", () => ({
   useRouter: jest.fn(),
   useNavigation: jest.fn(),
   useLocalSearchParams: jest.fn(),
+  // Plan complete is shown: its plan's planet is read as it comes on screen.
+  useIsFocused: () => true,
 }));
 
 const mockNavigate = jest.fn<void, [ExpoRouter.Href]>();
@@ -39,7 +41,7 @@ const FINISHED = (() => {
 async function renderPlanComplete(planId = FINISHED.id) {
   servePlans([FINISHED]);
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId });
-  render(<PlanCompleteScreen />);
+  await render(<PlanCompleteScreen />);
   await screen.findByTestId("plan-complete-add-sermon-button");
 }
 
@@ -61,26 +63,28 @@ beforeEach(() => {
     >);
 });
 
+// The page's words fade in after its opening; Jest's Reanimated stand-in fixes a style as it
+// first renders, so what follows the opening is checked as on the page.
 describe("PlanCompleteScreen", () => {
-  it("celebrates at once, while the summary is on its way", () => {
+  it("opens with nothing but its planet while the plan's on its way", async () => {
     servePlans([FINISHED]);
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: FINISHED.id });
-    render(<PlanCompleteScreen />);
+    await render(<PlanCompleteScreen />);
 
-    expect(screen.getByRole("header", { name: "Plan complete" })).toBeVisible();
+    expect(screen.getByRole("header", { name: "Plan complete." })).not.toBeVisible();
     expect(screen.getByTestId("plan-complete-content-pending")).toBeOnTheScreen();
   });
 
-  it("is laid out as a milestone page", async () => {
+  it("offers a replay of its whole opening while developing", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByTestId("plan-complete-screen-body")).toBeOnTheScreen();
+    expect(await screen.findByRole("button", { name: "Replay the opening" })).toBeOnTheScreen();
   });
 
   it("is addressable as plan-complete-screen", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByTestId("plan-complete-screen")).toBeVisible();
+    expect(screen.getByTestId("plan-complete-screen")).toBeOnTheScreen();
   });
 
   it("says so for a plan the server doesn't have, with the way out of the session", async () => {
@@ -88,68 +92,57 @@ describe("PlanCompleteScreen", () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ planId: "00000000-0000-4000-8000-00000000dead" });
-    render(<PlanCompleteScreen />);
+    await render(<PlanCompleteScreen />);
 
     expect(
       await screen.findByTestId("plan-complete-not-found", undefined, { timeout: 10000 }),
-    ).toBeVisible();
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId("plan-complete-screen")).toBeNull();
-    fireEvent.press(screen.getByTestId("plan-complete-not-found-action"));
+    await fireEvent.press(screen.getByTestId("plan-complete-not-found-action"));
     expect(mockExitSession).toHaveBeenCalledTimes(1);
   });
 
-  it("is headed Plan complete", async () => {
+  it("is headed Plan complete., as Progress is headed", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByRole("header", { name: "Plan complete" })).toBeVisible();
+    expect(screen.getByRole("header", { name: "Plan complete." })).toBeOnTheScreen();
   });
 
-  it("closes from the top-left button, sliding the study away to where it was started", async () => {
+  it("features the plan as Progress does: its title and its planet's room", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByLabelText("Close")).toBeVisible();
-    fireEvent.press(screen.getByTestId("plan-complete-close-button"));
+    expect(screen.getByRole("header", { name: "Break the Cycle" })).toBeOnTheScreen();
+    expect(screen.getByTestId("plan-complete-feature-room")).toBeOnTheScreen();
+  });
+
+  it("closes from its button, sliding the study away to where it was started", async () => {
+    await renderPlanComplete();
+
+    expect(screen.getByLabelText("Close")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("plan-complete-close-button"));
 
     expect(mockExitSession).toHaveBeenCalledTimes(1);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("shows the days done out of the plan's days", async () => {
+  it("says what the plan gathered on Progress's rows", async () => {
     await renderPlanComplete();
 
-    const stat = within(screen.getByTestId("plan-complete-days"));
-    expect(stat.getByText("7/7")).toBeVisible();
-    expect(stat.getByText("Days")).toBeVisible();
+    expect(screen.getByText("5 reflections, kept on this phone")).toBeOnTheScreen();
+    expect(screen.getByText("19 correct · 2 to revisit")).toBeOnTheScreen();
   });
 
-  it("shows how many notes were written", async () => {
+  it("no longer asks to keep a streak going", async () => {
     await renderPlanComplete();
 
-    const stat = within(screen.getByTestId("plan-complete-notes"));
-    expect(stat.getByText("5")).toBeVisible();
-    expect(stat.getByText("Notes")).toBeVisible();
-  });
-
-  it("shows the Quick Check answers right out of all of them", async () => {
-    await renderPlanComplete();
-
-    const stat = within(screen.getByTestId("plan-complete-quiz"));
-    expect(stat.getByText("19/21")).toBeVisible();
-    expect(stat.getByText("Quiz")).toBeVisible();
-  });
-
-  it("invites the next sermon", async () => {
-    await renderPlanComplete();
-
-    expect(screen.getByText("Sunday's coming")).toBeVisible();
-    expect(screen.getByText("Add next week's sermon and keep your streak going.")).toBeVisible();
+    expect(screen.queryByText("Add next week's sermon and keep your streak going.")).toBeNull();
   });
 
   it("opens New Plan over Plan complete from Add sermon, in one movement", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByText("Add sermon")).toBeVisible();
-    fireEvent.press(screen.getByTestId("plan-complete-add-sermon-button"));
+    expect(screen.getByText("Add sermon")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("plan-complete-add-sermon-button"));
 
     expect(mockPush).toHaveBeenCalledWith(NEW_PLAN_HREF);
     expect(mockExitSession).not.toHaveBeenCalled();
@@ -158,7 +151,7 @@ describe("PlanCompleteScreen", () => {
   it("shows a Share action", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByTestId("plan-complete-share-button")).toBeVisible();
-    expect(screen.getByText("Share")).toBeVisible();
+    expect(screen.getByTestId("plan-complete-share-button")).toBeOnTheScreen();
+    expect(screen.getByText("Share")).toBeOnTheScreen();
   });
 });

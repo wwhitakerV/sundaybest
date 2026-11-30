@@ -16,9 +16,9 @@ describe("useScrollToEnd", () => {
     jest.useRealTimers();
   });
 
-  it("scrolls all the way down, animated, once the trigger is set and laid out", () => {
+  it("scrolls all the way down, animated, once the trigger is set and laid out", async () => {
     const scroller = fakeScroller();
-    renderHook(() => useScrollToEnd(scroller, 180));
+    await renderHook(() => useScrollToEnd(scroller, 180));
 
     act(() => {
       jest.runOnlyPendingTimers();
@@ -27,9 +27,9 @@ describe("useScrollToEnd", () => {
     expect(scroller.current.scrollToEnd).toHaveBeenCalledWith({ animated: true });
   });
 
-  it("stays where it is without a trigger", () => {
+  it("stays where it is without a trigger", async () => {
     const scroller = fakeScroller();
-    renderHook(() => useScrollToEnd(scroller, null));
+    await renderHook(() => useScrollToEnd(scroller, null));
 
     act(() => {
       jest.runOnlyPendingTimers();
@@ -38,16 +38,19 @@ describe("useScrollToEnd", () => {
     expect(scroller.current.scrollToEnd).not.toHaveBeenCalled();
   });
 
-  it("scrolls down again when the room at the foot grows", () => {
+  it("scrolls down again when the room at the foot grows", async () => {
     const scroller = fakeScroller();
-    const { rerender } = renderHook(({ trigger }) => useScrollToEnd(scroller, trigger), {
-      initialProps: { trigger: 180 },
-    });
+    const { rerender } = await renderHook(
+      ({ trigger }: { trigger: number }) => useScrollToEnd(scroller, trigger),
+      {
+        initialProps: { trigger: 180 },
+      },
+    );
     act(() => {
       jest.runOnlyPendingTimers();
     });
 
-    rerender({ trigger: 240 });
+    await rerender({ trigger: 240 });
     act(() => {
       jest.runOnlyPendingTimers();
     });

@@ -22,7 +22,7 @@ export type DailyGameProps = ComponentProps<typeof DailyRise> & {
 /**
  * Home's Daily game: as the developer menu has it (`useGameMode`), RISE's
  * game card — its key art and one button (`RiseCard`) — under a red DAILY
- * GAME label and today's number, or the live preview (`DailyRise`), kept to
+ * TRIVIA GAME label and today's number, or the live preview (`DailyRise`), kept to
  * switch back to.
  */
 export function DailyGame({
@@ -40,7 +40,7 @@ export function DailyGame({
     <View testID="home-daily-game" style={styles.section}>
       <View style={styles.labels}>
         <MonoLabel variant="labelTracked" tone="accent">
-          DAILY GAME
+          DAILY TRIVIA GAME
         </MonoLabel>
         <MonoLabel variant="labelTracked" tone="textSupporting">
           {live.day}

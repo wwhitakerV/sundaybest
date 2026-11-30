@@ -6,7 +6,7 @@ import { usePresence } from "@/hooks/use-presence";
 // Router's testing library, which swaps in Reanimated's mock — where every
 // animation ends at once, so a sheet's exit could never be seen under way.
 
-function renderPresence(visible: boolean) {
+async function renderPresence(visible: boolean) {
   return renderHook(({ shown }: { shown: boolean }) => usePresence(shown), {
     initialProps: { shown: visible },
   });
@@ -17,48 +17,48 @@ beforeEach(() => {
 });
 
 describe("usePresence", () => {
-  it("is mounted from the start when it starts shown", () => {
-    const { result } = renderPresence(true);
+  it("is mounted from the start when it starts shown", async () => {
+    const { result } = await renderPresence(true);
 
     expect(result.current.mounted).toBe(true);
   });
 
-  it("is not mounted when it starts hidden", () => {
-    const { result } = renderPresence(false);
+  it("is not mounted when it starts hidden", async () => {
+    const { result } = await renderPresence(false);
 
     expect(result.current.mounted).toBe(false);
   });
 
-  it("mounts the moment it's shown", () => {
-    const { result, rerender } = renderPresence(false);
+  it("mounts the moment it's shown", async () => {
+    const { result, rerender } = await renderPresence(false);
 
-    rerender({ shown: true });
-
-    expect(result.current.mounted).toBe(true);
-  });
-
-  it("stays mounted right after it's hidden, while it leaves", () => {
-    const { result, rerender } = renderPresence(true);
-
-    rerender({ shown: false });
+    await rerender({ shown: true });
 
     expect(result.current.mounted).toBe(true);
   });
 
-  it("unmounts once it has left", () => {
-    const { result, rerender } = renderPresence(true);
+  it("stays mounted right after it's hidden, while it leaves", async () => {
+    const { result, rerender } = await renderPresence(true);
 
-    rerender({ shown: false });
-    act(() => {
+    await rerender({ shown: false });
+
+    expect(result.current.mounted).toBe(true);
+  });
+
+  it("unmounts once it has left", async () => {
+    const { result, rerender } = await renderPresence(true);
+
+    await rerender({ shown: false });
+    await act(() => {
       jest.advanceTimersByTime(1000);
     });
 
     expect(result.current.mounted).toBe(false);
   });
 
-  it("never unmounts, not for a render, when shown again before it has left", () => {
+  it("never unmounts, not for a render, when shown again before it has left", async () => {
     const history: boolean[] = [];
-    const { rerender } = renderHook(
+    const { rerender } = await renderHook(
       ({ shown }: { shown: boolean }) => {
         const presence = usePresence(shown);
         history.push(presence.mounted);
@@ -66,34 +66,34 @@ describe("usePresence", () => {
       },
       { initialProps: { shown: true } },
     );
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(1000);
     });
 
-    rerender({ shown: false });
-    act(() => {
+    await rerender({ shown: false });
+    await act(() => {
       jest.advanceTimersByTime(50);
     });
-    rerender({ shown: true });
-    act(() => {
+    await rerender({ shown: true });
+    await act(() => {
       jest.advanceTimersByTime(1000);
     });
 
     expect(history).not.toContain(false);
   });
 
-  it("stays mounted when shown again before it has left", () => {
-    const { result, rerender } = renderPresence(true);
-    act(() => {
+  it("stays mounted when shown again before it has left", async () => {
+    const { result, rerender } = await renderPresence(true);
+    await act(() => {
       jest.advanceTimersByTime(1000);
     });
 
-    rerender({ shown: false });
-    act(() => {
+    await rerender({ shown: false });
+    await act(() => {
       jest.advanceTimersByTime(50);
     });
-    rerender({ shown: true });
-    act(() => {
+    await rerender({ shown: true });
+    await act(() => {
       jest.advanceTimersByTime(1000);
     });
 

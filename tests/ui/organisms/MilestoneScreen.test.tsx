@@ -9,7 +9,7 @@ import {
 import { PAGE_INSET, PAGE_TOP } from "@/ui/organisms/Screen";
 import { getFloatingNavBarBottom } from "@/ui/organisms/floatingNavBar";
 
-function renderMilestone(props: Partial<MilestoneScreenProps> = {}) {
+async function renderMilestone(props: Partial<MilestoneScreenProps> = {}) {
   return render(
     <MilestoneScreen
       testID="a-milestone"
@@ -22,24 +22,24 @@ function renderMilestone(props: Partial<MilestoneScreenProps> = {}) {
 
 describe("MilestoneScreen", () => {
   describe("its mark", () => {
-    it("sits the same distance below the top of the safe area on every page", () => {
-      renderMilestone();
+    it("sits the same distance below the top of the safe area on every page", async () => {
+      await renderMilestone();
 
       expect(screen.getByTestId("a-milestone-body")).toHaveStyle({
         paddingTop: MILESTONE_LAYOUT.markTop - PAGE_TOP,
       });
     });
 
-    it("doesn't move for a header", () => {
-      renderMilestone({ header: <View testID="a-header" /> });
+    it("doesn't move for a header", async () => {
+      await renderMilestone({ header: <View testID="a-header" /> });
 
       expect(screen.getByTestId("a-milestone-body")).toHaveStyle({
         paddingTop: MILESTONE_LAYOUT.markTop - PAGE_TOP,
       });
     });
 
-    it("has a slot of its own size, whatever is drawn in it", () => {
-      renderMilestone();
+    it("has a slot of its own size, whatever is drawn in it", async () => {
+      await renderMilestone();
 
       expect(screen.getByTestId("a-milestone-mark")).toHaveStyle({
         width: MILESTONE_LAYOUT.markSize,
@@ -53,8 +53,8 @@ describe("MilestoneScreen", () => {
     });
   });
 
-  it("floats its header over the top, at the page's inset", () => {
-    renderMilestone({ header: <View testID="a-header" /> });
+  it("floats its header over the top, at the page's inset", async () => {
+    await renderMilestone({ header: <View testID="a-header" /> });
 
     expect(screen.getByTestId("a-milestone-header")).toHaveStyle({
       position: "absolute",
@@ -64,26 +64,26 @@ describe("MilestoneScreen", () => {
     });
   });
 
-  it("draws no header slot without one", () => {
-    renderMilestone();
+  it("draws no header slot without one", async () => {
+    await renderMilestone();
 
     expect(screen.queryByTestId("a-milestone-header")).toBeNull();
   });
 
-  it("heads the page with its title", () => {
-    renderMilestone();
+  it("heads the page with its title", async () => {
+    await renderMilestone();
 
     expect(screen.getByRole("header", { name: "Day 2 done" })).toBeVisible();
   });
 
-  it("shows a subtitle under the title when given one", () => {
-    renderMilestone({ subtitle: "3 questions on today's study" });
+  it("shows a subtitle under the title when given one", async () => {
+    await renderMilestone({ subtitle: "3 questions on today's study" });
 
     expect(screen.getByText("3 questions on today's study")).toBeVisible();
   });
 
-  it("spaces mark, title and badge 20pt apart", () => {
-    renderMilestone({ badge: <View testID="a-badge" /> });
+  it("spaces mark, title and badge 20pt apart", async () => {
+    await renderMilestone({ badge: <View testID="a-badge" /> });
 
     expect(screen.getByTestId("a-milestone-heading")).toHaveStyle({
       gap: MILESTONE_LAYOUT.headingGap,
@@ -91,8 +91,8 @@ describe("MilestoneScreen", () => {
     expect(MILESTONE_LAYOUT.headingGap).toBe(20);
   });
 
-  it("sets the subtitle 8pt under the title", () => {
-    renderMilestone({ subtitle: "A line" });
+  it("sets the subtitle 8pt under the title", async () => {
+    await renderMilestone({ subtitle: "A line" });
 
     expect(screen.getByTestId("a-milestone-titles")).toHaveStyle({
       gap: MILESTONE_LAYOUT.subtitleGap,
@@ -100,8 +100,8 @@ describe("MilestoneScreen", () => {
     expect(MILESTONE_LAYOUT.subtitleGap).toBe(8);
   });
 
-  it("starts its content 32pt under the heading, each part 16pt apart", () => {
-    renderMilestone({ children: <Text>Inside</Text> });
+  it("starts its content 32pt under the heading, each part 16pt apart", async () => {
+    await renderMilestone({ children: <Text>Inside</Text> });
 
     expect(screen.getByTestId("a-milestone-content")).toHaveStyle({
       marginTop: MILESTONE_LAYOUT.contentTop,
@@ -112,8 +112,8 @@ describe("MilestoneScreen", () => {
     expect(screen.getByText("Inside")).toBeVisible();
   });
 
-  it("puts its button in the dock, where the tab bar's pill sits", () => {
-    renderMilestone({ footer: <View testID="a-button" /> });
+  it("puts its button in the dock, where the tab bar's pill sits", async () => {
+    await renderMilestone({ footer: <View testID="a-button" /> });
 
     expect(screen.getByTestId("a-milestone-dock")).toHaveStyle({
       bottom: getFloatingNavBarBottom(0),

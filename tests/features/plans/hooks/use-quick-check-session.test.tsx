@@ -4,9 +4,12 @@ import type * as ExpoRouter from "expo-router";
 
 import { aPlan, aQuizSession } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
+import { server } from "@tests/mocks/server";
+import { API_URL } from "@tests/factories/api";
+import { http, HttpResponse } from "msw";
 import * as haptics from "@/core/haptics/haptics";
 import type { ApiPlanDetail } from "@/core/api/contracts";
-import { dayCompleteHref } from "@/entities/plan";
+import { dayCompleteHref, planCompleteHref } from "@/entities/plan";
 import { useQuickCheckSession } from "@/features/plans/hooks/use-quick-check-session";
 
 jest.mock("@/core/haptics/haptics", () => ({
@@ -57,17 +60,17 @@ async function renderQuickCheck(
 ) {
   const seen = servePlans([plan], quizzes);
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId: plan.id, day });
-  const view = renderHook(() => useQuickCheckSession());
+  const view = await renderHook(() => useQuickCheckSession());
   await waitFor(() => expect(view.result.current.loading).toBe(false), { timeout: 10000 });
   return { ...view, seen };
 }
 
-const underWay = () =>
+const underWay = async () =>
   renderQuickCheck(UNDER_WAY, {
     quizzes: { [quizOf(UNDER_WAY)]: aQuizSession(UNDER_WAY, 2, { answered: 1 }) },
   });
 
-const finished = () =>
+const finished = async () =>
   renderQuickCheck(FINISHED, {
     quizzes: {
       [quizOf(FINISHED)]: aQuizSession(FINISHED, 2, {
@@ -90,7 +93,7 @@ async function pressAction(result: Session) {
 async function tapAnswer(result: Session, which: "right" | "wrong") {
   const choices = result.current.current?.choices ?? [];
   const choice = which === "right" ? choices[0] : choices[1];
-  act(() => result.current.pick(choice?.id ?? ""));
+  await act(() => result.current.pick(choice?.id ?? ""));
   await waitFor(() => expect(result.current.currentResult).not.toBe("unanswered"));
 }
 
@@ -187,7 +190,7 @@ describe("useQuickCheckSession", () => {
     await pressAction(result);
     await tapAnswer(result, "wrong");
 
-    act(() => result.current.pick(result.current.current?.choices[0]?.id ?? ""));
+    await act(() => result.current.pick(result.current.current?.choices[0]?.id ?? ""));
 
     expect(seen.filter(({ path }) => path.endsWith("/answers"))).toHaveLength(1);
     expect(result.current.currentResult).toBe("incorrect");
@@ -209,9 +212,11 @@ describe("useQuickCheckSession", () => {
     expect(result.current).toMatchObject({ status: "inProgress", currentIndex: 1 });
   });
 
-  /** The attempt under way, answered to its last question and finished. */
+  /** The attempt under way, continued from its launch, answered to its last question and finished. */
   async function finishUnderWay() {
     const view = await underWay();
+    expect(view.result.current.action.kind).toBe("resume");
+    await pressAction(view.result);
     await tapAnswer(view.result, "wrong");
     await pressAction(view.result);
     await tapAnswer(view.result, "right");
@@ -277,10 +282,26 @@ describe("useQuickCheckSession", () => {
     expect(mockReplace).toHaveBeenCalledWith(dayCompleteHref(FINISHED.id, 2));
   });
 
+  it("goes straight on to Plan Complete on done when the day finished the plan", async () => {
+    const { result } = await finished();
+    server.use(
+      http.post(`${API_URL}/v1/plans/:planId/days/:dayNumber/complete`, () =>
+        HttpResponse.json({
+          completedAt: "2026-10-05T12:00:00.000Z",
+          planCompletedAt: "2026-10-05T12:00:00.000Z",
+        }),
+      ),
+    );
+
+    await pressAction(result);
+
+    expect(mockReplace).toHaveBeenCalledWith(planCompleteHref(FINISHED.id));
+  });
+
   it("leaves the whole session on close, without completing the day", async () => {
     const { result, seen } = await renderQuickCheck();
 
-    act(() => result.current.close());
+    await act(() => result.current.close());
 
     expect(mockExitSession).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
@@ -319,6 +340,9 @@ describe("useQuickCheckSession haptics", () => {
 
   it("taps as it moves on, and gives success on finishing", async () => {
     const { result } = await underWay();
+    // Continued from its launch first.
+    await pressAction(result);
+    jest.mocked(haptics.tapFeedback).mockClear();
     await tapAnswer(result, "right");
     jest.mocked(haptics.successFeedback).mockClear();
 
@@ -334,7 +358,7 @@ describe("useQuickCheckSession haptics", () => {
   it("gives nothing as the Quick Check is closed", async () => {
     const { result } = await renderQuickCheck();
 
-    act(() => result.current.close());
+    await act(() => result.current.close());
 
     expect(haptics.tapFeedback).not.toHaveBeenCalled();
     expect(haptics.successFeedback).not.toHaveBeenCalled();

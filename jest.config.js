@@ -113,6 +113,10 @@ module.exports = {
   transform,
   transformIgnorePatterns,
 
+  // Gesture Handler 3 installs its UI-thread bindings through its native module
+  // as it loads; under Jest there is none, and the process crashes. Its own
+  // setup swaps in the module's mock (and its buttons' and detectors').
+  setupFiles: ["react-native-gesture-handler/jestSetup.js"],
   setupFilesAfterEnv: ["<rootDir>/tests/setup/jest.setup.ts"],
 
   // Reanimated's own resolver (and Worklets' within it): under Jest each of

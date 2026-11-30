@@ -22,12 +22,15 @@ export function useSelectedDay(input: {
   quickCheckEnabled: boolean;
   /** Not started yet: its day is started, not continued, and the study isn't open to it. */
   planReady: boolean;
+  /** Finished: it opens on its first day, to look back through from the start. */
+  planFinished: boolean;
   /** Today, as a date: a locked day whose date has come waits on the day before. */
   todayDate: string;
 }) {
-  const { days, currentDayNumber, quickCheckEnabled, planReady, todayDate } = input;
+  const { days, currentDayNumber, quickCheckEnabled, planReady, planFinished, todayDate } = input;
   const [pickedDay, setPickedDay] = useState<number | null>(null);
-  const selectedNumber = pickedDay ?? currentDayNumber ?? days.at(-1)?.dayNumber ?? 1;
+  const opensOn = planFinished ? (days[0]?.dayNumber ?? null) : currentDayNumber;
+  const selectedNumber = pickedDay ?? opensOn ?? days.at(-1)?.dayNumber ?? 1;
   const day = days.find((candidate) => candidate.dayNumber === selectedNumber) ?? null;
   const pickDay = (dayNumber: number) => setPickedDay(dayNumber);
 

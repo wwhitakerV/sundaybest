@@ -6,7 +6,7 @@ import { lightTheme } from "@/theme/tokens";
 
 const CHIP = { width: 44, height: 57 };
 
-function renderPicker(
+async function renderPicker(
   value: PlanLength = 3,
   onChange: (days: PlanLength) => void = () => undefined,
 ) {
@@ -14,26 +14,26 @@ function renderPicker(
 }
 
 /** Lays the seven chips out 50pt apart, as `onLayout` would on a device. */
-function measureChips() {
+async function measureChips() {
   for (let days = 1; days <= 7; days += 1) {
-    fireEvent(screen.getByTestId(`days-${days}`), "layout", {
+    await fireEvent(screen.getByTestId(`days-${days}`), "layout", {
       nativeEvent: { layout: { x: (days - 1) * 50, y: 0, ...CHIP } },
     });
   }
 }
 
 describe("DayCountPicker", () => {
-  it("picks a length when its chip is pressed", () => {
+  it("picks a length when its chip is pressed", async () => {
     const onChange = jest.fn();
-    renderPicker(3, onChange);
+    await renderPicker(3, onChange);
 
-    fireEvent.press(screen.getByTestId("days-5"));
+    await fireEvent.press(screen.getByTestId("days-5"));
 
     expect(onChange).toHaveBeenCalledWith(5);
   });
 
-  it("gives every chip the same thin card edge, picked or not", () => {
-    renderPicker(3);
+  it("gives every chip the same thin card edge, picked or not", async () => {
+    await renderPicker(3);
 
     for (const days of [1, 3, 7]) {
       expect(screen.getByTestId(`days-${days}`)).toHaveStyle({
@@ -44,16 +44,16 @@ describe("DayCountPicker", () => {
   });
 
   describe("the outline", () => {
-    it("isn't drawn until the chips are measured", () => {
-      renderPicker(3);
+    it("isn't drawn until the chips are measured", async () => {
+      await renderPicker(3);
 
       expect(screen.queryByTestId("days-outline")).toBeNull();
     });
 
-    it("sits on the length picked, in the text ink, letting touches through", () => {
-      renderPicker(3);
+    it("sits on the length picked, in the text ink, letting touches through", async () => {
+      await renderPicker(3);
 
-      measureChips();
+      await measureChips();
 
       const outline = screen.getByTestId("days-outline");
       expect(outline).toHaveStyle({

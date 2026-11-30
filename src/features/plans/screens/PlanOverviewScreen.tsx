@@ -132,6 +132,7 @@ function PlanPage({ view }: { view: FoundView }) {
             sermon={view.sermon}
             actions={view.aboutSheet.actions}
             onReset={view.aboutSheet.reset}
+            onShare={view.aboutSheet.share}
             about={view.about}
           />
         )

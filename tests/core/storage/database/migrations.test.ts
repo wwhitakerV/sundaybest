@@ -32,6 +32,9 @@ describe("MIGRATIONS", () => {
       [11, "plans-opened"],
       [12, "plan-modes"],
       [13, "drop-plan-modes"],
+      [14, "plan-planets-seen"],
+      [15, "drop-plan-planets-seen"],
+      [16, "planets-seen"],
     ]);
   });
 
@@ -46,6 +49,28 @@ describe("MIGRATIONS", () => {
     await runMigrations(db, MIGRATIONS);
 
     expect(db.statements.map(({ sql }) => sql.trim())).toContain("DROP TABLE IF EXISTS plan_modes");
+  });
+});
+
+describe("MIGRATIONS on a phone that kept planets seen", () => {
+  it("drops the plan_planets_seen table on a phone at version 14", async () => {
+    const db = createFakeDatabase({ userVersion: 14 });
+
+    await runMigrations(db, MIGRATIONS);
+
+    expect(db.statements.map(({ sql }) => sql.trim())).toContain(
+      "DROP TABLE IF EXISTS plan_planets_seen",
+    );
+  });
+});
+
+describe("MIGRATIONS keeping planets seen again", () => {
+  it("makes the planets_seen table on a phone at version 15", async () => {
+    const db = createFakeDatabase({ userVersion: 15 });
+
+    await runMigrations(db, MIGRATIONS);
+
+    expect(db.statements.some(({ sql }) => sql.includes("CREATE TABLE planets_seen"))).toBe(true);
   });
 });
 

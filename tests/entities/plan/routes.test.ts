@@ -2,11 +2,19 @@ import {
   HOME_HREF,
   NEW_PLAN_HREF,
   dayCompleteHref,
+  opensAtItsFinish,
+  studyOpensAtItsFinish,
   parsePlanParams,
   parseStudyParams,
   planOverviewHref,
   quickCheckHref,
+  quickCheckReviewHref,
+  reflectionHref,
+  wordBookHref,
+  parseWordBookParams,
+  parseReflectionParams,
   studyHref,
+  planPageHref,
 } from "@/entities/plan/routes";
 
 describe("plan routes", () => {
@@ -42,6 +50,20 @@ describe("plan routes", () => {
       pathname: "/study/[planId]/quick-check",
       params: { planId: "plan-a", day: "1" },
     });
+  });
+});
+
+describe("opensAtItsFinish", () => {
+  it("is true for an overview asked to open its plan's finish on arrival", () => {
+    expect(opensAtItsFinish({ planId: "plan-a", finish: "1" })).toBe(true);
+  });
+
+  it.each([
+    ["not asked", { planId: "plan-a" }],
+    ["asked with anything else", { planId: "plan-a", finish: "yes" }],
+    ["not a params object", null],
+  ])("is false when %s", (_case, params) => {
+    expect(opensAtItsFinish(params)).toBe(false);
   });
 });
 
@@ -112,5 +134,118 @@ describe("parseStudyParams", () => {
 
   it("is null when params is not an object", () => {
     expect(parseStudyParams(null)).toBeNull();
+  });
+});
+
+describe("a finished plan's pages, over Plan complete", () => {
+  it("opens The Word, Your words and Quick Check for the plan, in its study", () => {
+    expect(planPageHref("plan-1", "word")).toEqual({
+      pathname: "/study/[planId]/word",
+      params: { planId: "plan-1" },
+    });
+    expect(planPageHref("plan-1", "words").pathname).toBe("/study/[planId]/words");
+    expect(planPageHref("plan-1", "recall").pathname).toBe("/study/[planId]/recall");
+  });
+});
+
+describe("studyOpensAtItsFinish", () => {
+  const PLAN_COMPLETE = "[planId]/plan-complete";
+
+  it("finds the ask on the study's first page", () => {
+    const study = {
+      params: { planId: "plan-a" },
+      state: { routes: [{ name: PLAN_COMPLETE, params: { planId: "plan-a", finish: "1" } }] },
+    };
+    expect(studyOpensAtItsFinish(study)).toBe(true);
+  });
+
+  it("finds the ask in the study's params, before its own stack is made", () => {
+    const study = { params: { screen: PLAN_COMPLETE, params: { planId: "plan-a", finish: "1" } } };
+    expect(studyOpensAtItsFinish(study)).toBe(true);
+  });
+
+  it("finds no ask in a study opened as usual", () => {
+    const study = {
+      params: { planId: "plan-a" },
+      state: { routes: [{ name: "[planId]/index", params: { planId: "plan-a", day: "1" } }] },
+    };
+    expect(studyOpensAtItsFinish(study)).toBe(false);
+  });
+
+  it.each([null, undefined, "study", { state: { routes: [] } }])(
+    "finds no ask in anything that isn't a study's route: %p",
+    (route) => {
+      expect(studyOpensAtItsFinish(route)).toBe(false);
+    },
+  );
+});
+
+describe("quickCheckReviewHref", () => {
+  it("opens a day's review in Progress, from its list", () => {
+    expect(quickCheckReviewHref("plan-a", 3, false)).toEqual({
+      pathname: "/progress/quick-check-review",
+      params: { planId: "plan-a", day: "3" },
+    });
+  });
+
+  it("opens it over Plan complete, in the plan's study, when the list was opened there", () => {
+    expect(quickCheckReviewHref("plan-a", 3, true)).toEqual({
+      pathname: "/study/[planId]/quick-check-review",
+      params: { planId: "plan-a", day: "3" },
+    });
+  });
+});
+
+describe("reflectionHref", () => {
+  it("opens a reflection in Progress, from Your words", () => {
+    expect(reflectionHref("r1", null)).toEqual({
+      pathname: "/progress/reflection",
+      params: { id: "r1" },
+    });
+  });
+
+  it("opens it in the plan's study when Your words was opened over Plan complete", () => {
+    expect(reflectionHref("r1", "plan-a")).toEqual({
+      pathname: "/study/[planId]/reflection",
+      params: { planId: "plan-a", id: "r1" },
+    });
+  });
+});
+
+describe("parseReflectionParams", () => {
+  it("reads the reflection asked for", () => {
+    expect(parseReflectionParams({ id: "r1" })).toEqual({ id: "r1" });
+  });
+
+  it("reads nothing from params without one", () => {
+    expect(parseReflectionParams({})).toBeNull();
+    expect(parseReflectionParams({ id: ["a", "b"] })).toBeNull();
+  });
+});
+
+describe("wordBookHref", () => {
+  it("opens a book's passages in Progress, from The Word", () => {
+    expect(wordBookHref("Romans", null)).toEqual({
+      pathname: "/progress/word-book",
+      params: { book: "Romans" },
+    });
+  });
+
+  it("opens them in the plan's study when The Word was opened over Plan complete", () => {
+    expect(wordBookHref("Romans", "plan-a")).toEqual({
+      pathname: "/study/[planId]/word-book",
+      params: { planId: "plan-a", book: "Romans" },
+    });
+  });
+});
+
+describe("parseWordBookParams", () => {
+  it("reads a book of the Bible", () => {
+    expect(parseWordBookParams({ book: "1 Peter" })).toEqual({ book: "1 Peter" });
+  });
+
+  it("reads nothing that isn't one", () => {
+    expect(parseWordBookParams({ book: "Hezekiah" })).toBeNull();
+    expect(parseWordBookParams({})).toBeNull();
   });
 });

@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   type CreatePlanRequest,
   type ResolveSermonRequest,
@@ -60,6 +66,28 @@ export function usePlanSearchQuery(words: string) {
 export function usePlanQuery(planId: string) {
   const api = useSundayBestApi();
   return useQuery({ ...planQueryOptions(api, planId), enabled: planId.length > 0 });
+}
+
+/**
+ * Several plans' details at once, in the order asked — the same requests and
+ * cache entries as `usePlanQuery`, which the launch warms. Pending until every
+ * one has arrived; with none asked, nothing to wait on.
+ */
+export function usePlanDetailsQueries(planIds: readonly string[]) {
+  const api = useSundayBestApi();
+  return useQueries({
+    queries: planIds.map((planId) => planQueryOptions(api, planId)),
+    combine: (results) => {
+      // A plan that failed is said, never quietly left out of what's shown.
+      const error = results.find((result) => result.data === undefined && result.error)?.error;
+      const pending = results.some((result) => result.isPending);
+      return {
+        plans: pending ? [] : results.flatMap((result) => (result.data ? [result.data.plan] : [])),
+        pending,
+        error: error ?? null,
+      };
+    },
+  });
 }
 
 export function useResolveSermonMutation() {

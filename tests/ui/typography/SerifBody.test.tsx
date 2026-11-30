@@ -6,14 +6,14 @@ import { SerifBody } from "@/ui/typography/SerifBody";
 const { typography, colors } = lightTheme;
 
 describe("SerifBody", () => {
-  it("defaults to the scripture variant", () => {
-    render(<SerifBody testID="text">Hello</SerifBody>);
+  it("defaults to the scripture variant", async () => {
+    await render(<SerifBody testID="text">Hello</SerifBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.scripture);
   });
 
-  it("defaults to the text colour", () => {
-    render(<SerifBody testID="text">Hello</SerifBody>);
+  it("defaults to the text colour", async () => {
+    await render(<SerifBody testID="text">Hello</SerifBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
@@ -21,8 +21,8 @@ describe("SerifBody", () => {
   it.each([
     ["scripture", "scripture"],
     ["standfirst", "standfirst"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <SerifBody testID="text" variant={variant}>
         Hello
       </SerifBody>,

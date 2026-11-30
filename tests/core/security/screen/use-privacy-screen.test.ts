@@ -22,16 +22,16 @@ beforeEach(() => {
 });
 
 describe("usePrivacyScreen", () => {
-  it("blocks screenshots while mounted", () => {
-    renderHook(() => {
+  it("blocks screenshots while mounted", async () => {
+    await renderHook(() => {
       usePrivacyScreen();
     });
 
     expect(usePreventScreenCapture).toHaveBeenCalled();
   });
 
-  it("passes a key through, so two screens do not cancel each other", () => {
-    renderHook(() => {
+  it("passes a key through, so two screens do not cancel each other", async () => {
+    await renderHook(() => {
       usePrivacyScreen("settings");
     });
 
@@ -43,21 +43,21 @@ describe("usePrivacyScreen", () => {
    * app-switcher snapshot to disk when the app backgrounds, and it stays there
    * until the app is next foregrounded.
    */
-  it("blurs the app-switcher snapshot", () => {
-    renderHook(() => {
+  it("blurs the app-switcher snapshot", async () => {
+    await renderHook(() => {
       usePrivacyScreen();
     });
 
     expect(enable).toHaveBeenCalled();
   });
 
-  it("removes the blur on unmount, so the app switcher stays usable elsewhere", () => {
-    const { unmount } = renderHook(() => {
+  it("removes the blur on unmount, so the app switcher stays usable elsewhere", async () => {
+    const { unmount } = await renderHook(() => {
       usePrivacyScreen();
     });
 
     expect(disable).not.toHaveBeenCalled();
-    unmount();
+    await unmount();
     expect(disable).toHaveBeenCalled();
   });
 
@@ -66,25 +66,23 @@ describe("usePrivacyScreen", () => {
    * because a blur could not be applied is a worse outcome than a screen without
    * the blur — and the user has no way to fix either.
    */
-  it("still renders when the native call fails", () => {
+  it("still renders when the native call fails", async () => {
     enable.mockRejectedValue(new Error("not available"));
 
-    expect(() =>
+    await expect(
       renderHook(() => {
         usePrivacyScreen();
       }),
-    ).not.toThrow();
+    ).resolves.toBeDefined();
   });
 
-  it("survives a failure to remove the blur", () => {
+  it("survives a failure to remove the blur", async () => {
     disable.mockRejectedValue(new Error("not available"));
 
-    const { unmount } = renderHook(() => {
+    const { unmount } = await renderHook(() => {
       usePrivacyScreen();
     });
 
-    expect(() => {
-      unmount();
-    }).not.toThrow();
+    await expect(unmount()).resolves.toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 import { timeoutManager } from "@tanstack/react-query";
+import { cleanup } from "@testing-library/react-native";
 
 import { server } from "../mocks/server";
 import type * as SlotModule from "expo-router/build/ui/Slot";
@@ -182,6 +183,19 @@ jest.mock("expo-notifications/build/NotificationsHandlerModule", () => ({
   },
 }));
 
+// expo-battery's stand-in native module hands back no subscription from
+// `addListener`, so its `usePowerState` throws as it unmounts. This one is a
+// phone that can't say how charged it is, with subscriptions that do nothing.
+jest.mock("expo-battery/build/ExpoBattery", () => ({
+  __esModule: true,
+  default: {
+    addListener: () => ({ remove: () => undefined }),
+    getBatteryLevelAsync: () => Promise.resolve(-1),
+    getBatteryStateAsync: () => Promise.resolve(0),
+    isLowPowerModeEnabledAsync: () => Promise.resolve(false),
+  },
+}));
+
 jest.mock("@shopify/react-native-skia", () => {
   const { createElement } = jest.requireActual<typeof ReactModule>("react");
   const { View } = jest.requireActual<typeof ReactNativeModule>("react-native");
@@ -195,6 +209,13 @@ jest.mock("@shopify/react-native-skia", () => {
   return {
     Canvas: (props: object) => createElement(View, props),
     Picture: () => null,
+    // A canvas's drawing children draw nothing, as its pictures don't.
+    Rect: () => null,
+    LinearGradient: () => null,
+    vec: (x = 0, y = 0) => ({ x, y }),
+    // A font or image that never loads: none, as before it's read.
+    useFont: () => null,
+    useImage: () => null,
     createPicture: () => noop,
     Skia: noop,
     TileMode: noop,
@@ -204,6 +225,7 @@ jest.mock("@shopify/react-native-skia", () => {
     StrokeCap: noop,
     StrokeJoin: noop,
     ColorChannel: noop,
+    BlurStyle: noop,
     FilterMode: noop,
     MipmapMode: noop,
     ImageFormat: { JPEG: 3, PNG: 4, WEBP: 6 },
@@ -267,6 +289,13 @@ jest.requireActual<Record<string, unknown>>(
 // expo#46864), so route-level tests are already on fake timers whether they
 // asked or not. The afterEach below returns every test to real timers, so
 // neither that nor an explicit opt-in can leak into the next file.
-afterEach(() => {
+//
+// What a test rendered is unmounted first, while its timers are still the ones
+// it ran on: React Native Testing Library's own cleanup comes after this hook,
+// and an Expo Router tree (`renderApp`) unmounted once its fake timers are
+// swapped for real ones never finishes unmounting — the test hangs past its
+// timeout. Its cleanup then finds nothing left to do.
+afterEach(async () => {
+  await cleanup();
   jest.useRealTimers();
 });

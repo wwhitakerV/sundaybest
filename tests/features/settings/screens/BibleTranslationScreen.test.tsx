@@ -32,20 +32,20 @@ beforeEach(() => {
 });
 
 describe("BibleTranslationScreen", () => {
-  it("is addressable as bible-translation-screen", () => {
-    render(<BibleTranslationScreen />);
+  it("is addressable as bible-translation-screen", async () => {
+    await render(<BibleTranslationScreen />);
 
     expect(screen.getByTestId("bible-translation-screen")).toBeVisible();
   });
 
-  it("shows the title", () => {
-    render(<BibleTranslationScreen />);
+  it("shows the title", async () => {
+    await render(<BibleTranslationScreen />);
 
     expect(screen.getByText("Bible translation")).toBeVisible();
   });
 
-  it("says what the choice changes", () => {
-    render(<BibleTranslationScreen />);
+  it("says what the choice changes", async () => {
+    await render(<BibleTranslationScreen />);
 
     expect(
       screen.getByText(
@@ -54,8 +54,8 @@ describe("BibleTranslationScreen", () => {
     ).toBeVisible();
   });
 
-  it("sets what the choice changes in the darker supporting grey", () => {
-    render(<BibleTranslationScreen />);
+  it("sets what the choice changes in the darker supporting grey", async () => {
+    await render(<BibleTranslationScreen />);
 
     expect(screen.getByText(/Scripture in your plans will use this translation/)).toHaveStyle({
       color: lightTheme.colors.textSupporting,
@@ -63,7 +63,7 @@ describe("BibleTranslationScreen", () => {
   });
 
   it("marks the translation the reader chose", async () => {
-    render(<BibleTranslationScreen />);
+    await render(<BibleTranslationScreen />);
 
     await waitFor(() =>
       expect(screen.getByTestId("bible-translation-options-BSB")).toHaveProp("accessibilityState", {
@@ -81,7 +81,7 @@ describe("BibleTranslationScreen", () => {
         return HttpResponse.json({ settings: someSettings({ bibleTranslation: "KJV" }) });
       }),
     );
-    render(<BibleTranslationScreen />);
+    await render(<BibleTranslationScreen />);
     await waitFor(() =>
       expect(screen.getByTestId("bible-translation-options-KJV")).toHaveProp("accessibilityState", {
         checked: false,
@@ -89,21 +89,21 @@ describe("BibleTranslationScreen", () => {
       }),
     );
 
-    fireEvent.press(screen.getByTestId("bible-translation-options-KJV"));
+    await fireEvent.press(screen.getByTestId("bible-translation-options-KJV"));
 
     await waitFor(() => expect(sent).toEqual([{ bibleTranslation: "KJV" }]));
   });
 
-  it("goes back to Settings when Back is pressed", () => {
-    render(<BibleTranslationScreen />);
+  it("goes back to Settings when Back is pressed", async () => {
+    await render(<BibleTranslationScreen />);
 
-    fireEvent.press(screen.getByTestId("bible-translation-back-button"));
+    await fireEvent.press(screen.getByTestId("bible-translation-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it("ticks as the choice changes, and not for the one already chosen", async () => {
-    render(<BibleTranslationScreen />);
+    await render(<BibleTranslationScreen />);
     await waitFor(() =>
       expect(screen.getByTestId("bible-translation-options-KJV")).toHaveProp("accessibilityState", {
         checked: false,
@@ -112,10 +112,10 @@ describe("BibleTranslationScreen", () => {
     );
     jest.mocked(selectionFeedback).mockClear();
 
-    fireEvent.press(screen.getByTestId("bible-translation-options-BSB"));
+    await fireEvent.press(screen.getByTestId("bible-translation-options-BSB"));
     expect(selectionFeedback).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByTestId("bible-translation-options-KJV"));
+    await fireEvent.press(screen.getByTestId("bible-translation-options-KJV"));
     expect(selectionFeedback).toHaveBeenCalledTimes(1);
   });
 });

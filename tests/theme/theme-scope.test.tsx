@@ -10,8 +10,8 @@ function Probe() {
 }
 
 describe("ThemeScope", () => {
-  it("gives everything inside it the theme it was handed", () => {
-    render(
+  it("gives everything inside it the theme it was handed", async () => {
+    await render(
       <ThemeScope theme={darkTheme}>
         <Probe />
       </ThemeScope>,
@@ -20,8 +20,8 @@ describe("ThemeScope", () => {
     expect(screen.getByTestId("probe")).toHaveTextContent(darkTheme.colors.background);
   });
 
-  it("leaves what is outside it on the light theme", () => {
-    render(
+  it("leaves what is outside it on the light theme", async () => {
+    await render(
       <>
         <ThemeScope theme={darkTheme}>
           <Text>inside</Text>
@@ -33,14 +33,14 @@ describe("ThemeScope", () => {
     expect(screen.getByTestId("probe")).toHaveTextContent(lightTheme.colors.background);
   });
 
-  it("is the light theme with no scope at all", () => {
-    render(<Probe />);
+  it("is the light theme with no scope at all", async () => {
+    await render(<Probe />);
 
     expect(screen.getByTestId("probe")).toHaveTextContent(lightTheme.colors.background);
   });
 
-  it("lets the nearest scope win when they nest", () => {
-    render(
+  it("lets the nearest scope win when they nest", async () => {
+    await render(
       <ThemeScope theme={darkTheme}>
         <ThemeScope theme={lightTheme}>
           <Probe />

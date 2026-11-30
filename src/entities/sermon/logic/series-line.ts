@@ -4,6 +4,8 @@
  * for a sermon from none. Both come from the video's own title.
  */
 export function seriesLine(sermon: { series: string | null; part: string | null }): string | null {
-  const parts = [sermon.series, sermon.part].filter((part): part is string => part !== null && part.trim() !== "");
+  const parts = [sermon.series, sermon.part].filter(
+    (part): part is string => part !== null && part.trim() !== "",
+  );
   return parts.length > 0 ? parts.join(" · ") : null;
 }

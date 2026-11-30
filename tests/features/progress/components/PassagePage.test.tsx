@@ -13,9 +13,9 @@ const PASSAGE = {
 };
 
 describe("PassagePage", () => {
-  it("opens Bible translation from the passage's translation pill", () => {
+  it("opens Bible translation from the passage's translation pill", async () => {
     const onChangeTranslation = jest.fn();
-    render(
+    await render(
       <PassagePage
         passage={PASSAGE}
         panel={{ kind: "message", title: "Ready when you are", line: null, action: null }}
@@ -27,7 +27,7 @@ describe("PassagePage", () => {
       />,
     );
 
-    fireEvent.press(screen.getByRole("button", { name: "Bible translation: BSB" }));
+    await fireEvent.press(screen.getByRole("button", { name: "Bible translation: BSB" }));
 
     expect(onChangeTranslation).toHaveBeenCalledTimes(1);
   });

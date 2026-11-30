@@ -13,6 +13,7 @@ import { tabPlanHref, toAppTab } from "@/entities/tabs";
 import { useFocusedTab } from "@/hooks/use-focused-tab";
 import type { PlanGenerationStatus } from "@/types/domain";
 import { toBuild } from "../data/current-builds";
+import { MOCK_BUILD_ID, endMockRun, startMockRun, useMockBuild } from "../data/mock-run";
 import { getGenerationBar, type GenerationBarView } from "../logic/generation-bar";
 import { GENERATION_SHEET_HREF } from "../logic/routes";
 
@@ -39,8 +40,13 @@ export function useGenerationBar() {
   const { mutate: dismissBuild } = useDismissGenerationMutation();
   const [hiddenStarts, setHiddenStarts] = useState<ReadonlySet<string>>(() => new Set());
 
-  const builds = useMemo(() => (current.data ?? []).map(toBuild), [current.data]);
-  const visibleStarts = starts.filter((start) => !hiddenStarts.has(start.key));
+  // Development builds: a mock run from the developer menu stands in for the server's builds.
+  const mock = useMockBuild();
+  const builds = useMemo(
+    () => (mock ? [mock] : (current.data ?? []).map(toBuild)),
+    [mock, current.data],
+  );
+  const visibleStarts = mock ? [] : starts.filter((start) => !hiddenStarts.has(start.key));
   const view = getGenerationBar(builds, visibleStarts);
 
   useEffect(() => {
@@ -65,6 +71,7 @@ export function useGenerationBar() {
 
   function dismiss() {
     if (!view) return;
+    if (view.id === MOCK_BUILD_ID) return endMockRun();
     if (view.id) dismissBuild(view.id);
     else if (view.kind === "failed" && view.startKey) forget(view.startKey);
     else if (start) setHiddenStarts((hidden) => new Set(hidden).add(start.key));
@@ -73,6 +80,7 @@ export function useGenerationBar() {
   /** Opens a ready plan — the bar's, or the one its sheet is still showing after the bar let it go. */
   function openShown(shown: GenerationBarView | null) {
     if (shown?.kind !== "ready") return;
+    if (shown.id === MOCK_BUILD_ID) return endMockRun();
     // In the tab the bar is showing over: Back returns there, as iOS does.
     router.push(tabPlanHref(toAppTab(focusedTab(), "plans"), shown.planId));
     dismissBuild(shown.id);
@@ -80,6 +88,7 @@ export function useGenerationBar() {
 
   function retry() {
     if (view?.kind !== "failed") return;
+    if (view.id === MOCK_BUILD_ID) return startMockRun();
     const failedStart = view.startKey
       ? starts.find((candidate) => candidate.key === view.startKey)
       : undefined;
@@ -92,7 +101,8 @@ export function useGenerationBar() {
   }
 
   function chooseAnother() {
-    if (view?.id) dismissBuild(view.id);
+    if (view?.id === MOCK_BUILD_ID) endMockRun();
+    else if (view?.id) dismissBuild(view.id);
     router.push(NEW_PLAN_HREF);
   }
 

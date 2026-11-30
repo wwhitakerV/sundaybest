@@ -15,9 +15,10 @@ import { LoadingScreen } from "@/ui/organisms/LoadingScreen";
 /** Nothing cached on the device: a test states the server data it needs with MSW. */
 const NO_OFFLINE_CACHE = [] as const;
 
+// No launch warm-up: each test states only the requests its page makes (`LaunchWarmup` has its own).
 function Providers({ children }: { children: ReactNode }) {
   return (
-    <AppProviders fallback={<LoadingScreen />} offlineCache={NO_OFFLINE_CACHE}>
+    <AppProviders fallback={<LoadingScreen />} offlineCache={NO_OFFLINE_CACHE} warmup={false}>
       {children}
     </AppProviders>
   );
@@ -30,15 +31,18 @@ function Providers({ children }: { children: ReactNode }) {
  * Use this for component and screen tests. For anything that navigates or
  * depends on the current route, use `renderApp` instead.
  */
-export function render(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">): RenderResult {
+export async function render(
+  ui: ReactElement,
+  options?: Omit<RenderOptions, "wrapper">,
+): Promise<RenderResult> {
   return renderWithoutProviders(ui, { ...options, wrapper: Providers });
 }
 
 /** Renders a hook inside the same provider tree the app mounts, as `render` does a component. */
-export function renderHook<Result, Props>(
+export async function renderHook<Result, Props>(
   hook: (props: Props) => Result,
   options?: Omit<RenderHookOptions<Props>, "wrapper">,
-): RenderHookResult<Result, Props> {
+): Promise<RenderHookResult<Result, Props>> {
   return renderHookWithoutProviders(hook, { ...options, wrapper: Providers });
 }
 
@@ -51,7 +55,7 @@ export function renderHook<Result, Props>(
  * Returns Expo Router's result, which adds `getPathname()`,
  * `getSearchParams()`, and friends on top of RNTL's result.
  */
-export function renderApp(options?: RenderRouterOptions) {
+export async function renderApp(options?: RenderRouterOptions) {
   return renderRouter("src/app", options);
 }
 

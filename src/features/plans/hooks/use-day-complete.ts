@@ -1,24 +1,25 @@
 import { STUDY_TRANSLATION_HREF, planCompleteHref } from "@/entities/plan";
 import { pickKeyVerse } from "@/entities/scripture";
-import { useRemindersQuery, useWeekQuery } from "@/core/api/reader-queries";
+import { useRemindersQuery } from "@/core/api/reader-queries";
 import { useQuizSessionQuery } from "@/core/api/quiz-queries";
 import { usesTwentyFourHourClock } from "@/core/localization/clock";
 import { useReflectionAnswers } from "@/core/storage/reflection-answer-queries";
 import { useToday } from "@/core/store";
-import { describeWeekTile } from "@/features/progress";
+import { usePlanPlanet } from "@/features/progress";
 import { useModalSession } from "@/hooks/use-modal-session";
-import { getWeekStartSunday } from "@/utils/dates/getWeekStartSunday";
 import { useRouter } from "expo-router";
-import { describeRemembered, describeUpNext } from "../logic/day-complete";
-import { describeQuizReview, missedFirst, toQuestionViews } from "../logic/quick-check-review";
+import { describeDayQuickCheck } from "@/entities/study";
+import { describeUpNext } from "../logic/day-complete";
+import { describePlanAbout } from "../logic/plan-about";
 import { useStudyRoute } from "./use-study-route";
 
 /**
- * A day's finish page: the day done, this week's strip with it filled, what
- * was gained (its key verse and the first thing written, from this phone),
- * its Quick Check — what was remembered, every answer, missed first — and
- * what's next. Done goes on to Plan complete, or slides the study away, back
- * to where it was started.
+ * A day's finish page: the day done, and its plan's planet with what the day
+ * grew playing (`usePlanPlanet`; held whole on the day that finishes the
+ * plan, which breaks on Plan complete); then its review — its passage and key
+ * verse, what was written for it (from this phone), its Quick Check (what was
+ * remembered, every answer in the order asked), and what's next. Done goes on to
+ * Plan complete, or slides the study away, back to where it was started.
  */
 export function useDayComplete() {
   const router = useRouter();
@@ -27,23 +28,25 @@ export function useDayComplete() {
   const route = useStudyRoute();
   const { planId, dayNumber, plan, day } = route;
 
-  const weekQuery = useWeekQuery(getWeekStartSunday(today));
   const remindersQuery = useRemindersQuery();
   const quizId = day?.quickCheckId ?? "";
   const quizQuery = useQuizSessionQuery(quizId, quizId.length > 0);
   const answers = useReflectionAnswers(day?.reflectionPrompts.map((prompt) => prompt.id) ?? []);
 
-  const week = weekQuery.data ?? null;
-  const loading = route.loading || weekQuery.isPending || remindersQuery.isPending;
+  const planet = usePlanPlanet(plan ?? null, {
+    newDay: dayNumber,
+    holdOpen: plan?.status === "completed",
+  });
+  const loading = route.loading || remindersQuery.isPending;
 
-  if (!plan || !day || !week) {
+  if (!plan || !day) {
     return {
       found: false,
       loading,
       dayNumber,
-      error: route.error ?? weekQuery.error,
+      error: route.error,
       retry: async () => {
-        await Promise.all([route.refetch(), weekQuery.refetch(), remindersQuery.refetch()]);
+        await Promise.all([route.refetch(), remindersQuery.refetch()]);
       },
     } as const;
   }
@@ -52,40 +55,40 @@ export function useDayComplete() {
     remindersQuery.data?.reminders.find((candidate) => candidate.kind === "dailyStudy") ?? null;
   const next = plan.days.find((candidate) => candidate.dayNumber === dayNumber + 1) ?? null;
   const quiz = quizQuery.data ?? null;
-  const wrote =
-    day.reflectionPrompts
-      .map((prompt) => answers.answerFor(prompt.id).trim())
-      .find((answer) => answer.length > 0) ?? null;
+  const written = day.reflectionPrompts
+    .map((prompt) => answers.answerFor(prompt.id).trim())
+    .filter((answer) => answer.length > 0);
 
   return {
     found: true,
     loading: false,
     dayNumber,
-    planTitle: plan.title,
-    today: week.today,
-    tiles: week.days.map((candidate) => ({
-      date: candidate.date,
-      look: describeWeekTile(candidate),
-    })),
+    /** The day's own study, named under the day done. */
+    dayTitle: day.reading.title,
+    /** The sermon it was made from, its row opening About this plan. */
+    sermon: {
+      title: plan.title,
+      channel: plan.sermon.church,
+      thumbnailUrl: plan.sermon.thumbnailUrl,
+    },
+    about: describePlanAbout(plan.about),
+    planet,
     passage: {
       reference: day.scripture.reference,
       translation: day.scripture.translation,
       verse: pickKeyVerse(day.scripture.verses),
     },
-    /** The first thing written in the day's reflection — only ever from this phone. */
-    wrote: wrote ? (wrote.split("\n")[0] ?? null) : null,
+    /** What was written for the day's reflection, whole — only ever from this phone. */
+    wrote: written.length > 0 ? written.join("\n\n") : null,
     quickCheck: quiz?.score
-      ? {
-          remembered: describeRemembered(quiz.score.correct, quiz.score.total),
-          review: missedFirst(describeQuizReview(toQuestionViews(quiz), quiz.answers)),
-        }
+      ? describeDayQuickCheck(quiz, quiz.score, [day.scripture, ...day.supportingScriptures])
       : null,
     upNext: next
       ? {
           title: next.reading.title,
           when: describeUpNext(
             next.progress.scheduledOn,
-            week.today,
+            today,
             reminder,
             usesTwentyFourHourClock(),
           ),

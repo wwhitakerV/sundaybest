@@ -4,8 +4,8 @@ import { render, screen } from "@tests/helpers/render";
 import { DividedList } from "@/ui/DividedList";
 
 describe("DividedList", () => {
-  it("parts its rows with a hairline between each, and none after the last", () => {
-    const { toJSON } = render(
+  it("parts its rows with a hairline between each, and none after the last", async () => {
+    const { toJSON } = await render(
       <DividedList testID="a-list">
         <Text>One</Text>
         <Text>Two</Text>

@@ -292,6 +292,7 @@ export function createQuizService(db: Database) {
                 scripture: question.kind === "finishTheVerse",
                 correct: answer?.correct ?? false,
                 reference: question.scriptureReference,
+                explanation: answer?.explanation ?? null,
               };
             }),
           };

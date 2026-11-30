@@ -1,3 +1,4 @@
+import { OPEN_FINISH_PARAM, planCompleteHref } from "@/entities/plan";
 import type { AppTab } from "./logic/app-tab";
 import type { Place } from "./logic/place";
 
@@ -46,6 +47,24 @@ export function placePlanHref(place: Place, planId: string) {
   if (place === "over") return { pathname: "/plan/[planId]", params } as const;
   if (place === "plan-search") return { pathname: "/plan-search/[planId]", params } as const;
   return tabPlanHref(place, planId);
+}
+
+/**
+ * The way into a plan, where the reader is, pushed in order in one tap: its
+ * overview. A finished plan's overview is slipped in without its push
+ * (`OPEN_FINISH_PARAM`) and Plan complete fades in over it (the same ask, on
+ * its link, picks the study's fade), so that's the only movement seen and its
+ * close lands on the overview. iOS
+ * holds the covered overview's push back until Plan complete leaves; without
+ * its animation, it's already in place underneath.
+ */
+export function openPlanHrefs(place: Place, planId: string, finished: boolean) {
+  const overview = placePlanHref(place, planId);
+  if (!finished) return [overview] as const;
+  return [
+    { ...overview, params: { ...overview.params, ...OPEN_FINISH_PARAM } },
+    { ...planCompleteHref(planId), params: { planId, ...OPEN_FINISH_PARAM } },
+  ] as const;
 }
 
 /** One of Settings' shared pages, where the reader is. */

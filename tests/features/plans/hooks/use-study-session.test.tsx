@@ -14,7 +14,7 @@ import {
 import { server } from "@tests/mocks/server";
 import * as haptics from "@/core/haptics/haptics";
 import type { ApiPlanDetail } from "@/core/api/contracts";
-import { dayCompleteHref, quickCheckHref } from "@/entities/plan";
+import { dayCompleteHref, planCompleteHref, quickCheckHref } from "@/entities/plan";
 import { useStudySession } from "@/features/plans/hooks/use-study-session";
 
 jest.mock("@/core/haptics/haptics", () => ({
@@ -58,7 +58,7 @@ const DAY_ONE_DONE = aPlan({ seed: 6, completedDays: 1 });
 async function renderStudy(plan: ApiPlanDetail = STILL_PRAYING, params: object = {}) {
   const seen = servePlans([plan]);
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId: plan.id, day: "1", ...params });
-  const view = renderHook(() => useStudySession());
+  const view = await renderHook(() => useStudySession());
   await waitFor(() => expect(view.result.current.loading).toBe(false), { timeout: 10000 });
   return { ...view, seen };
 }
@@ -68,7 +68,7 @@ type Session = Awaited<ReturnType<typeof renderStudy>>["result"];
 /** Presses Next, and waits for the step it records. */
 async function next(result: Session) {
   const before = result.current.position;
-  act(() => {
+  await act(() => {
     if (result.current.found) result.current.next();
   });
   await waitFor(() => expect(result.current.position).not.toEqual(before));
@@ -139,7 +139,6 @@ describe("useStudySession", () => {
     expect(result.current).toMatchObject({
       found: true,
       dayNumber: 1,
-      totalDays: 3,
       position: { step: 0, page: 0 },
       pages: [1, 1, 2, 1],
     });
@@ -157,13 +156,14 @@ describe("useStudySession", () => {
     expect(result.current.position).toEqual({ step: 0, page: 0 });
   });
 
-  it("moves on to Scripture on next(), recording Read as done", async () => {
+  it("moves on to Scripture on next(), recording each step as it's landed on", async () => {
     const { result, seen } = await renderStudy();
 
     await next(result);
 
     expect(result.current.position).toEqual({ step: 1, page: 0 });
-    expect(steps(seen)).toEqual(["read"]);
+    // Devotion on opening; Scripture, its one passage, on landing there (ADR 0053).
+    expect(steps(seen)).toEqual(["read", "scripture"]);
   });
 
   it("doesn't record a step again that's already done", async () => {
@@ -171,13 +171,13 @@ describe("useStudySession", () => {
 
     await next(result);
 
-    expect(steps(seen)).toEqual([]);
+    expect(steps(seen)).toEqual(["scripture"]);
   });
 
   it("leaves the study on previous() from the first page", async () => {
     const { result } = await renderStudy();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.previous();
     });
 
@@ -200,7 +200,7 @@ describe("useStudySession", () => {
   it("leaves the study on close()", async () => {
     const { result } = await renderStudy();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.close();
     });
 
@@ -213,7 +213,7 @@ describe("useStudySession", () => {
     // Read as the screen does, as it renders: unanswered.
     expect(result.current.found && result.current.answerFor(reflection)).toBe("");
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.changeAnswer(reflection, "Still here");
     });
 
@@ -238,7 +238,8 @@ describe("useStudySession", () => {
 
     await toPray(result);
 
-    expect(steps(seen)).toEqual(["read", "scripture", "reflect"]);
+    // Each recorded as it's landed on; Reflect only once its questions are answered (ADR 0053).
+    expect(steps(seen)).toEqual(["read", "scripture", "pray"]);
     expect(completions(seen)).toHaveLength(0);
   });
 
@@ -251,6 +252,24 @@ describe("useStudySession", () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(dayCompleteHref(NO_QUIZ.id, 1)));
     expect(steps(seen)).toContain("pray");
     expect(completions(seen)).toHaveLength(1);
+  });
+
+  it("goes straight on to Plan Complete when the day finished the plan", async () => {
+    const { result } = await renderStudy(NO_QUIZ);
+    server.use(
+      http.post(`${API_URL}/v1/plans/:planId/days/:dayNumber/complete`, () =>
+        HttpResponse.json({
+          completedAt: "2026-10-05T12:00:00.000Z",
+          planCompletedAt: "2026-10-05T12:00:00.000Z",
+        }),
+      ),
+    );
+    await toPray(result);
+
+    await finish(result);
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(planCompleteHref(NO_QUIZ.id)));
+    expect(mockReplace).not.toHaveBeenCalledWith(dayCompleteHref(NO_QUIZ.id, 1));
   });
 
   it("opens the Quick Check, not Day Complete, on Finish — the day not completed until it's taken", async () => {
@@ -279,7 +298,7 @@ describe("useStudySession", () => {
   it("goes straight on to a Quick Check that's due, when continued with the study done", async () => {
     servePlans([STUDIED]);
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: STUDIED.id, day: "1" });
-    renderHook(() => useStudySession());
+    await renderHook(() => useStudySession());
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(quickCheckHref(STUDIED.id, 1)));
   });
@@ -318,7 +337,7 @@ describe("useStudySession", () => {
       const sent = serveSettingsChanges();
       const { result } = await renderStudy();
 
-      act(() => {
+      await act(() => {
         if (result.current.found) result.current.reading.setTextOffset(2);
       });
 
@@ -332,7 +351,7 @@ describe("useStudySession", () => {
       const sent = serveSettingsChanges();
       const { result } = await renderStudy();
 
-      act(() => {
+      await act(() => {
         if (result.current.found) result.current.reading.setTextOffset(3);
       });
 
@@ -344,7 +363,7 @@ describe("useStudySession", () => {
       const sent = serveSettingsChanges();
       const { result } = await renderStudy();
 
-      act(() => {
+      await act(() => {
         if (result.current.found) result.current.reading.setPaper("night");
       });
 
@@ -365,7 +384,7 @@ describe("useStudySession haptics", () => {
   it("gives nothing on Previous from the first page, which closes the session", async () => {
     const { result } = await renderStudy();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.previous();
     });
 
@@ -402,7 +421,7 @@ describe("useStudySession haptics", () => {
     );
     const { result } = await renderStudy();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.reading.setTextOffset(2);
     });
 
@@ -412,7 +431,7 @@ describe("useStudySession haptics", () => {
   it("is silent when the text size is set to what it already is", async () => {
     const { result } = await renderStudy();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.reading.setTextOffset(0);
     });
 
@@ -422,7 +441,7 @@ describe("useStudySession haptics", () => {
   it("is silent when the current paper is picked again", async () => {
     const { result } = await renderStudy();
 
-    act(() => {
+    await act(() => {
       if (result.current.found) result.current.reading.setPaper("cloud");
     });
 

@@ -1,15 +1,14 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 
-import { controlHeight, radius, useTheme } from "@/theme";
-import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
+import { controlHeight } from "@/theme";
+import { FramedThumbnail, frameReach } from "@/ui/atoms/FramedThumbnail";
 
 /**
- * 16:9, a little shorter than a header button, so the artwork sits in the
- * header rather than over it; tapped at the full target all the same.
+ * Framed, a tap target tall — a little shorter than a header button, so it
+ * sits in the header rather than over it — the artwork inside its ring.
  */
-const THUMB_HEIGHT = 40;
-const THUMB = { height: THUMB_HEIGHT, width: (THUMB_HEIGHT * 16) / 9 };
-const HIT_SLOP = (controlHeight.hitTarget - THUMB_HEIGHT) / 2;
+const ART_HEIGHT = controlHeight.hitTarget - frameReach("tappable") * 2;
+const ART_WIDTH = (ART_HEIGHT * 16) / 9;
 
 export type SermonHeaderThumbProps = {
   thumbnailUrl: string | null;
@@ -20,33 +19,19 @@ export type SermonHeaderThumbProps = {
 
 /**
  * The sermon's artwork in Plan Detail's header, at its right, as a show's
- * artwork names its page: a little shorter than a header button, its corners soft, its
- * edge the header buttons' hairline. Tapped, it opens About this plan.
- * Nothing changes as it's pressed.
+ * artwork names its page, in a thin light ring that says it can be tapped
+ * (`FramedThumbnail`). Tapped, it opens About this plan. Nothing changes as
+ * it's pressed.
  */
 export function SermonHeaderThumb({ thumbnailUrl, onPress, testID }: SermonHeaderThumbProps) {
-  const theme = useTheme();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel="About this plan"
       onPress={onPress}
-      hitSlop={HIT_SLOP}
-      style={[styles.thumb, { borderColor: theme.colors.hairline }]}
     >
-      <VideoThumbnail uri={thumbnailUrl} style={styles.image} />
+      <FramedThumbnail uri={thumbnailUrl} width={ART_WIDTH} look="tappable" />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  thumb: {
-    width: THUMB.width,
-    height: THUMB.height,
-    borderRadius: radius[12],
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  image: { width: "100%", height: "100%" },
-});

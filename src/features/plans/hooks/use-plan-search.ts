@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { usePlanSearchQuery } from "@/core/api/plan-queries";
 import { usePrefetch } from "@/core/api/prefetch";
 import { prefetchImages } from "@/core/images/prefetch-images";
-import { placePlanHref } from "@/entities/tabs";
+import { openPlanHrefs } from "@/entities/tabs";
 import {
   PLAN_SEARCH_DEBOUNCE_MS,
   describeNoMatch,
@@ -79,7 +79,11 @@ export function usePlanSearch() {
     /** Opens the plan on top of the search, in one movement: Back returns to the results. */
     open: (planId: string) => {
       Keyboard.dismiss();
-      router.push(placePlanHref("plan-search", planId));
+      // A finished plan opens at its finish, its overview slipped in under it.
+      const finished = results.some(
+        ({ plan }) => plan.id === planId && plan.status === "completed",
+      );
+      for (const href of openPlanHrefs("plan-search", planId, finished)) router.push(href);
     },
     close: () => router.back(),
   } as const;

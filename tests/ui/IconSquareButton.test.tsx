@@ -5,8 +5,8 @@ import { lightTheme } from "@/theme/tokens";
 import { IconSquareButton } from "@/ui/IconSquareButton";
 
 describe("IconSquareButton", () => {
-  it("is a 44 pt rounded square, outlined on the page, named for VoiceOver", () => {
-    render(
+  it("is a 44 pt rounded square, outlined on the page, named for VoiceOver", async () => {
+    await render(
       <IconSquareButton
         testID="a-button"
         icon={LayoutGrid}
@@ -25,9 +25,9 @@ describe("IconSquareButton", () => {
     expect(button).toHaveAccessibleName("All subjects");
   });
 
-  it("does what it's for when pressed", () => {
+  it("does what it's for when pressed", async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <IconSquareButton
         testID="a-button"
         icon={LayoutGrid}
@@ -36,7 +36,7 @@ describe("IconSquareButton", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });

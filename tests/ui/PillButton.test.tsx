@@ -5,8 +5,8 @@ import { lightTheme } from "@/theme/tokens";
 import { PillButton } from "@/ui/PillButton";
 
 describe("PillButton", () => {
-  it("is a 44 pt pill, outlined in a hairline, named by its label", () => {
-    render(
+  it("is a 44 pt pill, outlined in a hairline, named by its label", async () => {
+    await render(
       <PillButton testID="a-pill" icon={Info} label="Topics covered" onPress={() => undefined} />,
     );
 
@@ -19,11 +19,13 @@ describe("PillButton", () => {
     expect(pill).toHaveAccessibleName("Topics covered");
   });
 
-  it("does what it's for when pressed", () => {
+  it("does what it's for when pressed", async () => {
     const onPress = jest.fn();
-    render(<PillButton testID="a-pill" icon={Info} label="Topics covered" onPress={onPress} />);
+    await render(
+      <PillButton testID="a-pill" icon={Info} label="Topics covered" onPress={onPress} />,
+    );
 
-    fireEvent.press(screen.getByTestId("a-pill"));
+    await fireEvent.press(screen.getByTestId("a-pill"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });

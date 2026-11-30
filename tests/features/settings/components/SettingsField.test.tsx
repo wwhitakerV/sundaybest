@@ -5,8 +5,8 @@ import { SettingsField } from "@/features/settings/components/SettingsField";
 import { lightTheme } from "@/theme/tokens";
 
 describe("SettingsField", () => {
-  it("is the app's one-line field for a single line: 52 tall, a card's edge", () => {
-    render(
+  it("is the app's one-line field for a single line: 52 tall, a card's edge", async () => {
+    await render(
       <SettingsField
         testID="email"
         label="Email"
@@ -26,8 +26,8 @@ describe("SettingsField", () => {
     );
   });
 
-  it("keeps a message box several lines tall, with its count beneath", () => {
-    render(
+  it("keeps a message box several lines tall, with its count beneath", async () => {
+    await render(
       <SettingsField
         testID="message"
         label="Message"

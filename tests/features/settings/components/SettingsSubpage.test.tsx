@@ -26,8 +26,8 @@ beforeEach(() => {
     .mockReturnValue({ back: mockBack } as unknown as ReturnType<typeof useRouter>);
 });
 
-function subpage() {
-  render(
+async function subpage() {
+  await render(
     <SettingsSubpage testID="a-page" title="Text size">
       <SFProBody>Body</SFProBody>
     </SettingsSubpage>,
@@ -35,8 +35,8 @@ function subpage() {
 }
 
 describe("SettingsSubpage", () => {
-  it("starts its content close under the header, the header's fade over it rather than above it", () => {
-    subpage();
+  it("starts its content close under the header, the header's fade over it rather than above it", async () => {
+    await subpage();
 
     const content = StyleSheet.flatten(
       screen.getByTestId("a-page-screen-scroll").props
@@ -45,8 +45,8 @@ describe("SettingsSubpage", () => {
     expect(content.marginTop).toBe(-EDGE_FADE);
   });
 
-  it("ends its last line 24pt above the floating tab bar", () => {
-    subpage();
+  it("ends its last line 24pt above the floating tab bar", async () => {
+    await subpage();
 
     const content = StyleSheet.flatten(
       screen.getByTestId("a-page-screen-scroll").props
@@ -64,8 +64,8 @@ describe("SettingsSubpage", () => {
     );
   });
 
-  it("spaces its blocks apart, never its last block from the room under it", () => {
-    subpage();
+  it("spaces its blocks apart, never its last block from the room under it", async () => {
+    await subpage();
 
     const content = StyleSheet.flatten(
       screen.getByTestId("a-page-screen-scroll").props
@@ -75,8 +75,8 @@ describe("SettingsSubpage", () => {
     expect(screen.getByTestId("a-page-body")).toHaveStyle({ gap: space[24] });
   });
 
-  it("sets its footnote apart at its foot: left-aligned under the cards' words, in the supporting grey", () => {
-    render(
+  it("sets its footnote apart at its foot: left-aligned under the cards' words, in the supporting grey", async () => {
+    await render(
       <SettingsSubpage testID="a-page" title="Text size" footnote="A line at the foot.">
         <SFProBody>Body</SFProBody>
       </SettingsSubpage>,
@@ -95,25 +95,25 @@ describe("SettingsSubpage", () => {
   });
 
   describe("closing on a band", () => {
-    function banded() {
-      render(
+    async function banded() {
+      await render(
         <SettingsSubpage testID="a-page" title="Meet the creator" band="A closing line.">
           <SFProBody>Body</SFProBody>
         </SettingsSubpage>,
       );
     }
 
-    function scrollPastTheBand() {
-      fireEvent(screen.getByTestId("a-page-band"), "layout", {
+    async function scrollPastTheBand() {
+      await fireEvent(screen.getByTestId("a-page-band"), "layout", {
         nativeEvent: { layout: { x: 0, y: 1000, width: 390, height: 200 } },
       });
-      fireEvent.scroll(screen.getByTestId("a-page-screen-scroll"), {
+      await fireEvent.scroll(screen.getByTestId("a-page-screen-scroll"), {
         nativeEvent: { contentOffset: { x: 0, y: 5000 } },
       });
     }
 
-    it("sets its line in white on the app's red, centred", () => {
-      banded();
+    it("sets its line in white on the app's red, centred", async () => {
+      await banded();
 
       expect(screen.getByText("A closing line.")).toHaveStyle({
         color: lightTheme.colors.onAccent,
@@ -124,16 +124,16 @@ describe("SettingsSubpage", () => {
       });
     });
 
-    it("runs edge to edge, out past the page's inset", () => {
-      banded();
+    it("runs edge to edge, out past the page's inset", async () => {
+      await banded();
 
       expect(screen.getByTestId("a-page-band-fill")).toHaveStyle({
         marginHorizontal: -PAGE_INSET,
       });
     });
 
-    it("runs on in red below its foot, so pulling past the end never shows white", () => {
-      banded();
+    it("runs on in red below its foot, so pulling past the end never shows white", async () => {
+      await banded();
 
       const runoff = screen.getByTestId("a-page-band-runoff");
       const { height, bottom } = StyleSheet.flatten(runoff.props.style as StyleProp<ViewStyle>);
@@ -145,8 +145,8 @@ describe("SettingsSubpage", () => {
       expect(bottom).toBe(-Number(height));
     });
 
-    it("draws its run-off under the line, never over it", () => {
-      banded();
+    it("draws its run-off under the line, never over it", async () => {
+      await banded();
 
       const fill = screen.getByTestId("a-page-band-fill");
       const order = fill.children.map((child) =>
@@ -155,8 +155,8 @@ describe("SettingsSubpage", () => {
       expect(order[0]).toBe("a-page-band-runoff");
     });
 
-    it("leaves no room under itself, reaching the screen's foot", () => {
-      banded();
+    it("leaves no room under itself, reaching the screen's foot", async () => {
+      await banded();
 
       const content = StyleSheet.flatten(
         screen.getByTestId("a-page-screen-scroll").props
@@ -165,17 +165,17 @@ describe("SettingsSubpage", () => {
       expect(content.paddingBottom).toBe(0);
     });
 
-    it("keeps the bottom fade until what's above it has cleared the fade", () => {
-      banded();
+    it("keeps the bottom fade until what's above it has cleared the fade", async () => {
+      await banded();
 
       expect(
         screen.getByTestId("a-page-screen-bottom-edge", { includeHiddenElements: true }),
       ).toHaveStyle({ opacity: 1 });
     });
 
-    it("fades the bottom fade away once what's above it has cleared it", () => {
-      banded();
-      scrollPastTheBand();
+    it("fades the bottom fade away once what's above it has cleared it", async () => {
+      await banded();
+      await scrollPastTheBand();
 
       expect(
         screen.getByTestId("a-page-screen-bottom-edge", { includeHiddenElements: true }),
@@ -183,19 +183,19 @@ describe("SettingsSubpage", () => {
     });
   });
 
-  it("is the app's scrolling page, its body clear of the floating header and its fade", () => {
-    subpage();
+  it("is the app's scrolling page, its body clear of the floating header and its fade", async () => {
+    await subpage();
 
     expect(screen.getByTestId("a-page-screen-scroll")).toBeOnTheScreen();
     expect(screen.getByTestId("a-page-screen-top-clearance")).toBeOnTheScreen();
     expect(screen.getByText("Body")).toBeVisible();
   });
 
-  it("is headed by its title, with Back", () => {
-    subpage();
+  it("is headed by its title, with Back", async () => {
+    await subpage();
 
     expect(screen.getByText("Text size")).toBeVisible();
-    fireEvent.press(screen.getByTestId("a-page-back-button"));
+    await fireEvent.press(screen.getByTestId("a-page-back-button"));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

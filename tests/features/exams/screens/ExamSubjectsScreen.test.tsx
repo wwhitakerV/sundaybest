@@ -19,15 +19,15 @@ beforeEach(() => {
 });
 
 describe("ExamSubjectsScreen", () => {
-  it("is headed All subjects", () => {
-    render(<ExamSubjectsScreen />);
+  it("is headed All subjects", async () => {
+    await render(<ExamSubjectsScreen />);
 
     expect(screen.getByTestId("exam-subjects-sheet")).toBeVisible();
     expect(screen.getByRole("header")).toHaveTextContent("All subjects");
   });
 
-  it("lists every subject, numbered, in order", () => {
-    render(<ExamSubjectsScreen />);
+  it("lists every subject, numbered, in order", async () => {
+    await render(<ExamSubjectsScreen />);
 
     expect(screen.getByTestId("exam-subjects-THEO-01")).toHaveTextContent(
       /01.*Scripture & Reading/,
@@ -36,10 +36,10 @@ describe("ExamSubjectsScreen", () => {
     expect(screen.getAllByTestId(/^exam-subjects-THEO-\d+$/)).toHaveLength(12);
   });
 
-  it("goes back to the exams page, open on the subject picked", () => {
-    render(<ExamSubjectsScreen />);
+  it("goes back to the exams page, open on the subject picked", async () => {
+    await render(<ExamSubjectsScreen />);
 
-    fireEvent.press(screen.getByTestId("exam-subjects-THEO-02"));
+    await fireEvent.press(screen.getByTestId("exam-subjects-THEO-02"));
 
     expect(mockDismissTo).toHaveBeenCalledWith(theologyExamsSubjectHref("THEO-02"));
   });

@@ -36,8 +36,7 @@ Greys are neutral or cool, never warm: a grey with more red than green or blue
 reads as pink beside the white page (`tests/theme/colors.test.ts` holds every
 neutral to it). On the light theme they step darker in one order — `surface`,
 then `divider` (the hairline between rows), then `containerBorder` (the edge
-of every card, grouped list, and soft button), then `frameRule` (the light
-rules framing a feature: Home's study's sides and the rule under it) — so a
+of every card, grouped list, and soft button) — so a
 row's line always sits quieter than its container's edge. `riseChromeEdge` is a header button's edge over RISE's sky (its fill clear). `riseSky` is RISE's atmosphere at its deepest, drawn fading to nothing at
 its line.
 `progressTrack` is the unfilled part of a

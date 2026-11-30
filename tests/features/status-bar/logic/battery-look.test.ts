@@ -13,12 +13,11 @@ describe("describeBattery", () => {
     expect(describeBattery(null)).toBeNull();
   });
 
-  it("shows its percentage in ink, upright — and no fill, which would cross the figures", () => {
+  it("draws its charge in ink, filled and unplugged", () => {
     expect(describeBattery(power())).toEqual({
       level: 82,
       tone: "ink",
-      italic: false,
-      endCap: "dot",
+      charging: false,
       spoken: "Battery 82 percent",
     });
   });
@@ -28,23 +27,22 @@ describe("describeBattery", () => {
     expect(describeBattery(power({ level: 21 }))?.tone).toBe("ink");
   });
 
-  it("sets its figures italic in Low Power Mode, still in ink", () => {
-    expect(describeBattery(power({ lowPower: true }))).toMatchObject({
-      tone: "ink",
-      italic: true,
-    });
+  it("draws it the same in Low Power Mode", () => {
+    const { spoken: _normal, ...normal } = describeBattery(power()) ?? {};
+    const { spoken: _low, ...lowPower } = describeBattery(power({ lowPower: true })) ?? {};
+    expect(lowPower).toEqual(normal);
   });
 
-  it("stays red when low, even in Low Power Mode, its figures still italic", () => {
-    expect(describeBattery(power({ level: 9, lowPower: true }))).toMatchObject({
-      tone: "low",
-      italic: true,
-    });
+  it("stays red when low in Low Power Mode", () => {
+    expect(describeBattery(power({ level: 9, lowPower: true }))?.tone).toBe("low");
   });
 
-  it("ends in a bolt while it charges, and while it's full on the charger", () => {
-    expect(describeBattery(power({ charging: true }))?.endCap).toBe("bolt");
-    expect(describeBattery(power({ level: 100, full: true }))?.endCap).toBe("bolt");
+  it("is charging while it charges", () => {
+    expect(describeBattery(power({ charging: true }))?.charging).toBe(true);
+  });
+
+  it("is charging while it's full on the charger", () => {
+    expect(describeBattery(power({ level: 100, full: true }))?.charging).toBe(true);
   });
 
   it("says its state aloud", () => {

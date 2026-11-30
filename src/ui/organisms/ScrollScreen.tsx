@@ -1,10 +1,11 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import {
   ScrollView,
   StyleSheet,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -25,6 +26,15 @@ type ScrollOptions = {
   automaticallyAdjustKeyboardInsets?: boolean;
   /** How far down it's scrolled, as it scrolls — for a page whose header changes with it. */
   onScroll?: (y: number) => void;
+  /** Told as a finger starts and stops moving it, and as it coasts (`useScrolling`'s handlers). */
+  scrollMotion?: Pick<
+    ScrollViewProps,
+    "onScrollBeginDrag" | "onScrollEndDrag" | "onMomentumScrollBegin" | "onMomentumScrollEnd"
+  >;
+  /** It can't be scrolled yet: a page holding still until its opening's done (Day complete). */
+  locked?: boolean;
+  /** Its scroller, for a page that scrolls itself to one of its parts (Day complete's review). */
+  scrollRef?: RefObject<ScrollView | null>;
   /**
    * The page fits the screen and never scrolls (Progress): its content fills
    * the space between the frame's ends, for a part of it to take what's left.
@@ -53,6 +63,9 @@ export function ScrollScreen({
   keyboardShouldPersistTaps,
   automaticallyAdjustKeyboardInsets,
   onScroll,
+  scrollMotion,
+  locked,
+  scrollRef,
   fixed,
   ...frame
 }: ScrollScreenProps) {
@@ -64,6 +77,9 @@ export function ScrollScreen({
         {...(keyboardShouldPersistTaps && { keyboardShouldPersistTaps })}
         {...(automaticallyAdjustKeyboardInsets && { automaticallyAdjustKeyboardInsets })}
         {...(onScroll && { onScroll })}
+        {...(scrollMotion && { scrollMotion })}
+        {...(locked && { locked })}
+        {...(scrollRef && { scrollRef })}
         {...(fixed && { fixed })}
       >
         {children}
@@ -84,10 +100,14 @@ function ClearedScroll({
   keyboardShouldPersistTaps,
   automaticallyAdjustKeyboardInsets,
   onScroll,
+  scrollMotion,
+  locked = false,
+  scrollRef,
   fixed = false,
 }: ScrollOptions & { testID: string; children: ReactNode }) {
   const clearance = useFrameClearance();
-  const scroll = useRef<ScrollView>(null);
+  const own = useRef<ScrollView>(null);
+  const scroll = scrollRef ?? own;
   useScrollToEnd(scroll, clearance.verdict ? clearance.bottom : null);
   // A tap on the status bar scrolls the page up, as iOS's does.
   useScrollToTopTarget(() => scroll.current?.scrollTo({ y: 0, animated: true }));
@@ -112,6 +132,8 @@ function ClearedScroll({
       style={styles.scroll}
       contentContainerStyle={[SCROLL_INSET, contentStyle]}
       showsVerticalScrollIndicator={false}
+      {...(locked && { scrollEnabled: false })}
+      {...scrollMotion}
       {...(keyboardShouldPersistTaps && { keyboardShouldPersistTaps })}
       {...(automaticallyAdjustKeyboardInsets && { automaticallyAdjustKeyboardInsets })}
       {...(onScroll && {

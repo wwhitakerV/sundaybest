@@ -21,8 +21,8 @@ beforeEach(() => {
 });
 
 describe("SermonRemovalScreen", () => {
-  it("is named in the bar beside Back, then opens on its title and a line to read", () => {
-    render(<SermonRemovalScreen />);
+  it("is named in the bar beside Back, then opens on its title and a line to read", async () => {
+    await render(<SermonRemovalScreen />);
 
     expect(
       within(screen.getByTestId("sermon-removal")).getByText("Request sermon removal"),
@@ -38,8 +38,8 @@ describe("SermonRemovalScreen", () => {
     expect(screen.queryByTestId("sermon-removal-hero")).toBeNull();
   });
 
-  it("says what it needs on one card, under the Study's heading", () => {
-    render(<SermonRemovalScreen />);
+  it("says what it needs on one card, under the Study's heading", async () => {
+    await render(<SermonRemovalScreen />);
 
     expect(screen.getByRole("header", { name: "What we need" })).toHaveStyle(
       lightTheme.typography.stepTitle,
@@ -51,8 +51,8 @@ describe("SermonRemovalScreen", () => {
     }
   });
 
-  it("takes the church, the sermon's link, an email, and a reason if there is one", () => {
-    render(<SermonRemovalScreen />);
+  it("takes the church, the sermon's link, an email, and a reason if there is one", async () => {
+    await render(<SermonRemovalScreen />);
 
     expect(screen.getByRole("header", { name: "Your request" })).toBeVisible();
     expect(screen.getByLabelText("Church name")).toBeVisible();
@@ -61,20 +61,20 @@ describe("SermonRemovalScreen", () => {
     expect(screen.getByLabelText("Reason")).toHaveProp("placeholder", "Reason (optional)");
   });
 
-  it("holds Submit until there's a church, a link, and an email", () => {
-    render(<SermonRemovalScreen />);
+  it("holds Submit until there's a church, a link, and an email", async () => {
+    await render(<SermonRemovalScreen />);
 
     expect(screen.getByTestId("sermon-removal-submit")).toBeDisabled();
-    fireEvent.changeText(screen.getByLabelText("Church name"), "Grace Church");
-    fireEvent.changeText(screen.getByLabelText("Sermon or plan link"), "https://youtu.be/x");
+    await fireEvent.changeText(screen.getByLabelText("Church name"), "Grace Church");
+    await fireEvent.changeText(screen.getByLabelText("Sermon or plan link"), "https://youtu.be/x");
     expect(screen.getByTestId("sermon-removal-submit")).toBeDisabled();
-    fireEvent.changeText(screen.getByLabelText("Church email"), "office@grace.org");
+    await fireEvent.changeText(screen.getByLabelText("Church email"), "office@grace.org");
 
     expect(screen.getByTestId("sermon-removal-submit")).toBeEnabled();
   });
 
-  it("asks for no members' private information, at its foot", () => {
-    render(<SermonRemovalScreen />);
+  it("asks for no members' private information, at its foot", async () => {
+    await render(<SermonRemovalScreen />);
 
     expect(
       within(screen.getByTestId("sermon-removal-footnote")).getByText(
@@ -83,16 +83,16 @@ describe("SermonRemovalScreen", () => {
     ).toBeOnTheScreen();
   });
 
-  it("sets nothing in bold", () => {
-    render(<SermonRemovalScreen />);
+  it("sets nothing in bold", async () => {
+    await render(<SermonRemovalScreen />);
 
     expect(boldOnPage("sermon-removal")).toEqual([]);
   });
 
-  it("goes back when Back is pressed", () => {
-    render(<SermonRemovalScreen />);
+  it("goes back when Back is pressed", async () => {
+    await render(<SermonRemovalScreen />);
 
-    fireEvent.press(screen.getByTestId("sermon-removal-back-button"));
+    await fireEvent.press(screen.getByTestId("sermon-removal-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

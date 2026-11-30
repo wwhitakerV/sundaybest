@@ -1,7 +1,8 @@
 import type { PlanDay, StudyStep } from "@/types/domain";
 import { formatReference } from "@/utils/text/formatReference";
 import { describeOpens } from "./plan-days";
-import { STUDY_STEPS, findNextStep, isStudyDone } from "./study-steps";
+import { isStudyDone } from "@/entities/study";
+import { STUDY_STEPS, findNextStep } from "./study-steps";
 import type { ApiQuickCheckStanding } from "@/core/api/contracts";
 import type { DayBarSlot } from "@/ui/organisms/tab-bar/DayBar";
 

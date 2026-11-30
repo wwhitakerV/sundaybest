@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 
-import { dayCompleteHref } from "@/entities/plan";
+import { dayCompleteHref, planCompleteHref } from "@/entities/plan";
 import { useModalSession } from "@/hooks/use-modal-session";
 import {
   useCompleteQuizAttemptMutation,
@@ -20,7 +20,7 @@ import {
   getResumeIndex,
   type QuickCheckAction,
 } from "../logic/quick-check";
-import { describeQuizReview, toQuestionViews } from "../logic/quick-check-review";
+import { describeQuizReview, toQuestionViews } from "@/entities/study";
 import { stepsLeftToUnlock } from "../logic/study-steps";
 import type { QuestionResult, QuickCheckQuestionView, QuizStatus } from "../types";
 import { useStudyRoute } from "./use-study-route";
@@ -45,6 +45,9 @@ export function useQuickCheckSession() {
   const retake = useRetakeQuizMutation();
   // A Quick Check taken again after its day was done: finishing it shows its results, not the day's finish.
   const dayDone = summaryDay?.progress.status === "completed";
+  // The plan's last day goes straight on to the plan's own finish, its last day played there.
+  const finishedHref = (planCompletedAt: string | null) =>
+    planCompletedAt ? planCompleteHref(planId) : dayCompleteHref(planId, dayNumber);
   const [selectedChoices, setSelectedChoices] = useState<Record<string, string>>({});
   // Where the reader is, in this attempt. Until they act, it's where the
   // attempt opens (`getResumeIndex`); from then on it's theirs, so a refetch
@@ -151,9 +154,9 @@ export function useQuickCheckSession() {
           successFeedback();
           return;
         }
-        await completeDay.mutateAsync();
+        const completed = await completeDay.mutateAsync();
         successFeedback();
-        router.replace(dayCompleteHref(planId, dayNumber));
+        router.replace(finishedHref(completed.planCompletedAt));
         return;
       }
 
@@ -162,9 +165,9 @@ export function useQuickCheckSession() {
         sessionModal.exit();
         return;
       }
-      await completeDay.mutateAsync();
+      const completed = await completeDay.mutateAsync();
       successFeedback();
-      router.replace(dayCompleteHref(planId, dayNumber));
+      router.replace(finishedHref(completed.planCompletedAt));
     } catch {
       // It didn't get there: whatever was saved shows, so finishing can be tried again.
       setMovingOn(false);

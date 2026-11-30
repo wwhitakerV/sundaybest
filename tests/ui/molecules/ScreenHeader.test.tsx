@@ -10,20 +10,20 @@ function SideProbe() {
 }
 
 describe("ScreenHeader", () => {
-  it("forwards testID to the outermost view", () => {
-    render(<ScreenHeader testID="a-screen-header" title="New plan" />);
+  it("forwards testID to the outermost view", async () => {
+    await render(<ScreenHeader testID="a-screen-header" title="New plan" />);
 
     expect(screen.getByTestId("a-screen-header")).toBeVisible();
   });
 
-  it("renders a plain title string", () => {
-    render(<ScreenHeader testID="a-screen-header" title="New plan" />);
+  it("renders a plain title string", async () => {
+    await render(<ScreenHeader testID="a-screen-header" title="New plan" />);
 
     expect(screen.getByText("New plan")).toBeVisible();
   });
 
-  it("renders a left slot when given one", () => {
-    render(
+  it("renders a left slot when given one", async () => {
+    await render(
       <ScreenHeader
         testID="a-screen-header"
         title="New plan"
@@ -34,8 +34,8 @@ describe("ScreenHeader", () => {
     expect(screen.getByTestId("left-slot")).toBeVisible();
   });
 
-  it("renders a right slot when given one", () => {
-    render(
+  it("renders a right slot when given one", async () => {
+    await render(
       <ScreenHeader
         testID="a-screen-header"
         title="New plan"
@@ -46,14 +46,14 @@ describe("ScreenHeader", () => {
     expect(screen.getByTestId("right-slot")).toBeVisible();
   });
 
-  it("has a 54pt minimum height", () => {
-    render(<ScreenHeader testID="a-screen-header" title="New plan" />);
+  it("has a 54pt minimum height", async () => {
+    await render(<ScreenHeader testID="a-screen-header" title="New plan" />);
 
     expect(screen.getByTestId("a-screen-header")).toHaveStyle({ minHeight: 54 });
   });
 
-  it("tells what's in each slot which side it's on, so buttons arrive from their own edge", () => {
-    render(<ScreenHeader title="New plan" left={<SideProbe />} right={<SideProbe />} />);
+  it("tells what's in each slot which side it's on, so buttons arrive from their own edge", async () => {
+    await render(<ScreenHeader title="New plan" left={<SideProbe />} right={<SideProbe />} />);
 
     expect(screen.getByText("leading")).toBeVisible();
     expect(screen.getByText("trailing")).toBeVisible();

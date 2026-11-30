@@ -2,6 +2,7 @@ import { useContext } from "react";
 import { StatusBar } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { fireEvent, render, screen } from "@tests/helpers/render";
+import { propsOfComponent } from "@tests/helpers/host-elements";
 
 import { StatusBarFrame } from "@/features/status-bar";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
@@ -31,10 +32,11 @@ describe("StatusBarFrame", () => {
   beforeEach(() => {
     jest.useFakeTimers({ now: new Date("2026-10-19T13:03:00"), advanceTimers: true });
   });
-  afterEach(() => jest.useRealTimers());
+  // Real timers come back after each test once what it drew is unmounted (tests/setup): the
+  // clock's minute timer must be cleared on the fake timers it was set on.
 
-  it("shows the page, with our status bar over it", () => {
-    render(
+  it("shows the page, with our status bar over it", async () => {
+    await render(
       withInsets(
         59,
         <StatusBarFrame>
@@ -49,8 +51,8 @@ describe("StatusBarFrame", () => {
     );
   });
 
-  it("keeps iOS's own bar hidden", () => {
-    render(
+  it("keeps iOS's own bar hidden", async () => {
+    await render(
       withInsets(
         59,
         <StatusBarFrame>
@@ -59,11 +61,11 @@ describe("StatusBarFrame", () => {
       ),
     );
 
-    expect(screen.UNSAFE_getByType(StatusBar).props).toMatchObject({ hidden: true });
+    expect(propsOfComponent(StatusBar)).toEqual([expect.objectContaining({ hidden: true })]);
   });
 
-  it("leaves a Face ID iPhone's top inset as it is", () => {
-    render(
+  it("leaves a Face ID iPhone's top inset as it is", async () => {
+    await render(
       withInsets(
         59,
         <StatusBarFrame>
@@ -75,8 +77,8 @@ describe("StatusBarFrame", () => {
     expect(screen.getByTestId("inset-top")).toHaveTextContent("59");
   });
 
-  it("keeps a home-button iPhone's 20pt at the top, though its bar is hidden", () => {
-    render(
+  it("keeps a home-button iPhone's 20pt at the top, though its bar is hidden", async () => {
+    await render(
       withInsets(
         0,
         <StatusBarFrame>
@@ -88,8 +90,8 @@ describe("StatusBarFrame", () => {
     expect(screen.getByTestId("inset-top")).toHaveTextContent("20");
   });
 
-  it("turns white when the page asks for it", () => {
-    render(
+  it("turns white when the page asks for it", async () => {
+    await render(
       withInsets(
         59,
         <StatusBarFrame>
@@ -106,9 +108,9 @@ describe("StatusBarFrame", () => {
     });
   });
 
-  it("scrolls the page to its top when the bar is tapped", () => {
+  it("scrolls the page to its top when the bar is tapped", async () => {
     const onTop = jest.fn();
-    render(
+    await render(
       withInsets(
         59,
         <StatusBarFrame>
@@ -117,7 +119,7 @@ describe("StatusBarFrame", () => {
       ),
     );
 
-    fireEvent.press(screen.getByTestId("status-bar"));
+    await fireEvent.press(screen.getByTestId("status-bar"));
 
     expect(onTop).toHaveBeenCalledTimes(1);
   });

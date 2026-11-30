@@ -6,14 +6,14 @@ import { DisplayTitle } from "@/ui/typography/DisplayTitle";
 const { typography, colors } = lightTheme;
 
 describe("DisplayTitle", () => {
-  it("sets the display type", () => {
-    render(<DisplayTitle testID="text">Hello</DisplayTitle>);
+  it("sets the display type", async () => {
+    await render(<DisplayTitle testID="text">Hello</DisplayTitle>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.display);
   });
 
-  it("defaults to the text colour", () => {
-    render(<DisplayTitle testID="text">Hello</DisplayTitle>);
+  it("defaults to the text colour", async () => {
+    await render(<DisplayTitle testID="text">Hello</DisplayTitle>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });

@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { AppProviders } from "@/core/providers/AppProviders";
+import { studyOpensAtItsFinish } from "@/entities/plan";
 import { LaunchStage } from "@/features/launch-intro";
 import { statusBarLayout } from "@/features/status-bar";
 import { ErrorBoundary, SuspenseFallback } from "@/core/monitoring/error-boundary";
@@ -65,10 +66,6 @@ export default function RootLayout() {
              * returns to Weeks.
              */}
             <Stack.Screen name="plan/[planId]" />
-            {/* Every reflection: zooms out of Your words' notebook (iOS 18's zoom, set by the link). */}
-            <Stack.Screen name="reflections" options={{ gestureEnabled: false }} />
-            {/* Every Quick Check: zooms out of the Quick Check page's button; only its close leaves. */}
-            <Stack.Screen name="quick-checks" options={{ gestureEnabled: false }} />
             {/*
              * Plans' search: dissolves in over Plans, full screen, the keyboard
              * rising with it — with its own stack, so a plan found opens on top
@@ -78,7 +75,14 @@ export default function RootLayout() {
               name="plan-search"
               options={{ presentation: "fullScreenModal", animation: "fade" }}
             />
-            <Stack.Screen name="study" options={{ presentation: "fullScreenModal" }} />
+            {/* A finished plan reopened from a list fades in at Plan complete, as a finish arrives. */}
+            <Stack.Screen
+              name="study"
+              options={({ route }) => ({
+                presentation: "fullScreenModal",
+                animation: studyOpensAtItsFinish(route) ? "fade" : "default",
+              })}
+            />
             {/* RISE, the daily game: full screen over everything, closed by its X. */}
             <Stack.Screen
               name="rise"

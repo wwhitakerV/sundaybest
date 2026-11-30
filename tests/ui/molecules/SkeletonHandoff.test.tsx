@@ -17,31 +17,31 @@ describe("SkeletonHandoff", () => {
     jest.useRealTimers();
   });
 
-  it("shows the skeleton, and not the content, while it's pending", () => {
-    render(<Page pending />);
+  it("shows the skeleton, and not the content, while it's pending", async () => {
+    await render(<Page pending />);
 
     expect(screen.getByTestId("bones")).toBeOnTheScreen();
     expect(screen.queryByText("The content")).toBeNull();
   });
 
-  it("shows the content, with no skeleton, when it was ready from the start", () => {
-    render(<Page pending={false} />);
+  it("shows the content, with no skeleton, when it was ready from the start", async () => {
+    await render(<Page pending={false} />);
 
     expect(screen.getByText("The content")).toBeVisible();
     expect(screen.queryByTestId("page-leaving", { includeHiddenElements: true })).toBeNull();
   });
 
-  it("doesn't fade in content that never waited", () => {
-    render(<Page pending={false} />);
+  it("doesn't fade in content that never waited", async () => {
+    await render(<Page pending={false} />);
 
     expect(screen.getByTestId("page-content")).not.toHaveStyle({
       animationDuration: motion.handoffMs,
     });
   });
 
-  it("never snaps the skeleton away: it fades out over the content as the content fades in", () => {
-    const { rerender } = render(<Page pending />);
-    rerender(<Page pending={false} />);
+  it("never snaps the skeleton away: it fades out over the content as the content fades in", async () => {
+    const { rerender } = await render(<Page pending />);
+    await rerender(<Page pending={false} />);
 
     expect(screen.getByText("The content")).toBeOnTheScreen();
     expect(screen.getByTestId("page-leaving", { includeHiddenElements: true })).toHaveStyle({
@@ -50,21 +50,21 @@ describe("SkeletonHandoff", () => {
     expect(screen.getByTestId("page-content")).toHaveStyle({ animationDuration: motion.handoffMs });
   });
 
-  it("keeps the leaving skeleton from VoiceOver and touches", () => {
-    const { rerender } = render(<Page pending />);
-    rerender(<Page pending={false} />);
+  it("keeps the leaving skeleton from VoiceOver and touches", async () => {
+    const { rerender } = await render(<Page pending />);
+    await rerender(<Page pending={false} />);
 
     const leaving = screen.getByTestId("page-leaving", { includeHiddenElements: true });
     expect(leaving).toHaveProp("pointerEvents", "none");
     expect(screen.queryByTestId("bones")).toBeNull();
   });
 
-  it("lets the skeleton go once it has faded", () => {
+  it("lets the skeleton go once it has faded", async () => {
     jest.useFakeTimers();
-    const { rerender } = render(<Page pending />);
-    rerender(<Page pending={false} />);
+    const { rerender } = await render(<Page pending />);
+    await rerender(<Page pending={false} />);
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(motion.handoffMs);
     });
 

@@ -21,8 +21,3 @@ export function describeUpNext(
     ? `${when} · Reminder at ${formatClockTime(reminder.time, { twentyFourHour })}`
     : when;
 }
-
-/** What the Quick Check showed was remembered: "You remembered 8 of 10". */
-export function describeRemembered(correct: number, total: number): string {
-  return `You remembered ${correct} of ${total}`;
-}

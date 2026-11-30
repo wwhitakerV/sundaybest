@@ -1,1 +1,1 @@
-export { RecallScreen as default } from "@/features/progress";
+export { QuickChecksScreen as default } from "@/features/progress";

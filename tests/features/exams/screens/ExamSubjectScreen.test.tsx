@@ -29,8 +29,8 @@ beforeEach(() => {
   jest.mocked(useLocalSearchParams).mockReturnValue({ subjectId: "THEO-01" });
 });
 
-function renderSubject(state: AppState = INITIAL_STATE) {
-  render(
+async function renderSubject(state: AppState = INITIAL_STATE) {
+  await render(
     <AppStoreProvider initialState={state}>
       <ExamSubjectScreen />
     </AppStoreProvider>,
@@ -38,8 +38,8 @@ function renderSubject(state: AppState = INITIAL_STATE) {
 }
 
 describe("ExamSubjectScreen", () => {
-  it("is headed by the subject, with its place among them and how many exams it holds", () => {
-    renderSubject();
+  it("is headed by the subject, with its place among them and how many exams it holds", async () => {
+    await renderSubject();
 
     expect(screen.getByTestId("exam-subject-screen")).toBeVisible();
     expect(screen.getByRole("header", { name: "Scripture & Reading" })).toBeVisible();
@@ -47,8 +47,8 @@ describe("ExamSubjectScreen", () => {
     expect(screen.getByText(/^Four exams/)).toBeVisible();
   });
 
-  it("lists its exams, each with its level and title", () => {
-    renderSubject();
+  it("lists its exams, each with its level and title", async () => {
+    await renderSubject();
 
     expect(screen.getByTestId("exam-subject-item-THEO-01-01")).toHaveTextContent(
       /foundations.*The Scriptures Received/i,
@@ -58,41 +58,41 @@ describe("ExamSubjectScreen", () => {
     );
   });
 
-  it("gives an exam that can be taken its questions, time, and passages", () => {
-    renderSubject();
+  it("gives an exam that can be taken its questions, time, and passages", async () => {
+    await renderSubject();
 
     expect(screen.getByTestId("exam-subject-item-THEO-01-01")).toHaveTextContent(
       /15 questions.*8–12 min.*3 passages/,
     );
   });
 
-  it("says an exam not yet written isn't available yet", () => {
-    renderSubject();
+  it("says an exam not yet written isn't available yet", async () => {
+    await renderSubject();
 
     expect(screen.getByTestId("exam-subject-item-THEO-01-02")).toHaveTextContent(
       /Not available yet/,
     );
   });
 
-  it("opens an exam's overview", () => {
-    renderSubject();
+  it("opens an exam's overview", async () => {
+    await renderSubject();
 
-    fireEvent.press(screen.getByTestId("exam-subject-item-THEO-01-01"));
+    await fireEvent.press(screen.getByTestId("exam-subject-item-THEO-01-01"));
 
     expect(mockPush).toHaveBeenCalledWith(examOverviewHref("THEO-01-01"));
   });
 
   describe("where the learner stands", () => {
-    it("marks the first exam as where to start, on a first visit", () => {
-      renderSubject();
+    it("marks the first exam as where to start, on a first visit", async () => {
+      await renderSubject();
 
       expect(screen.getByTestId("exam-subject-item-THEO-01-01-next")).toHaveTextContent(
         "Start here",
       );
     });
 
-    it("says how far through an exam under way is, and marks it to continue", () => {
-      renderSubject(withExamAttempt(INITIAL_STATE, { attemptId: "attempt-open-1" }));
+    it("says how far through an exam under way is, and marks it to continue", async () => {
+      await renderSubject(withExamAttempt(INITIAL_STATE, { attemptId: "attempt-open-1" }));
 
       expect(screen.getByTestId("exam-subject-item-THEO-01-01")).toHaveTextContent(
         /In progress · 0 of 15 answered/,
@@ -100,8 +100,8 @@ describe("ExamSubjectScreen", () => {
       expect(screen.getByTestId("exam-subject-item-THEO-01-01-next")).toHaveTextContent("Continue");
     });
 
-    it("gives the last score once one's submitted, and marks nothing left to take", () => {
-      renderSubject(
+    it("gives the last score once one's submitted, and marks nothing left to take", async () => {
+      await renderSubject(
         withExamAttempt(INITIAL_STATE, {
           attemptId: "attempt-done-1",
           completedResult: theologyExamResult({}),
@@ -114,25 +114,25 @@ describe("ExamSubjectScreen", () => {
   });
 
   describe("as a syllabus", () => {
-    it("sets its exams out as a course, taken in order", () => {
-      renderSubject();
+    it("sets its exams out as a course, taken in order", async () => {
+      await renderSubject();
 
       expect(screen.getByText("Four exams · taken in order, each going deeper")).toBeVisible();
     });
 
-    it("says what each exam that can be taken will have the learner able to do", () => {
-      renderSubject();
+    it("says what each exam that can be taken will have the learner able to do", async () => {
+      await renderSubject();
 
       expect(screen.getByTestId("exam-subject-objectives")).toHaveTextContent(
         /Foundations · The Scriptures Received.*Identify major divisions/,
       );
     });
 
-    it("lists the passages to read, each opening in Safari", () => {
-      renderSubject();
+    it("lists the passages to read, each opening in Safari", async () => {
+      await renderSubject();
 
       expect(screen.getByTestId("exam-subject-reading-0")).toHaveTextContent("Luke 24:25-49");
-      fireEvent.press(screen.getByTestId("exam-subject-reading-0"));
+      await fireEvent.press(screen.getByTestId("exam-subject-reading-0"));
 
       expect(openPassageLink).toHaveBeenCalledWith(
         "https://www.biblegateway.com/passage/?search=Luke%2024%3A25-49&version=KJV",
@@ -140,8 +140,8 @@ describe("ExamSubjectScreen", () => {
     });
   });
 
-  it("says what's due for review on an exam, once some was missed", () => {
-    renderSubject(
+  it("says what's due for review on an exam, once some was missed", async () => {
+    await renderSubject(
       withExamAttempt(INITIAL_STATE, {
         attemptId: "attempt-missed-1",
         completedResult: theologyExamResult({ incorrectQuestionIds: ["THEO-01-01-Q08"] }),
@@ -153,17 +153,17 @@ describe("ExamSubjectScreen", () => {
     );
   });
 
-  it("says so when it hasn't the subject", () => {
+  it("says so when it hasn't the subject", async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ subjectId: "THEO-99" });
-    renderSubject();
+    await renderSubject();
 
     expect(screen.getByTestId("exam-subject-unavailable")).toBeVisible();
   });
 
-  it("goes back to the books", () => {
-    renderSubject();
+  it("goes back to the books", async () => {
+    await renderSubject();
 
-    fireEvent.press(screen.getByTestId("exam-subject-back-button"));
+    await fireEvent.press(screen.getByTestId("exam-subject-back-button"));
 
     expect(mockBack).toHaveBeenCalledTimes(1);
   });

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@tests/helpers/render";
-import { useIsFocused, useRouter } from "expo-router";
+import { useIsFocused, useNavigation, useNavigationContainerRef, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 import { House, LibraryBig } from "lucide-react-native";
 
@@ -12,6 +12,8 @@ jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
   useIsFocused: jest.fn(),
+  useNavigation: jest.fn(),
+  useNavigationContainerRef: jest.fn(),
 }));
 
 const mockPush = jest.fn<void, [ExpoRouter.Href]>();
@@ -19,6 +21,15 @@ const mockNavigate = jest.fn();
 
 beforeEach(() => {
   jest.mocked(useIsFocused).mockReturnValue(true);
+  // The root stack that holds the tabs, with nothing over them.
+  jest.mocked(useNavigation).mockReturnValue({
+    getState: () => ({ index: 0, routes: [{ name: "(tabs)" }] }),
+  });
+  jest
+    .mocked(useNavigationContainerRef)
+    .mockReturnValue({ dispatch: jest.fn() } as unknown as ReturnType<
+      typeof useNavigationContainerRef
+    >);
   jest
     .mocked(useRouter)
     .mockReturnValue({ push: mockPush } as unknown as ReturnType<typeof useRouter>);
@@ -53,43 +64,43 @@ function makeProps(): AppTabBarProps {
   };
 
   return {
-    state: { index: 0, routes } as unknown as TabBarProps["state"],
+    state: { index: 0, routes },
     descriptors: descriptors as unknown as TabBarProps["descriptors"],
-    navigation: {
-      navigate: mockNavigate,
+    emitter: {
       emit: jest.fn().mockReturnValue({ defaultPrevented: false }),
-    } as unknown as TabBarProps["navigation"],
+    },
+    navigateToTab: mockNavigate,
     insets: { top: 0, bottom: 0, left: 0, right: 0 },
   };
 }
 
 describe("AppTabBar", () => {
-  it("labels its floating button New plan", () => {
-    render(<AppTabBar {...makeProps()} />);
+  it("labels its floating button New plan", async () => {
+    await render(<AppTabBar {...makeProps()} />);
 
     expect(screen.getByTestId("tab-bar-fab")).toHaveAccessibleName("New plan");
   });
 
-  it("opens Paste Sermon when the floating button is pressed", () => {
-    render(<AppTabBar {...makeProps()} />);
+  it("opens Paste Sermon when the floating button is pressed", async () => {
+    await render(<AppTabBar {...makeProps()} />);
 
-    fireEvent.press(screen.getByTestId("tab-bar-fab"));
+    await fireEvent.press(screen.getByTestId("tab-bar-fab"));
 
     expect(mockPush).toHaveBeenCalledWith("/(plan-creation)/paste-sermon");
   });
 
-  it("gives tap feedback when the floating button is pressed", () => {
-    render(<AppTabBar {...makeProps()} />);
+  it("gives tap feedback when the floating button is pressed", async () => {
+    await render(<AppTabBar {...makeProps()} />);
 
-    fireEvent.press(screen.getByTestId("tab-bar-fab"));
+    await fireEvent.press(screen.getByTestId("tab-bar-fab"));
 
     expect(tapFeedback).toHaveBeenCalledTimes(1);
   });
 
-  it("gives tap feedback when a tab is pressed", () => {
-    render(<AppTabBar {...makeProps()} />);
+  it("gives tap feedback when a tab is pressed", async () => {
+    await render(<AppTabBar {...makeProps()} />);
 
-    fireEvent.press(screen.getByTestId("tab-plans"));
+    await fireEvent.press(screen.getByTestId("tab-plans"));
 
     expect(tapFeedback).toHaveBeenCalledTimes(1);
   });

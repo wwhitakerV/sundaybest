@@ -16,20 +16,28 @@ describe("the tab bar button's spring", () => {
 describe("the capsule and the floating button's room", () => {
   const ROOM = 76;
 
-  function capsule(taken: number) {
-    return renderHook(() =>
+  async function capsule(taken: number) {
+    const { result } = await renderHook(() =>
       useTabBarMinimize(false, false, 300, 54, {
         room: ROOM,
         taken: { value: taken } as SharedValue<number>,
       }),
-    ).result.current.capsuleStyle;
+    );
+    return result.current.capsuleStyle;
   }
 
-  it("leaves the floating button its room while it's there", () => {
-    expect(capsule(0)).toMatchObject({ width: 300, marginRight: ROOM });
+  it("leaves the floating button its room while it's there", async () => {
+    expect(await capsule(0)).toMatchObject({ width: 300, marginRight: ROOM });
   });
 
-  it("takes the button's room once it's gone: the tabs run the bar's full width", () => {
-    expect(capsule(1)).toMatchObject({ width: 300 + ROOM, marginRight: 0 });
+  it("takes the button's room once it's gone: the tabs run the bar's full width", async () => {
+    expect(await capsule(1)).toMatchObject({ width: 300 + ROOM, marginRight: 0 });
+  });
+
+  // The button's spring overshoots as it comes and goes; followed, the capsule
+  // bounced a second time on top of its own bounce opening.
+  it("never follows the button's spring past its room: only the capsule's own spring bounces", async () => {
+    expect(await capsule(-0.1)).toMatchObject({ width: 300, marginRight: ROOM });
+    expect(await capsule(1.1)).toMatchObject({ width: 300 + ROOM, marginRight: 0 });
   });
 });

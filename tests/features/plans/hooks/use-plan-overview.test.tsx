@@ -21,6 +21,8 @@ jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
   useLocalSearchParams: jest.fn(),
+  // The overview's shown, outside a route tree here.
+  useIsFocused: () => true,
 }));
 
 const mockPush = jest.fn<void, [ExpoRouter.Href]>();
@@ -40,7 +42,7 @@ async function renderOverview(
 ) {
   const seen = servePlans(plans);
   jest.mocked(useLocalSearchParams).mockReturnValue(params);
-  const view = renderHook(() => usePlanOverview());
+  const view = await renderHook(() => usePlanOverview());
   await waitFor(() => expect(view.result.current.loading).toBe(false));
   return { ...view, seen };
 }
@@ -63,10 +65,10 @@ beforeEach(() => {
 });
 
 describe("usePlanOverview", () => {
-  it("finds no plan when there is no planId", () => {
+  it("finds no plan when there is no planId", async () => {
     servePlans([ACTIVE]);
     jest.mocked(useLocalSearchParams).mockReturnValue({});
-    const { result } = renderHook(() => usePlanOverview());
+    const { result } = await renderHook(() => usePlanOverview());
 
     expect(result.current.found).toBe(false);
   });
@@ -76,7 +78,7 @@ describe("usePlanOverview", () => {
     jest
       .mocked(useLocalSearchParams)
       .mockReturnValue({ planId: "00000000-0000-4000-8000-00000000dead" });
-    const { result } = renderHook(() => usePlanOverview());
+    const { result } = await renderHook(() => usePlanOverview());
 
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.found).toBe(false);
@@ -90,7 +92,7 @@ describe("usePlanOverview", () => {
       planId: ACTIVE.id,
       continueLabel: "Continue Day 2",
       continueWaiting: false,
-      selected: { continue: { label: "Continue · Reflect", waiting: false, opens: "reflect" } },
+      selected: { continue: { label: "Continue · Devotion", waiting: false, opens: "read" } },
     });
   });
 
@@ -119,7 +121,7 @@ describe("usePlanOverview", () => {
   it("picks another day", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).pickDay(1));
+    await act(() => found(result).pickDay(1));
 
     expect(found(result).selectedNumber).toBe(1);
   });
@@ -127,7 +129,7 @@ describe("usePlanOverview", () => {
   it("opens the current day's study at its next step with openCurrentDay", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).openCurrentDay());
+    await act(() => found(result).openCurrentDay());
 
     expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 2, "read"));
   });
@@ -142,7 +144,7 @@ describe("usePlanOverview", () => {
     });
     const { result } = await renderOverview({ planId: partway.id }, [partway]);
 
-    act(() => found(result).openCurrentDay());
+    await act(() => found(result).openCurrentDay());
 
     expect(mockPush).toHaveBeenCalledWith(studyHref(partway.id, 2, "reflect"));
   });
@@ -157,7 +159,7 @@ describe("usePlanOverview", () => {
     });
     const { result } = await renderOverview({ planId: studied.id }, [studied]);
 
-    act(() => found(result).openCurrentDay());
+    await act(() => found(result).openCurrentDay());
 
     expect(mockPush).toHaveBeenCalledWith(quickCheckHref(studied.id, 2));
   });
@@ -165,9 +167,9 @@ describe("usePlanOverview", () => {
   it("picks a day not open yet, rather than opening it, with openCurrentDay", async () => {
     const waiting = aPlan({ seed: 1, lengthDays: 6, completedDays: 1, currentDayStatus: "locked" });
     const { result } = await renderOverview({ planId: waiting.id }, [waiting]);
-    act(() => found(result).pickDay(1));
+    await act(() => found(result).pickDay(1));
 
-    act(() => found(result).openCurrentDay());
+    await act(() => found(result).openCurrentDay());
 
     expect(mockPush).not.toHaveBeenCalled();
     expect(found(result).selectedNumber).toBe(2);
@@ -175,9 +177,9 @@ describe("usePlanOverview", () => {
 
   it("opens the selected day's study at one of its steps", async () => {
     const { result } = await renderOverview();
-    act(() => found(result).pickDay(1));
+    await act(() => found(result).pickDay(1));
 
-    act(() => found(result).openStep("read"));
+    await act(() => found(result).openStep("read"));
 
     expect(mockPush).toHaveBeenCalledWith(studyHref(ACTIVE.id, 1, "read"));
   });
@@ -185,7 +187,7 @@ describe("usePlanOverview", () => {
   it("opens the selected day's Quick Check from its Quick Check step", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).openStep("quickCheck"));
+    await act(() => found(result).openStep("quickCheck"));
 
     expect(mockPush).toHaveBeenCalledWith(quickCheckHref(ACTIVE.id, 2));
   });
@@ -194,7 +196,7 @@ describe("usePlanOverview", () => {
     const notStarted = aPlan({ seed: 2, status: "ready", lengthDays: 3 });
     const { result, seen } = await renderOverview({ planId: notStarted.id }, [notStarted]);
 
-    act(() => found(result).openStep("read"));
+    await act(() => found(result).openStep("read"));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(studyHref(notStarted.id, 1, "read")));
     expect(seen).toContainEqual(
@@ -205,7 +207,7 @@ describe("usePlanOverview", () => {
   it("goes back to the page it was opened from with goBack, as iOS's Back does", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).goBack());
+    await act(() => found(result).goBack());
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
@@ -216,7 +218,7 @@ describe("usePlanOverview haptics", () => {
   it("gives a selection haptic, not a tap, when another day is picked", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).pickDay(1));
+    await act(() => found(result).pickDay(1));
 
     expect(haptics.selectionFeedback).toHaveBeenCalledTimes(1);
     expect(haptics.tapFeedback).not.toHaveBeenCalled();
@@ -225,7 +227,7 @@ describe("usePlanOverview haptics", () => {
   it("is silent when the day already picked is picked again", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).pickDay(2));
+    await act(() => found(result).pickDay(2));
 
     expect(haptics.selectionFeedback).not.toHaveBeenCalled();
     expect(haptics.tapFeedback).not.toHaveBeenCalled();
@@ -234,7 +236,7 @@ describe("usePlanOverview haptics", () => {
   it("taps as openCurrentDay opens the study", async () => {
     const { result } = await renderOverview();
 
-    act(() => found(result).openCurrentDay());
+    await act(() => found(result).openCurrentDay());
 
     expect(haptics.tapFeedback).toHaveBeenCalledTimes(1);
   });
@@ -243,21 +245,21 @@ describe("usePlanOverview haptics", () => {
 describe("usePlanOverview's More menu", () => {
   const more = (result: { current: Overview }) => found(result).more;
 
-  it("is closed at first, opens on show(), and closes on close()", async () => {
+  it("keeps About this plan closed at first, opens it on show(), and closes it on close()", async () => {
     const { result } = await renderOverview();
-    expect(more(result).open).toBe(false);
+    expect(found(result).aboutSheet.open).toBe(false);
 
-    act(() => more(result).show());
-    expect(more(result).open).toBe(true);
+    await act(() => found(result).aboutSheet.show());
+    expect(found(result).aboutSheet.open).toBe(true);
 
-    act(() => more(result).close());
-    expect(more(result).open).toBe(false);
+    await act(() => found(result).aboutSheet.close());
+    expect(found(result).aboutSheet.open).toBe(false);
   });
 
   it("offers the reminder, how it's made, and reset, in that order", async () => {
     const { result } = await renderOverview();
 
-    expect(more(result).items.map((item) => item.label)).toEqual([
+    expect(more(result).map((item) => item.label)).toEqual([
       "Daily reminder",
       "How plans are made",
       "Reset plan",
@@ -267,7 +269,7 @@ describe("usePlanOverview's More menu", () => {
   it("opens the daily reminder over the plan, in its own tab, with no haptic", async () => {
     const { result } = await renderOverview();
 
-    act(() => more(result).items[0]?.select());
+    await act(() => more(result)[0]?.select());
 
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/plans/daily-reminder");
     expect(haptics.selectionFeedback).not.toHaveBeenCalled();
@@ -277,7 +279,7 @@ describe("usePlanOverview's More menu", () => {
   it("opens how plans are made over the plan, in its own tab, with no haptic", async () => {
     const { result } = await renderOverview();
 
-    act(() => more(result).items[1]?.select());
+    await act(() => more(result)[1]?.select());
 
     expect(mockPush).toHaveBeenCalledWith("/(tabs)/plans/how-plans-are-made");
     expect(haptics.selectionFeedback).not.toHaveBeenCalled();
@@ -288,7 +290,7 @@ describe("usePlanOverview's More menu", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const { result, seen } = await renderOverview();
 
-    act(() => more(result).items[2]?.select());
+    await act(() => more(result)[2]?.select());
 
     expect(alert).toHaveBeenCalledWith(
       "Reset this plan?",
@@ -298,7 +300,7 @@ describe("usePlanOverview's More menu", () => {
     expect(seen.some(({ path }) => path.endsWith("/reset"))).toBe(false);
 
     const buttons = alert.mock.calls[0]?.[2] ?? [];
-    act(() => buttons.find((button) => button.text === "Reset")?.onPress?.());
+    await act(() => buttons.find((button) => button.text === "Reset")?.onPress?.());
 
     await waitFor(() =>
       expect(seen).toContainEqual(
@@ -311,9 +313,9 @@ describe("usePlanOverview's More menu", () => {
     const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const { result, seen } = await renderOverview();
 
-    act(() => more(result).items[2]?.select());
+    await act(() => more(result)[2]?.select());
     const buttons = alert.mock.calls[0]?.[2] ?? [];
-    act(() => buttons.find((button) => button.text === "Cancel")?.onPress?.());
+    await act(() => buttons.find((button) => button.text === "Cancel")?.onPress?.());
 
     expect(seen.some(({ path }) => path.endsWith("/reset"))).toBe(false);
     expect(buttons.find((button) => button.text === "Reset")?.style).toBe("destructive");

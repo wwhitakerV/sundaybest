@@ -44,25 +44,25 @@ describe("readPowerState", () => {
 describe("usePowerState", () => {
   afterEach(() => jest.resetModules());
 
-  it("reads the phone's battery through expo-battery", () => {
-    jest.isolateModules(() => {
+  it("reads the phone's battery through expo-battery", async () => {
+    await jest.isolateModulesAsync(async () => {
       jest.doMock("@/core/device/battery-module", () => ({
         loadBatteryModule: () => ({ usePowerState: () => raw({ batteryState: 2 }) }),
       }));
       const { usePowerState } = jest.requireActual<typeof Battery>("@/core/device/battery");
 
-      const { result } = renderHook(() => usePowerState());
+      const { result } = await renderHook(() => usePowerState());
 
       expect(result.current).toEqual({ level: 82, charging: true, full: false, lowPower: false });
     });
   });
 
-  it("is nothing on a build without the battery module, rather than failing", () => {
-    jest.isolateModules(() => {
+  it("is nothing on a build without the battery module, rather than failing", async () => {
+    await jest.isolateModulesAsync(async () => {
       jest.doMock("@/core/device/battery-module", () => ({ loadBatteryModule: () => null }));
       const { usePowerState } = jest.requireActual<typeof Battery>("@/core/device/battery");
 
-      const { result } = renderHook(() => usePowerState());
+      const { result } = await renderHook(() => usePowerState());
 
       expect(result.current).toBeNull();
     });

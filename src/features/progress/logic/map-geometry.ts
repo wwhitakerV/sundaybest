@@ -1,4 +1,4 @@
-import { OLD_TESTAMENT_BOOKS } from "./bible-books";
+import { OLD_TESTAMENT_BOOKS } from "@/entities/scripture";
 
 /** How many books the map holds. */
 export const MAP_BOOKS = 66;

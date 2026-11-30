@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import Animated, { type AnimatedStyle } from "react-native-reanimated";
 
-import { radius, space, useTheme } from "@/theme";
+import { radius, space } from "@/theme";
 import { Button } from "@/ui/atoms/Button";
 import { DoubleRule } from "@/ui/atoms/DoubleRule";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
@@ -18,14 +18,6 @@ import { SFProBody } from "@/ui/typography/SFProBody";
 
 /** The sermon's artwork: its corners softened, never a card round it. */
 export const FEATURE_ARTWORK_RADIUS = radius[16];
-
-/** Its side rules: as thick as the page's own rule they meet. */
-const SIDE_RULE = 1;
-/**
- * With side rules, how much wider than the page's column it runs each side; its content is set
- * back in by as much, so it keeps the column — only its rules sit out in the margin.
- */
-export const FEATURE_SIDE_INSET = space[14];
 
 /** A plan, featured: what it's called, where it stands, and the way on. */
 type FeaturedPlan = {
@@ -66,12 +58,6 @@ export type PlanFeatureProps = {
   action?: FeaturePart & { shown?: boolean };
   /** Its head — the double rule and its labels — as the page moves it (Home's dissolves with its words as it scrolls). */
   head?: FeaturePart;
-  /**
-   * Light rules down its sides, from the double rule's ends to the page's rule after it, this far
-   * below its foot — so the two rules and the sides close it as one piece. It runs 14pt out into
-   * the page's margin each side, its content keeping the column. They move with its head.
-   */
-  sides?: { below: number };
   testIDs: { root: string; title: string; standing: string; today: string; action: string };
 };
 
@@ -85,9 +71,8 @@ export type PlanFeatureProps = {
  *
  * It opens as a newspaper's feature does: a heavy rule over a fine one in
  * ink (`DoubleRule`), and under it its label in the accent (it's the study
- * under way) with where it stands opposite. The page's own rule after it
- * closes it; with `sides`, light rules (`frameRule`) run down from
- * the double rule's ends to meet it, so it reads as one piece.
+ * under way) with where it stands opposite. It stands open in the page's
+ * column: no rules down its sides or under it.
  *
  * Two sections in one feature, looking as one: its content (the artwork and
  * its words), which the page makes a way into the plan (`frameContent`), and
@@ -102,10 +87,8 @@ export function PlanFeature({
   words,
   action,
   head,
-  sides,
   testIDs,
 }: PlanFeatureProps) {
-  const theme = useTheme();
   const artwork = <VideoThumbnail uri={plan.thumbnailUrl} style={styles.artwork} />;
   const actionShown = action?.shown ?? true;
   const content = (
@@ -117,22 +100,10 @@ export function PlanFeature({
   );
 
   return (
-    <View testID={testIDs.root} style={[styles.feature, sides && styles.inset]}>
-      {sides && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.sides,
-            { bottom: -sides.below, borderColor: theme.colors.frameRule },
-            head?.style,
-          ]}
-        />
-      )}
+    <View testID={testIDs.root} style={styles.feature}>
       <Animated.View onLayout={head?.onLayout} style={head?.style}>
         <View ref={head?.ref} collapsable={false} style={styles.head}>
-          <View style={sides && styles.outset}>
-            <DoubleRule testID={`${testIDs.root}-rule`} />
-          </View>
+          <DoubleRule testID={`${testIDs.root}-rule`} />
           <View style={styles.labels}>
             <MonoLabel variant="labelTracked" tone="accent" numberOfLines={1}>
               {plan.label}
@@ -207,18 +178,6 @@ function FeatureWords({
 
 const styles = StyleSheet.create({
   feature: { gap: space[20] },
-  // Down both its edges from the top, to the page's rule below it (`bottom`, set by the page).
-  sides: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    borderLeftWidth: SIDE_RULE,
-    borderRightWidth: SIDE_RULE,
-  },
-  // Out into the page's margin, its content back in the column.
-  inset: { marginHorizontal: -FEATURE_SIDE_INSET, paddingHorizontal: FEATURE_SIDE_INSET },
-  outset: { marginHorizontal: -FEATURE_SIDE_INSET },
   // The rules, then its labels under them.
   head: { gap: space[12] },
   labels: { flexDirection: "row", justifyContent: "space-between", gap: space[12] },

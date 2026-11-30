@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { statusBarLayout } from "@/features/status-bar";
+import { opensAtItsFinish } from "@/entities/plan";
 import { headerEntranceLayout } from "@/ui/header-entrance/HeaderEntranceScope";
 
 /**
@@ -17,6 +18,14 @@ export default function PlanSearchLayout() {
       screenOptions={{ headerShown: false }}
       screenLayout={headerEntranceLayout}
       layout={statusBarLayout}
-    />
+    >
+      {/* A finished plan's overview, slipped in under Plan complete, arrives without its push. */}
+      <Stack.Screen
+        name="[planId]"
+        options={({ route }) => ({
+          animation: opensAtItsFinish(route.params) ? "none" : "default",
+        })}
+      />
+    </Stack>
   );
 }

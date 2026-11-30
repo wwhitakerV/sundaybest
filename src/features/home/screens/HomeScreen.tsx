@@ -8,9 +8,9 @@ import { FLOATING_NAV_BAR_CLEARANCE } from "@/ui/organisms/floatingNavBar";
 import { HomeSkeleton } from "../components/HomeSkeleton";
 import { ArtworkFlight } from "../components/ArtworkFlight";
 import { DailyGame } from "../components/DailyGame";
-import { FEATURE_SIDE_INSET } from "@/entities/plan";
 import { FeaturedStudy } from "../components/FeaturedStudy";
-import { HOME_SECTION_GAP, STUDY_FOOT } from "../components/home-sections";
+import { useSculptureGalleryMenu } from "@/features/progress";
+import { HOME_SECTION_GAP } from "../components/home-sections";
 import { StudyBar } from "../components/StudyBar";
 import { useDailyRise } from "../hooks/use-daily-rise";
 import { useStudyScroll } from "../hooks/use-study-scroll";
@@ -35,7 +35,10 @@ import { useHideTabBar } from "@/ui/organisms/tab-bar/tab-bar-accessory";
  * beyond the page: its brush's dry start is cut away, its S still clear of
  * the edge.
  */
-const WORDMARK_BLEED = 12;
+const WORDMARK_BLEED = 15;
+
+/** The date, set 2pt in from the page's right edge: optically in line with the column under it. */
+const DATE_NUDGE = 2;
 
 /** A header action's 44pt tap target — the masthead row keeps it. */
 const HEADER_HEIGHT = controlHeight.hitTarget;
@@ -58,6 +61,7 @@ export function HomeScreen() {
   const welcome = useWelcomeEntrance(view.onboarding);
   // Development builds: Home's states and the welcome's replay, in the developer menu.
   useHomeDevMenu(welcome.replay);
+  useSculptureGalleryMenu();
   const mastheadShown = !view.onboarding || reached(welcome.phase, "masthead");
   const wordmarkRise = useRiseIn(mastheadShown);
   const dateRise = useRiseIn(mastheadShown, motion.welcome.staggerMs);
@@ -132,7 +136,7 @@ export function HomeScreen() {
             contentContainerStyle={[styles.content, view.startHere && styles.startHere]}
             showsVerticalScrollIndicator={false}
           >
-            <Arrive from="below" order={1}>
+            <Arrive from="below" order={1} onSettled={studyScroll.onArrived}>
               <SkeletonHandoff
                 testID="home-handoff"
                 pending={view.loading}
@@ -158,12 +162,8 @@ export function HomeScreen() {
                 ) : (
                   <StartHereHero onAddSermon={view.addSermon} />
                 )}
-                {/* Under the study, as wide as its frame, so its side rules meet this one's ends. */}
-                <Divider
-                  testID="home-game-rule"
-                  framing={Boolean(view.active)}
-                  style={view.active && styles.studyRule}
-                />
+                {/* A rule between the two sections, as between the game and the verse. */}
+                <Divider testID="home-game-rule" />
                 <DailyGame {...dailyGame} scrolled={studyScroll.scrolled} />
                 {/* A rule between the two sections, as a page sets apart its next story. */}
                 {view.verse && <Divider testID="home-section-rule" />}
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   // The wordmark comes in from beyond the screen's left edge: the header's inset is the date's alone.
   wordmark: { marginLeft: -(PAGE_INSET + WORDMARK_BLEED) },
   // When the row is tight, the date gives way; the wordmark never does.
-  dateSlot: { flexShrink: 1 },
+  dateSlot: { flexShrink: 1, marginRight: DATE_NUDGE },
   date: { flexShrink: 1, paddingBottom: space[2] },
   scroll: {
     flex: 1,
@@ -237,8 +237,6 @@ const styles = StyleSheet.create({
   home: {
     gap: HOME_SECTION_GAP,
   },
-  // As wide as the study's frame, and close under its Continue: the frame's foot.
-  studyRule: { marginHorizontal: -FEATURE_SIDE_INSET, marginTop: STUDY_FOOT - HOME_SECTION_GAP },
 
   onboarding: { flex: 1 },
 });

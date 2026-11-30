@@ -130,10 +130,11 @@ STUDIED · SINCE MARCH 2026`), never a goal or a streak.
   ADR 0051), as simple as it can be: nothing on it is decoration. Opened
   with a plain push, never a zoom. A `ScrollScreen` `fixed` under the app's
   header: Back, the day centred, and at the right the sermon's artwork
-  (`SermonHeaderThumb`: 40pt tall, a little under a header button so it sits in the header, 16:9, its hairline edge),
+  (`SermonHeaderThumb`: 44pt tall framed, a little under a header button so it sits in the header, 16:9, in a thin light ring that says it can be tapped — `FramedThumbnail` `tappable`, 1pt, 4pt inside; no badge),
   which opens About this plan (`PlanAboutSheet`) — the plan's home, only its
   grabber at the top: the sermon's art across its width (where the sermon will
-  play), its title and channel beneath; then the accent rule and "About this
+  play), its title and channel beneath, and a black "Share this plan" (sharing
+  is to come); then the accent rule and "About this
   plan" in the serif, the overview in ink, Scriptures referenced as one line
   in tracked capitals, and key takeaways; and apart at the end, "Reset plan"
   as plain text, asked first. Fixed at its foot, under a hairline running the
@@ -270,11 +271,12 @@ beats polished. The first time it comes into view in a session it plays
 once (`useKeyArtReveal`, `motion.keyArtReveal`): the fingertip paints the
 scribble on (the painted board revealed over its bare twin), then the
 stickers slap on one by one; then it's still. Never under Reduce Motion,
-and never on a loop. The card is flat on the page and square — no edge, no shadow, no corners,
+and never on a loop. The card is flat on the page — no edge, no shadow — its art's corners the
+plan artwork's (`FEATURE_ARTWORK_RADIUS`, 16) so Home's two pictures match,
 its words in line with the page's (`Card` `feature`, `edge={false}`) — its
 board drawn with extra sky over its line, so its top breathes (the board's
-own sky, never a band laid over it). Under the art, "DAILY TRIVIA GAME" in red
-capitals, then "RISE" large (`DisplayTitle` `page`) with a
+own sky, never a band laid over it). Over the card, the section's label,
+"DAILY TRIVIA GAME" in red, today's number opposite; under the art, "RISE" large (`DisplayTitle` `page`) with a
 red "30 SEC" sticker, one line, and **one button** — "How to play" until
 the practice round's done, then "Play today's six", then "See your result"
 (soft, today's board in the art, no callouts). Once learned, "How to play"
@@ -320,7 +322,20 @@ Three rules, the ones Apple's own apps keep:
   Back returns there; a setting opened from a plan opens over the plan.
   Leaving a study, Day complete's Done and Plan complete's close included,
   slides it away to where it was started. Never send someone to another tab's
-  stack. Build the link with `@/entities/tabs` (`placePlanHref`,
+  stack. A finished plan opens at Plan complete over its overview, so its
+  close leaves the reader on the overview (`openPlanHrefs`). Both are pushed
+  in the one tap — the overview first, with no animation, then Plan complete,
+  fading in (the study's fade, from the same ask on its link:
+  `studyOpensAtItsFinish`) — so that fade is the only movement seen. A
+  `Stack.Screen`'s `name` is the route's file path in its folder: a page
+  that's a folder's `index.tsx` is `[planId]/index`, never `[planId]` — a
+  wrong name is silently ignored. iOS holds a covered
+  tab's push back until the full-screen modal over it closes; that's why the
+  overview's push must be unanimated (its route's `animation: "none"`, from
+  its `finish` param, dropped once it's shown: `useDropFinishWhenShown`).
+  Never push an animated page under a full-screen modal in the same tap: it
+  slides in after the modal closes. Build
+  the link with `@/entities/tabs` (`placePlanHref`, `openPlanHrefs`,
   `placePageHref`, `placePrivacyTopicHref`) and where the reader is from
   `useFocusedPlace(PLACE_ROUTES)` (`toPlace`) — see `src/app/README.md` for
   the routes this needs.
@@ -340,7 +355,7 @@ Three rules, the ones Apple's own apps keep:
 - **A page's title says how it opened.** Pushed in a stack (The Word, Your
   words, the Quick Check page, Settings' pages): `ScreenHeader` — Back, and the
   title small beside it. Zoomed or slid up over everything (All reflections,
-  All Quick Checks, Weeks): a large title and Close (`ListSearchHeader`), its
+  Weeks): a large title and Close (`ListSearchHeader`), its
   search beside the close once the list has earned one.
 - **The tab bar stays under a half sheet,** as iOS's does — it's there the
   moment the sheet slides away. It steps away only for a full-screen page or
@@ -373,7 +388,7 @@ into the reader's needs, and a short list has no clutter:
 | Plans              | full screen, the server's (`/plan-search`) | 2 plans         |
 | All reflections    | in place, on the keyboard                  | 2 reflections   |
 | Weeks              | in place, on the keyboard                  | 8 weeks         |
-| All Quick Checks   | in place, on the keyboard                  | 10 Quick Checks |
+| Quick Check        | in place, on the keyboard                  | 10 Quick Checks |
 | New Plan's sermons | always — it's how a sermon is found        | —               |
 
 Once a list has offered search, it always does, though the list shrinks
@@ -448,9 +463,14 @@ These hold on every screen; a screen that breaks one is unfinished.
 - **Both ends fade, the same way everywhere.** See Scrolling pages: the
   header over a `TopFade`, the way on in the dock on the tab bar's tint. A
   custom floating bar uses `FloatingBar` or `DockTint`, never its own fade.
-- **Navigation never waits on the network.** Warm what the reader is about to
-  open (`usePrefetch` in `@/core/api/prefetch`): a plan from its list, a day
-  from its plan.
+- **Navigation never waits on the network.** The launch warms everything a
+  main page or plan page reads (`LaunchWarmup`, ADR 0058): every plan's
+  details and the phone's answers for it, Progress's lists, the remembered
+  planets and plans opened. All of it is kept for the session and refreshed
+  as the app comes back to the front. Every tab is built behind Home at launch
+  (`lazy: false`). A page reading a new kind of data gets an options factory
+  shared with the warm-up. Warm what the reader is about to open beyond that
+  (`usePrefetch` in `@/core/api/prefetch`): a day from its plan.
 - **Images go through `expo-image`** (`VideoThumbnail` for artwork), cached in
   memory and on disk; artwork about to be seen is warmed with `prefetchImages`
   (`@/core/images`).
@@ -599,16 +619,34 @@ Settings' weight. Medium is for titles and headings; semibold only on buttons.
 
 ## Progress
 
-**Being redesigned (Nov 2026).** Progress's top is now the featured plan on a
-light card (`PlanFeature`): its dates, title and church, and SundayBest's
-plan object (`PlanObject`, the user's own art in
-`assets/images/progress/plan-object.png`) — a rough white form whose edge is
-lit by a fine red light, clockwise from the top, as far as the plan's done
-(each day an equal share, each of its steps a share of that: `litShare`). The
-object never changes; only its light does. The light breathes and its shadow
-drifts very slowly, still under Reduce Motion. "Explore your week" and ↗ lead
-to Week in Review, not built yet. The week strip and day panel below are no
-longer on the page; what follows describes the rest as it was.
+Progress is "Progress.", then the reader's
+plans as a shelf of small artworks to pick from (`PlanShelf`, its room kept
+empty with one plan), then the plan shown, straight on the page
+(`PlanFeature`): its title and church (room always kept for two lines and
+one, so nothing below moves), SundayBest's plan object centred and as large
+as the screen allows (`PlanetRoom`) — the same size for every plan — then
+its foot: "1 of 7 days explored" ("3/3 • You're finished" once it's done)
+and a black "What you covered →", its arrow drifting right and back without
+end, as Day complete's chevron does (`ExploreFoot`, `useArrowDrift`; Week
+in Review, not built yet). The shelf's plan shown is ringed in black
+(`FramedThumbnail` `picked`). The three rows sit at the
+foot, on no card.
+
+**The plan object is the plan's own** (ADR 0057; `usePlanPlanet`,
+`planSculpture` in `@/entities/sculpture`): a white plaster planet turning
+about once every 90 seconds, lit from the upper left; each step finished
+grows that day's carvings, and the words cut round it are each day's
+Scripture references and its title — or, once a reflection's written for
+the day, the reflection in the title's place. Its shell cracks as the plan
+goes on and breaks open when it's finished, over 2 seconds: the pieces part
+— spreading further across into the page's spare width, up to a fifth wider
+(`spreadFor`) — a red mist, and the cross rises from below and settles. Its
+edge is lit red as far as the plan's done. **Each plan plays only what
+hasn't been seen** (`usePlanetsSeen`): the phone remembers how each planet
+last looked anywhere, and Progress plays from there — carvings, letters,
+cracks and the red line together, at its own calm pace — once, then rests.
+Coming from Day complete there's nothing new, so it simply sits there; a
+plan never seen rests. Still under Reduce Motion. What follows describes the rest as it was.
 
 Progress is a week of study (`/v1/me/week`), built only from the app's own
 parts: the week's head (source and dates in the tracked mono label, the title
@@ -706,57 +744,130 @@ no swipe down, the zoom's included, ever dismisses it
 keyboard up, a drag only puts the keyboard away. The notebook taps
 (`tapFeedback`) as it opens the list.
 
-Quick Check's row opens Quick Check (`/progress/quick-check`), built as Your
-words is, and saying what everything is. Its key is its count: a green dot
-"36 correct", an amber dot "12 to revisit" (each Quick Check's latest
-finished attempt only, from `/v1/me/quick-checks`). The grid (`RecallGrid`):
-each day's Quick Check a capsule (`QuickCheckCapsule`), a segment a question
-in order — green correct, amber missed, grey never answered — newest on the
-left, a hairline between days, a caret's room and its date (black) under
-each; dragged left to go further back (the back swipe held), both its edges
-fading (`SideFade`). A small solid red caret (`Play`, filled, turned down; "this one", 10pt) over the question
-in view; any segment tapped shows its question (one got right: "Correct" over the card, "You answered correctly" under a green mark, no "Correct answer" row); the row brings the one
-in view's capsule into sight; the question's card scrolls up into a rounded edge (`RoundedEdge`), as Your words' does, its title inset clear of it. The key: "36 correct", "19 to revisit", and the
-caret "Selected". (The dot blocks, `QuickCheckBlock`, are kept to bring
-back.) The question missed is one module on Settings'
-group card, a line between its parts: the plan by its artwork and two-line
-title; "You were asked"; "You answered" — an amber dot and amber label
-(`incorrect`) over their choice in black — and only what was wrong ("You didn't answer this one." in
-grey if they didn't); "Correct answer" — a green dot and green label; both answers in the
-Scripture face when they're Scripture's words (a verse to finish), else both
-in the reading face; and "Open Day 3's study" with
-a chevron. Over the card, in black, "To revisit · 1 of 12" — counted as the grid is read, newest first. Hung from the card (`ModuleActions`): a 12pt, 2pt-wide line (`borderStrong`) from its foot into the middle of each pill — an "Open Day 3" pill (`BookOpen`), "Retake" (`RotateCcw`, a fresh attempt, opening on its Quick Check's launch) beside it — pills in the card's fill and edge. It moves between misses by its dots. A list button
-(`ListChecks`) zooms out every Quick Check (`/quick-checks`), by plan (its artwork beside its name),
-each row its passage, "Day 3 · 2 to revisit" (or "All correct") and the
-day's capsule, small (`QuickCheckCapsule`), before its chevron — whether it's
-worth taking again, at a glance — opening its results; from ten, a search
-by plan or passage beside the close, as All reflections' is; only its close
-leaves. Progress's Quick Check row draws them the same: green and amber dots.
-Nothing missed says so plainly; before any, the empty state's ring round
-`ListChecks`. It opens on the most recent miss — the newest
-Quick Check's first missed question — its dot marked.
+Quick Check's row opens Quick Check (`/progress/quick-check`): a list, then
+a day's review — the drill-down iOS uses, every step a plain push, Back
+returning to where the reader was. **The list** (`QuickChecksScreen`):
+`ScreenHeader` (Back, "Quick Check", a search beside it from ten Quick
+Checks, its field on the keyboard); its picture first (`QuickCheckHero`): the
+whole Bible as 66 lines (`BibleLines`, in `@/entities/scripture`), always all
+of them, faint until marked, each book filled green with the questions got
+correct there and amber with those missed (each question at its own verse,
+else its day's passage) — a picture, not a control — and under it the facts
+in tracked capitals, `31 OF 40 CORRECT · 4 QUICK CHECKS`. Then each plan
+begun (never a sample or archived, only with Quick Checks) as a magazine's
+section (`QuickCheckPlanSection`): a hairline, its artwork small beside its
+name in tracked capitals, then every day in order, 1, 2, 3, straight on the
+white page with a divider between — no card. A plan with a Quick Check
+waiting to be taken comes first, then the one taken most lately. A day
+(`QuickCheckDayRow`) is one of: taken — its title, "Day 3 · Romans 5:1–5 · 2
+missed" (or "All correct"), its capsule small, a chevron, opening its review;
+ready to take — its title over `DAY 2 · READY TO TAKE` in red, and a black
+"Start" (`CompactButton`), the row and the button sliding its Quick Check
+up; under way — `IN PROGRESS`, "Continue"; waiting on its study ("Day 4 ·
+After the day's study") or its date ("Opens tomorrow", "Opens Friday", "Opens
+Oct 9") — quiet grey, a lock, never pressed. Opened over Plan complete
+(`/study/[planId]/recall`), only that plan, its reviews opening there.
+**The review** (`QuickCheckReviewScreen`, `quickCheckReviewHref`): Back and
+"Day 3"; a folio — the plan's artwork small, no ring (it isn't tapped), its
+name in tracked capitals (`QuickCheckFolio`); then the day as a ruled
+section — "DAY 3 · ROMANS 5:1–5", its title in the serif (`SerifTitle`
+`feature`), the capsule and "8 correct · 2 missed" — and every question as
+Day complete reviews it. As it scrolls, the day's label holds at the top and
+the score joins under it (`PinnedHead`). The tab bar steps away; in the
+dock, one black button: "Retake Day 3" (a fresh attempt, on its Quick
+Check's launch), or "Continue Day 3" for a retake left part-way. (The dot
+blocks, `QuickCheckBlock`, are kept to bring back.)
 
 ## Milestone pages
 
-A page that marks a moment between steps — a day done, a plan complete, a
-Quick Check to start or its score — composes `MilestoneScreen`
-(`src/ui/organisms`). It owns every position and gap (Day Complete set them:
+A page that marks a moment between steps — a Quick Check to start or its
+score — composes `MilestoneScreen` (`src/ui/organisms`). Day complete and
+Plan complete are the plan object's moments and are built around it
+(below). It owns every position and gap (Day Complete set them:
 the mark 96pt below the safe area, then 20 / 8 / 20 / 32 / 16); a page passes
 its mark, title, subtitle, badge, content, and footer, never spacing. A header
 on one is only its close — no title — and floats, so it never moves the mark.
-The only filled flame in the app is Plan Complete's; every other is an outline.
+Every flame in the app is an outline.
 
 A day ends on one page. With a Quick Check, the last study step reads "Quick
 Check", and its start page is the bridge — the Study's step bars as its mark,
 "Today's study is done.", the facts (questions, about how long; what it's for
 the first time), and "Start Quick Check"; its close leaves it waiting on the
 plan. Finishing the last question scores it and completes the day at once,
-then goes straight to the day's finish page: the day done, Progress's week
-strip, what it gave (passage heading, key verse in quotes, what was written),
-its Quick Check (what was remembered, every answer, missed first, numbers
-kept), and what's next as facts. Done slides the study away, back to where
-it was started — the plan, when it was opened from there. One success
-haptic, when the day completes.
+then goes straight to the day's finish page (`DayCompleteScreen`). **It
+opens on the planet alone** (`useFinishIntro`, `motion.finishIntro`; Plan
+complete opens the same way): nothing else on the page, the planet rises
+from the screen's foot over 1.5s, growing from small to as large as the page
+is wide in its middle; there its change plays (held until it's arrived,
+`held`). On Day complete it quickens as it arrives, and the moment it's
+there the day's markings are made over 1.8s while it turns once in 1.8s,
+every new mark crossing its face (`finale`), its red edge light reaching on
+from where it was with them (`litFrom`); it slows back to its own turn
+as it settles, 0.3s after the markings are made, over 1.4s. Plan complete's
+planet bursts without quickening. Then it settles
+into its place on the page, the words above the screen's middle come down
+into place and those below it rise (`Arrive`, a beat apart), and the dock
+rises as the tab bar does. The page can't be scrolled until the dock is up.
+Under Reduce Motion the page is simply there. In development builds a small
+REPLAY at the top right plays the whole opening again (`ReplayControl`).
+**Its first screen is the moment**, filling the room between the top and the dock
+(`DayHero`): the plan's planet — opening as wide as the page, it settles
+to three quarters of its width, and rests while it's scrolled out of view
+(`useScrolledPast`) — what the day grew playing once; under it, centred,
+"Day 3 done" and the day's study title — nothing else. The day that finishes
+the plan never comes here: it goes straight to Plan complete. No week strip — days aren't studied on fixed dates —
+and no facts line. **The dock is one bar** (`DayCompleteDock`,
+`ScrollCueBar`), on solid white while the page is at its top, the white
+fading to the dock's own fade as it scrolls: at the left,
+about seven tenths of it, "TODAY IN REVIEW" in tracked capitals and a
+chevron that, once the dock has risen, drifts slowly down and back without
+end, with no fill — tapped, it taps (`tapFeedback`) and the
+page glides one screen down to the review over 0.6s (`useScrollGlide`,
+`motion.scrollCue.pageMs`); it fades as the page leaves its top and comes
+back there — and at the right a small black Done. **Below,
+the day in review**, set as a magazine's sections (`RuledSection`: a
+hairline, the name in tracked capitals): first THE SERMON, one row
+(`SermonRow`) — its artwork in a thin light ring (`FramedThumbnail`
+`tappable`, 72pt), its title and church, a chevron — tapped for About this
+plan without Reset or its tab pages; then THE PASSAGE (its heading and key
+verse whole), YOU WROTE (the reflection whole), QUICK CHECK, UP NEXT. The
+Quick Check is set for reading, not grading: under its name, the capsule
+(`QuickCheckCapsule`, in order) and "8 correct · 2 missed"; then every
+question in order (`QuickCheckEntry`), ruled apart, each the same four
+parts in the same order, one look each: a label line in the one label style
+(tracked capitals, ink: "01 · FROM SCRIPTURE", the grade opposite in green
+or amber, "NOT ANSWERED" in ink); the question in the quiz's own question
+face (`SerifTitle` `quiz`), a verse to finish whole with its word in green;
+the answers as the quiz drew them once checked (`QuickCheckAnswer`: flat,
+never raised) — a missed one's choice on amber with a cross over the correct
+one on green with a check, one green row when it was got right; then WHY
+and the reason in the reading face, the verse it rests on quoted from the
+day's own Scripture (`quoteVerses`) in the same face, hung from a rule, its
+reference under it in the label style (`QuickCheckWhy`). Nothing folds away
+and nothing sits on a grey fill. The question reviewed (`QuickCheckReview`)
+is the same on Progress's Quick Check card. Every word is in ink, never
+faint: it's read, not skimmed. As the Quick Check scrolls by, its
+heading is held at the screen's top as iOS's section headers are
+(`PinnedHead`): from where it reaches the top, then its score (the capsule
+and "2 correct · 7 missed") joins under it as the real one reaches that slot,
+then "YOUR ANSWERS" under that as it reaches its own — each drawn as its twin
+on the page and measured from the section's body, so the page's own lines
+seem to stop and stack — until UP NEXT pushes it up and away; on the
+page's own top backdrop, VoiceOver reading the heading where it is. Only the
+Quick Check is held: the other sections are a screen or less. Done slides the study away, back to where it
+was started — the plan, when it was opened from there. One success haptic,
+when the day completes.
+
+Plan complete is laid out as Progress is, so the plan is met there as it'll
+be found on Progress: "Plan complete." at the top left and its close
+opposite; the plan's title and church; its planet — the first time, it
+rises in, the whole last day plays as it turns quickly, it slows, breaks
+open and the cross rises; after that the page is simply there, the planet
+open; Add sermon (black) and Share (soft; sharing is to come) under
+it; and Progress's three rows counting this plan only, each opening its page
+for this plan over Plan complete (`planPageHref`: `/study/[planId]/word`,
+`/words`, `/recall`), with no list of them all. It fits the screen. No
+streak, no stat cards.
 
 A finished Quick Check, opened again, shows its results with two buttons on
 one row: "Take it again" (`RotateCcw`, soft) on the left, "Done" on the right.

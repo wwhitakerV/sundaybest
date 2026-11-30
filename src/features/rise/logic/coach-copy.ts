@@ -20,7 +20,7 @@ function paintCopy(state: CoachState, pair: RisePairSpec): Copy {
   }
   if (state.nudge === "right") {
     return {
-      title: `${right} is the right one. Let it rise.`,
+      title: `${right} is the correct one. Let it rise.`,
       detail: `Draw any mark on ${wrong} instead.`,
       action: null,
     };
@@ -51,7 +51,7 @@ function pickCopy(state: CoachState, pair: RisePairSpec): Copy {
   }
   return {
     title: "Now see a wrong pick.",
-    detail: `Mark ${right} this time, the right answer, and watch.`,
+    detail: `Mark ${right} this time, the correct answer, and watch.`,
     action: null,
   };
 }
@@ -60,7 +60,7 @@ function pickCopy(state: CoachState, pair: RisePairSpec): Copy {
 function readyDetail(alone: CoachOutcome | null, pair: RisePairSpec): string {
   const { right } = answersOf(pair);
   if (alone === "wrong") {
-    return `${right} was the right one, so both burst. Draw any mark on the wrong answer. Six questions today.`;
+    return `${right} was the correct one, so both burst. Draw any mark on the wrong answer. Six questions today.`;
   }
   if (alone === "missed") {
     return "Both burst. Mark the wrong one before they reach the line. Six questions today.";

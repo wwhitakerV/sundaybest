@@ -7,6 +7,8 @@ export type TabBarAccessory = {
   label: string;
   testID: string;
   icon?: LucideIcon;
+  /** Artwork in the icon's place (a sermon's thumbnail), when which one it's for needs saying. */
+  artwork?: string | null;
   /** A way on that isn't open yet (a day tomorrow): opaque grey, grey words. */
   waiting?: boolean;
   onPress: () => void;

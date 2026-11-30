@@ -37,8 +37,8 @@ function mockReporter(): { reporter: CrashReporter; captureException: jest.Mock 
 }
 
 describe("ErrorBoundary", () => {
-  it("renders the neutral recovery screen", () => {
-    render(
+  it("renders the neutral recovery screen", async () => {
+    await render(
       <ErrorBoundary
         error={new Error("kaboom")}
         retry={jest.fn()}
@@ -49,62 +49,62 @@ describe("ErrorBoundary", () => {
     expect(screen.getByTestId("error-screen")).toBeVisible();
   });
 
-  it("reports the error to the crash reporter", () => {
+  it("reports the error to the crash reporter", async () => {
     const { reporter, captureException } = mockReporter();
     const error = new Error("kaboom");
 
-    render(<ErrorBoundary error={error} retry={jest.fn()} reporter={reporter} />);
+    await render(<ErrorBoundary error={error} retry={jest.fn()} reporter={reporter} />);
 
     expect(captureException).toHaveBeenCalledWith(error);
   });
 
-  it("reports only once for the same error across re-renders", () => {
+  it("reports only once for the same error across re-renders", async () => {
     const { reporter, captureException } = mockReporter();
     const error = new Error("kaboom");
 
-    const { rerender } = render(
+    const { rerender } = await render(
       <ErrorBoundary error={error} retry={jest.fn()} reporter={reporter} />,
     );
-    rerender(<ErrorBoundary error={error} retry={jest.fn()} reporter={reporter} />);
+    await rerender(<ErrorBoundary error={error} retry={jest.fn()} reporter={reporter} />);
 
     expect(captureException).toHaveBeenCalledTimes(1);
   });
 
-  it("calls retry when the recovery action is pressed", () => {
+  it("calls retry when the recovery action is pressed", async () => {
     const retry = jest.fn();
 
-    render(
+    await render(
       <ErrorBoundary
         error={new Error("kaboom")}
         retry={retry}
         reporter={mockReporter().reporter}
       />,
     );
-    fireEvent.press(screen.getByTestId("error-screen-retry"));
+    await fireEvent.press(screen.getByTestId("error-screen-retry"));
 
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back to the real crash reporter singleton when none is given", () => {
+  it("falls back to the real crash reporter singleton when none is given", async () => {
     // No `reporter` prop — exercises the default parameter, which is how
     // src/app/_layout.tsx actually uses this component. @sentry/react-native
     // is mocked above, so this never reaches the real SDK.
-    expect(() =>
+    await expect(
       render(<ErrorBoundary error={new Error("kaboom")} retry={jest.fn()} />),
-    ).not.toThrow();
+    ).resolves.toBeDefined();
     expect(screen.getByTestId("error-screen")).toBeVisible();
   });
 });
 
 describe("SuspenseFallback", () => {
-  it("renders its own testID", () => {
-    render(<SuspenseFallback />);
+  it("renders its own testID", async () => {
+    await render(<SuspenseFallback />);
 
     expect(screen.getByTestId("suspense-fallback")).toBeVisible();
   });
 
-  it("does not render the error screen's testID", () => {
-    render(<SuspenseFallback />);
+  it("does not render the error screen's testID", async () => {
+    await render(<SuspenseFallback />);
 
     expect(screen.queryByTestId("error-screen")).toBeNull();
   });

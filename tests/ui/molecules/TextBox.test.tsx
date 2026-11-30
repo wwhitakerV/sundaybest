@@ -6,8 +6,8 @@ import { TextBox } from "@/ui/molecules/TextBox";
 
 const { colors } = lightTheme;
 
-function boxWith(onChangeText = jest.fn()) {
-  render(
+async function boxWith(onChangeText = jest.fn()) {
+  await render(
     <TextBox
       testID="answer"
       accessibilityLabel="Your answer"
@@ -21,8 +21,8 @@ function boxWith(onChangeText = jest.fn()) {
 }
 
 describe("TextBox", () => {
-  it("is every box you write in: the fields' soft fill and card edge, 24pt corners", () => {
-    expect(boxWith()).toHaveStyle({
+  it("is every box you write in: the fields' soft fill and card edge, 24pt corners", async () => {
+    expect(await boxWith()).toHaveStyle({
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: colors.containerBorder,
@@ -31,21 +31,21 @@ describe("TextBox", () => {
     });
   });
 
-  it("is as tall as its place asks, at least, and starts its words at the top", () => {
-    const box = boxWith();
+  it("is as tall as its place asks, at least, and starts its words at the top", async () => {
+    const box = await boxWith();
 
     expect(box).toHaveStyle({ minHeight: 124, textAlignVertical: "top" });
     expect(box.props.multiline).toBe(true);
     expect(controlHeight.field).toBeLessThan(124);
   });
 
-  it("says what to write in the supporting grey, as the fields do", () => {
-    expect(boxWith().props.placeholderTextColor).toBe(colors.textSupporting);
+  it("says what to write in the supporting grey, as the fields do", async () => {
+    expect((await boxWith()).props.placeholderTextColor).toBe(colors.textSupporting);
   });
 
-  it("passes what's typed on", () => {
+  it("passes what's typed on", async () => {
     const onChangeText = jest.fn();
-    fireEvent.changeText(boxWith(onChangeText), "Grace in the small things");
+    await fireEvent.changeText(await boxWith(onChangeText), "Grace in the small things");
 
     expect(onChangeText).toHaveBeenCalledWith("Grace in the small things");
   });

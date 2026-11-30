@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { apiIdSchema, isoDateTimeSchema } from "./common";
+import { apiIdSchema, explanationSchema, isoDateTimeSchema } from "./common";
 
 const quizQuestionKindSchema = z.enum(["multipleChoice", "finishTheVerse"]);
 const quizQuestionSourceSchema = z.enum(["sermon", "scripture"]);
@@ -55,7 +55,7 @@ const quizAnswerFeedbackSchema = z.object({
   choiceId: apiIdSchema,
   correct: z.boolean(),
   correctChoiceId: apiIdSchema,
-  explanation: z.string().nullable(),
+  explanation: explanationSchema,
   scriptureReference: z.string().max(100).nullable(),
   answeredAt: isoDateTimeSchema,
 });

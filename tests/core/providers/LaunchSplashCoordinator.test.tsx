@@ -44,7 +44,7 @@ describe("LaunchSplashCoordinator", () => {
   it("lifts the native splash as soon as the app has drawn, without waiting for the reader", async () => {
     holdTheReader();
 
-    render(<Probe />);
+    await render(<Probe />);
 
     await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1));
   });
@@ -52,14 +52,16 @@ describe("LaunchSplashCoordinator", () => {
   it("says the page isn't ready while it doesn't know who the reader is", async () => {
     holdTheReader();
 
-    render(<Probe />);
+    await render(<Probe />);
 
     await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
     expect(screen.getByText("waiting")).toBeOnTheScreen();
   });
 
-  it("says the page is ready once the reader and their data are in", async () => {
-    render(<Probe />);
+  it("says the page is ready once the reader and their data are in, and it has landed on Home", async () => {
+    jest.mocked(usePathname).mockReturnValue("/home");
+
+    await render(<Probe />);
 
     expect(await screen.findByText("ready")).toBeOnTheScreen();
   });
@@ -67,7 +69,7 @@ describe("LaunchSplashCoordinator", () => {
   it("treats whichever page a launch lands on as the one to reveal: a plan opened straight from a link", async () => {
     aReturningReaderAt("/plans/plan-1");
 
-    render(<Probe />);
+    await render(<Probe />);
 
     expect(await screen.findByText("ready")).toBeOnTheScreen();
   });
@@ -75,7 +77,7 @@ describe("LaunchSplashCoordinator", () => {
   it("waits while a returning reader is still on their way past the first route", async () => {
     aReturningReaderAt("/");
 
-    render(<Probe />);
+    await render(<Probe />);
 
     await waitFor(() => expect(SplashScreen.hideAsync).toHaveBeenCalled());
     expect(screen.getByText("waiting")).toBeOnTheScreen();
@@ -84,10 +86,10 @@ describe("LaunchSplashCoordinator", () => {
   it("never holds the reveal for good: a few seconds on, it's ready even if the reader never arrives", async () => {
     jest.useFakeTimers({ advanceTimers: true });
     holdTheReader();
-    render(<Probe />);
+    await render(<Probe />);
     expect(screen.getByText("waiting")).toBeOnTheScreen();
 
-    act(() => jest.advanceTimersByTime(LAUNCH_REVEAL_MAX_MS));
+    await act(() => jest.advanceTimersByTime(LAUNCH_REVEAL_MAX_MS));
 
     expect(await screen.findByText("ready")).toBeOnTheScreen();
     jest.useRealTimers();

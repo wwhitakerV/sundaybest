@@ -1,9 +1,8 @@
 import { render, screen, fireEvent } from "@tests/helpers/render";
-import { useIsFocused, useRouter } from "expo-router";
+import { gradientStopOpacities, type HostElement } from "@tests/helpers/host-elements";
+import { useIsFocused, useNavigation, useNavigationContainerRef, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 import { House, LibraryBig } from "lucide-react-native";
-
-import { Stop } from "react-native-svg";
 
 import { edgeFade } from "@/theme";
 import { lightTheme } from "@/theme/tokens";
@@ -24,6 +23,8 @@ jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
   useIsFocused: jest.fn(),
+  useNavigation: jest.fn(),
+  useNavigationContainerRef: jest.fn(),
 }));
 
 const mockPush = jest.fn<void, [ExpoRouter.Href]>();
@@ -32,10 +33,24 @@ const mockFabPress = jest.fn<void, []>();
 
 beforeEach(() => {
   jest.mocked(useIsFocused).mockReturnValue(true);
+  stackUnderneath("(tabs)");
+  jest
+    .mocked(useNavigationContainerRef)
+    .mockReturnValue({ dispatch: jest.fn() } as unknown as ReturnType<
+      typeof useNavigationContainerRef
+    >);
   jest
     .mocked(useRouter)
     .mockReturnValue({ push: mockPush } as unknown as ReturnType<typeof useRouter>);
 });
+
+/** The root stack that holds the tabs, with `top` its page on top. */
+function stackUnderneath(top: string) {
+  const routes = top === "(tabs)" ? [{ name: "(tabs)" }] : [{ name: "(tabs)" }, { name: top }];
+  jest.mocked(useNavigation).mockReturnValue({
+    getState: () => ({ index: routes.length - 1, routes }),
+  });
+}
 
 function makeProps(
   activeIndex: number,
@@ -82,12 +97,12 @@ function makeProps(
   };
 
   return {
-    state: { index: activeIndex, routes } as unknown as TabBarProps["state"],
+    state: { index: activeIndex, routes },
     descriptors: descriptors as unknown as TabBarProps["descriptors"],
-    navigation: {
-      navigate: mockNavigate,
+    emitter: {
       emit: jest.fn().mockReturnValue({ defaultPrevented: false }),
-    } as unknown as TabBarProps["navigation"],
+    },
+    navigateToTab: mockNavigate,
     insets: { top: 0, bottom: 0, left: 0, right: 0 },
     fab: options?.fab ?? { label: "New plan", onPress: mockFabPress },
     ...(options?.onPress ? { onPress: options.onPress } : {}),
@@ -97,57 +112,57 @@ function makeProps(
 // The bar starts in its hidden position (opacity 0) and animates in, and the
 // Jest Reanimated mock freezes animated styles at that first frame — so these
 // assert presence (`toBeOnTheScreen`), not `toBeVisible`.
-function stopOpacities(within: ReturnType<typeof screen.getByTestId>) {
-  return within
-    .findAll((node) => node.type === Stop)
-    .map((stop) => stop.props.stopOpacity as unknown);
+function stopOpacities(within: HostElement) {
+  return gradientStopOpacities(within).flat();
 }
 
 describe("TabBar", () => {
-  it("is addressable as tab-bar", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("is addressable as tab-bar", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-bar")).toBeOnTheScreen();
   });
 
-  it("renders a button for every route", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("renders a button for every route", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-home")).toBeOnTheScreen();
     expect(screen.getByTestId("tab-plans")).toBeOnTheScreen();
   });
 
-  it("navigates to a route when its tab is pressed", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("navigates to a route when its tab is pressed", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
-    fireEvent.press(screen.getByTestId("tab-plans"));
+    await fireEvent.press(screen.getByTestId("tab-plans"));
 
-    expect(mockNavigate).toHaveBeenCalledWith("plans");
+    expect(mockNavigate).toHaveBeenCalledWith("plans-key");
   });
 
-  it("renders the floating button", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("renders the floating button", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-bar-fab")).toBeOnTheScreen();
   });
 
-  it("labels the FAB with the label the caller gave it", () => {
-    render(<TabBar {...makeProps(0, { fab: { label: "Add something", onPress: jest.fn() } })} />);
+  it("labels the FAB with the label the caller gave it", async () => {
+    await render(
+      <TabBar {...makeProps(0, { fab: { label: "Add something", onPress: jest.fn() } })} />,
+    );
 
     expect(screen.getByTestId("tab-bar-fab")).toHaveAccessibleName("Add something");
   });
 
-  it("calls the caller's FAB action once when the FAB is pressed", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("calls the caller's FAB action once when the FAB is pressed", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
-    fireEvent.press(screen.getByTestId("tab-bar-fab"));
+    await fireEvent.press(screen.getByTestId("tab-bar-fab"));
 
     expect(mockFabPress).toHaveBeenCalledTimes(1);
   });
 
-  it("gives the press feedback before running the caller's FAB action", () => {
+  it("gives the press feedback before running the caller's FAB action", async () => {
     const calls: string[] = [];
-    render(
+    await render(
       <TabBar
         {...makeProps(0, {
           onPress: () => calls.push("feedback"),
@@ -156,36 +171,36 @@ describe("TabBar", () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId("tab-bar-fab"));
+    await fireEvent.press(screen.getByTestId("tab-bar-fab"));
 
     expect(calls).toEqual(["feedback", "fab"]);
   });
 
-  it("does not navigate by itself when the FAB is pressed", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("does not navigate by itself when the FAB is pressed", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
-    fireEvent.press(screen.getByTestId("tab-bar-fab"));
+    await fireEvent.press(screen.getByTestId("tab-bar-fab"));
 
     expect(mockPush).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("does not render a tab for a route hidden via href: null", () => {
-    render(<TabBar {...makeProps(0, { includeHiddenRoute: true })} />);
+  it("does not render a tab for a route hidden via href: null", async () => {
+    await render(<TabBar {...makeProps(0, { includeHiddenRoute: true })} />);
 
     expect(screen.getByTestId("tab-home")).toBeOnTheScreen();
     expect(screen.getByTestId("tab-plans")).toBeOnTheScreen();
     expect(screen.queryByTestId("tab-settings")).toBeNull();
   });
 
-  it("starts in its hidden position so it can animate in", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("starts in its hidden position so it can animate in", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-bar")).toHaveStyle({ opacity: 0 });
   });
 
-  it("sits its capsule where every floating bar's goes, centred on the floating button", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("sits its capsule where every floating bar's goes, centred on the floating button", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     // The capsule is 4pt shorter than the button, so its bottom's 2pt above the row's.
     expect(screen.getByTestId("tab-bar")).toHaveStyle({
@@ -195,52 +210,46 @@ describe("TabBar", () => {
 
   describe("with something over the tabs", () => {
     /** The tabs out of focus, under `top` in the stack that holds them. */
-    function renderUnder(top: string) {
+    async function renderUnder(top: string) {
       jest.mocked(useIsFocused).mockReturnValue(false);
-      const props = makeProps(0);
-      const navigation = {
-        ...props.navigation,
-        getParent: () => ({
-          getState: () => ({ index: 1, routes: [{ name: "(tabs)" }, { name: top }] }),
-        }),
-      } as unknown as TabBarProps["navigation"];
-      render(<TabBar {...props} navigation={navigation} staysUnder={["generation"]} />);
+      stackUnderneath(top);
+      await render(<TabBar {...makeProps(0)} staysUnder={["generation"]} />);
     }
 
-    it("stays where it is under a half sheet, so it's there the moment the sheet slides away", () => {
-      renderUnder("generation");
+    it("stays where it is under a half sheet, so it's there the moment the sheet slides away", async () => {
+      await renderUnder("generation");
 
       expect(screen.getByTestId("tab-bar")).toHaveStyle({ pointerEvents: "box-none" });
     });
 
-    it("steps away for a full-screen page or modal", () => {
-      renderUnder("study");
+    it("steps away for a full-screen page or modal", async () => {
+      await renderUnder("study");
 
       expect(screen.getByTestId("tab-bar")).toHaveStyle({ pointerEvents: "none" });
     });
   });
 
-  it("lets touches through everywhere but its own controls", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("lets touches through everywhere but its own controls", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-bar")).toHaveStyle({ pointerEvents: "box-none" });
   });
 
-  it("tints what scrolls under it", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("tints what scrolls under it", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-bar-tint")).toBeOnTheScreen();
   });
 
-  it("ignores touches while the tabs are covered by another screen", () => {
+  it("ignores touches while the tabs are covered by another screen", async () => {
     jest.mocked(useIsFocused).mockReturnValue(false);
-    render(<TabBar {...makeProps(0)} />);
+    await render(<TabBar {...makeProps(0)} />);
 
     expect(screen.getByTestId("tab-bar")).toHaveStyle({ pointerEvents: "none" });
   });
 
-  it("marks no tab as selected while a route without a tab is focused", () => {
-    render(<TabBar {...makeProps(2, { includeHiddenRoute: true })} />);
+  it("marks no tab as selected while a route without a tab is focused", async () => {
+    await render(<TabBar {...makeProps(2, { includeHiddenRoute: true })} />);
 
     expect(screen.getByTestId("tab-home")).toHaveProp("accessibilityState", { selected: false });
     expect(screen.getByTestId("tab-plans")).toHaveProp("accessibilityState", { selected: false });
@@ -252,7 +261,7 @@ describe("TabBar", () => {
       return null;
     }
 
-    function renderMinimised(onPress: () => void = () => undefined) {
+    async function renderMinimised(onPress: () => void = () => undefined) {
       return render(
         <TabBarAccessoryProvider>
           <AskingScreen onPress={onPress} />
@@ -261,30 +270,30 @@ describe("TabBar", () => {
       );
     }
 
-    it("shows the screen's button in the middle, in the bar's own pill", () => {
-      renderMinimised();
+    it("shows the screen's button in the middle, in the bar's own pill", async () => {
+      await renderMinimised();
 
       expect(screen.getByTestId("plan-continue")).toBeOnTheScreen();
       expect(screen.getByText("Continue Day 2")).toBeOnTheScreen();
     });
 
-    it("does what the screen's button does", () => {
+    it("does what the screen's button does", async () => {
       const onPress = jest.fn();
-      renderMinimised(onPress);
+      await renderMinimised(onPress);
 
-      fireEvent.press(screen.getByTestId("plan-continue"));
+      await fireEvent.press(screen.getByTestId("plan-continue"));
 
       expect(onPress).toHaveBeenCalledTimes(1);
     });
 
-    it("gathers the tabs into one — the active one — in a circle", () => {
-      renderMinimised();
+    it("gathers the tabs into one — the active one — in a circle", async () => {
+      await renderMinimised();
 
       expect(screen.getByTestId("tab-bar-collapsed")).toHaveAccessibleName("Plans");
     });
 
-    it("keeps the floating button where it is", () => {
-      renderMinimised();
+    it("keeps the floating button where it is", async () => {
+      await renderMinimised();
 
       expect(screen.getByTestId("tab-bar-fab")).toBeOnTheScreen();
     });
@@ -293,8 +302,8 @@ describe("TabBar", () => {
       expect(lightTheme.colors.tabActiveBackground).toBe("#ECEDF0");
     });
 
-    it("highlights the gathered tab in a circle, as tall as the open bar's highlight", () => {
-      renderMinimised();
+    it("highlights the gathered tab in a circle, as tall as the open bar's highlight", async () => {
+      await renderMinimised();
 
       expect(screen.getByTestId("tab-bar-collapsed-indicator")).toHaveStyle({
         width: 48,
@@ -304,8 +313,8 @@ describe("TabBar", () => {
       });
     });
 
-    it("edges the screen's button more heavily than the bar", () => {
-      renderMinimised();
+    it("edges the screen's button more heavily than the bar", async () => {
+      await renderMinimised();
 
       expect(screen.getByTestId("plan-continue")).toHaveStyle({
         borderColor: lightTheme.colors.borderStrong,
@@ -313,36 +322,36 @@ describe("TabBar", () => {
     });
 
     describe("once the gathered tab is tapped", () => {
-      it("opens the tabs back out, to be pressed again", () => {
-        renderMinimised();
+      it("opens the tabs back out, to be pressed again", async () => {
+        await renderMinimised();
 
-        fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
-        fireEvent.press(screen.getByTestId("tab-home"));
+        await fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
+        await fireEvent.press(screen.getByTestId("tab-home"));
 
         expect(screen.getByTestId("tab-bar-collapsed")).toHaveProp("pointerEvents", "none");
-        expect(mockNavigate).toHaveBeenCalledWith("home");
+        expect(mockNavigate).toHaveBeenCalledWith("home-key");
       });
 
-      it("goes nowhere itself", () => {
-        renderMinimised();
+      it("goes nowhere itself", async () => {
+        await renderMinimised();
 
-        fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
+        await fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
 
         expect(mockNavigate).not.toHaveBeenCalled();
       });
 
-      it("keeps the screen's button, raised above the tabs, doing what it does", () => {
+      it("keeps the screen's button, raised above the tabs, doing what it does", async () => {
         const onPress = jest.fn();
-        renderMinimised(onPress);
+        await renderMinimised(onPress);
 
-        fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
-        fireEvent.press(screen.getByTestId("plan-continue"));
+        await fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
+        await fireEvent.press(screen.getByTestId("plan-continue"));
 
         expect(screen.getByText("Continue Day 2")).toBeOnTheScreen();
         expect(onPress).toHaveBeenCalledTimes(1);
       });
 
-      it("gathers again when the screen next asks", () => {
+      it("gathers again when the screen next asks", async () => {
         function TogglingScreen({ asking }: { asking: boolean }) {
           useTabBarAccessory(
             { label: "Continue Day 2", testID: "plan-continue", onPress: () => undefined },
@@ -356,18 +365,18 @@ describe("TabBar", () => {
             <TabBar {...makeProps(1)} />
           </TabBarAccessoryProvider>
         );
-        const { rerender } = render(ui(true));
+        const { rerender } = await render(ui(true));
 
-        fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
-        rerender(ui(false));
-        rerender(ui(true));
+        await fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
+        await rerender(ui(false));
+        await rerender(ui(true));
 
         expect(screen.getByTestId("tab-bar-collapsed")).toHaveProp("pointerEvents", "auto");
       });
     });
 
-    it("shows no button, and the tabs as usual, while no screen asks", () => {
-      render(
+    it("shows no button, and the tabs as usual, while no screen asks", async () => {
+      await render(
         <TabBarAccessoryProvider>
           <TabBar {...makeProps(1)} />
         </TabBarAccessoryProvider>,
@@ -392,7 +401,7 @@ describe("TabBar", () => {
       return null;
     }
 
-    function renderWithBanner(options: { shown?: boolean; asking?: boolean } = {}) {
+    async function renderWithBanner(options: { shown?: boolean; asking?: boolean } = {}) {
       return render(
         <TabBarAccessoryProvider>
           <TabBarBannerProvider>
@@ -404,8 +413,8 @@ describe("TabBar", () => {
       );
     }
 
-    it("shows the banner above the tabs, the bar's full width", () => {
-      renderWithBanner();
+    it("shows the banner above the tabs, the bar's full width", async () => {
+      await renderWithBanner();
 
       expect(screen.getByTestId("a-banner")).toBeOnTheScreen();
       expect(screen.getByTestId("tab-bar-banner")).toHaveStyle({
@@ -415,8 +424,8 @@ describe("TabBar", () => {
       });
     });
 
-    it("slides out from behind the tabs, not over them: drawn beneath the tabs' capsule", () => {
-      renderWithBanner();
+    it("slides out from behind the tabs, not over them: drawn beneath the tabs' capsule", async () => {
+      await renderWithBanner();
 
       // Found in the order they're drawn.
       const drawn = screen
@@ -425,16 +434,16 @@ describe("TabBar", () => {
       expect(drawn).toEqual(["tab-bar-banner", "tab-bar-capsule"]);
     });
 
-    it("shrinks the floating button to the bar's height beside the open tabs", () => {
-      renderWithBanner();
+    it("shrinks the floating button to the bar's height beside the open tabs", async () => {
+      await renderWithBanner();
 
       expect(screen.getByTestId("tab-bar-fab-slot")).toHaveStyle({
         transform: [{ translateY: 0 }, { scale: CAPSULE_HEIGHT / FAB_SIZE }],
       });
     });
 
-    it("leaves the floating button full size while no banner shows", () => {
-      renderWithBanner({ shown: false });
+    it("leaves the floating button full size while no banner shows", async () => {
+      await renderWithBanner({ shown: false });
 
       expect(screen.queryByTestId("a-banner")).toBeNull();
       expect(screen.getByTestId("tab-bar-fab-slot")).toHaveStyle({
@@ -442,16 +451,16 @@ describe("TabBar", () => {
       });
     });
 
-    it("steps aside while a screen's own button is raised above the tabs", () => {
-      renderWithBanner({ asking: true });
+    it("steps aside while a screen's own button is raised above the tabs", async () => {
+      await renderWithBanner({ asking: true });
 
-      fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
+      await fireEvent.press(screen.getByTestId("tab-bar-collapsed"));
 
       expect(screen.getByTestId("tab-bar-banner")).toHaveProp("pointerEvents", "none");
     });
 
-    it("sits above the gathered tabs and a screen's button beside them", () => {
-      renderWithBanner({ asking: true });
+    it("sits above the gathered tabs and a screen's button beside them", async () => {
+      await renderWithBanner({ asking: true });
 
       expect(screen.getByTestId("a-banner")).toBeOnTheScreen();
       expect(screen.getByTestId("tab-bar-banner")).toHaveProp("pointerEvents", "box-none");
@@ -459,11 +468,11 @@ describe("TabBar", () => {
     });
   });
 
-  it("tints behind the bar at the edges' lighter peak, never fully opaque", () => {
-    render(<TabBar {...makeProps(0)} />);
+  it("tints behind the bar at the edges' lighter peak, never fully opaque", async () => {
+    await render(<TabBar {...makeProps(0)} />);
 
     const tint = screen.getByTestId("tab-bar-tint", { includeHiddenElements: true });
-    expect(Math.max(...(stopOpacities(tint) as number[]))).toBe(edgeFade.peak);
+    expect(Math.max(...stopOpacities(tint))).toBe(edgeFade.peak);
   });
 
   describe("on a screen that has no use for the floating button", () => {
@@ -476,7 +485,7 @@ describe("TabBar", () => {
       return null;
     }
 
-    function renderFabless(asking = true) {
+    async function renderFabless(asking = true) {
       return render(
         <TabBarAccessoryProvider>
           <FablessScreen asking={asking} />
@@ -485,8 +494,8 @@ describe("TabBar", () => {
       );
     }
 
-    it("sends the floating button away — out of reach of touch and VoiceOver as it goes", () => {
-      renderFabless(false);
+    it("sends the floating button away — out of reach of touch and VoiceOver as it goes", async () => {
+      await renderFabless(false);
 
       expect(screen.queryByTestId("tab-bar-fab")).toBeNull();
       expect(screen.getByTestId("tab-bar-fab-slot", { includeHiddenElements: true })).toHaveProp(
@@ -495,14 +504,14 @@ describe("TabBar", () => {
       );
     });
 
-    it("leaves the tabs as they are", () => {
-      renderFabless(false);
+    it("leaves the tabs as they are", async () => {
+      await renderFabless(false);
 
       expect(screen.getByTestId("tab-home")).toBeOnTheScreen();
     });
 
-    it("lets the tabs take its room: the bar's full width", () => {
-      renderFabless(false);
+    it("lets the tabs take its room: the bar's full width", async () => {
+      await renderFabless(false);
 
       expect(screen.getByTestId("tab-bar-capsule")).toHaveStyle({ marginRight: 0 });
     });
@@ -514,8 +523,8 @@ describe("TabBar", () => {
       return null;
     }
 
-    it("takes touches while no screen asks it away", () => {
-      render(
+    it("takes touches while no screen asks it away", async () => {
+      await render(
         <TabBarAccessoryProvider>
           <TabBar {...makeProps(0)} />
         </TabBarAccessoryProvider>,
@@ -524,8 +533,8 @@ describe("TabBar", () => {
       expect(screen.getByTestId("tab-bar")).toHaveStyle({ pointerEvents: "box-none" });
     });
 
-    it("steps away while a screen asks, as it does when the tabs are covered", () => {
-      render(
+    it("steps away while a screen asks, as it does when the tabs are covered", async () => {
+      await render(
         <TabBarAccessoryProvider>
           <BarlessScreen />
           <TabBar {...makeProps(0)} />

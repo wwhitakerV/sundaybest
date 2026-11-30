@@ -6,14 +6,14 @@ import { SFProTitle } from "@/ui/typography/SFProTitle";
 const { typography, colors } = lightTheme;
 
 describe("SFProTitle", () => {
-  it("defaults to the screen variant", () => {
-    render(<SFProTitle testID="text">Hello</SFProTitle>);
+  it("defaults to the screen variant", async () => {
+    await render(<SFProTitle testID="text">Hello</SFProTitle>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.screenTitle);
   });
 
-  it("defaults to the text colour", () => {
-    render(<SFProTitle testID="text">Hello</SFProTitle>);
+  it("defaults to the text colour", async () => {
+    await render(<SFProTitle testID="text">Hello</SFProTitle>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
@@ -27,8 +27,8 @@ describe("SFProTitle", () => {
     ["step", "stepTitle"],
     ["nav", "navTitle"],
     ["preview", "listItemLarge"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <SFProTitle testID="text" variant={variant}>
         Hello
       </SFProTitle>,

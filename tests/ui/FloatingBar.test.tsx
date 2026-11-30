@@ -5,8 +5,8 @@ import { FLOATING_NAV_BAR, getFloatingNavBarBottom } from "@/ui/organisms/floati
 import { FloatingBar } from "@/ui/FloatingBar";
 
 describe("FloatingBar", () => {
-  it("floats where every bar does: in from the sides, up from the bottom", () => {
-    render(
+  it("floats where every bar does: in from the sides, up from the bottom", async () => {
+    await render(
       <FloatingBar testID="a-bar">
         <Text>Begin</Text>
       </FloatingBar>,
@@ -20,8 +20,8 @@ describe("FloatingBar", () => {
     });
   });
 
-  it("lays what it holds in one row, as tall as a bar", () => {
-    render(
+  it("lays what it holds in one row, as tall as a bar", async () => {
+    await render(
       <FloatingBar testID="a-bar">
         <Text>Begin</Text>
       </FloatingBar>,
@@ -34,8 +34,8 @@ describe("FloatingBar", () => {
     expect(screen.getByText("Begin")).toBeVisible();
   });
 
-  it("hides what scrolls under it behind the page's fade, as the other bars do", () => {
-    render(
+  it("hides what scrolls under it behind the page's fade, as the other bars do", async () => {
+    await render(
       <FloatingBar testID="a-bar">
         <Text>Begin</Text>
       </FloatingBar>,

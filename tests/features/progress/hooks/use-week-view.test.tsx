@@ -34,7 +34,7 @@ const weeksWith = (older: boolean) => ({
 /** The week view, once its week has arrived. */
 async function renderWeekView(older = false) {
   const asked = serveProgress({}, weeksWith(older));
-  const view = renderHook(() => useWeekView());
+  const view = await renderHook(() => useWeekView());
   await waitFor(() => expect(view.result.current.loading).toBe(false), { timeout: 10000 });
   return { ...view, asked };
 }
@@ -69,7 +69,7 @@ describe("useWeekView", () => {
     const { result, asked } = await renderWeekView(true);
     expect(result.current.canGoBack).toBe(true);
 
-    act(() => result.current.previousWeek());
+    await act(() => result.current.previousWeek());
 
     await waitFor(() => expect(asked).toContain(OLDER_WEEK));
     expect(haptics.selectionFeedback).toHaveBeenCalledTimes(1);
@@ -77,10 +77,10 @@ describe("useWeekView", () => {
 
   it("steps forward again to this week", async () => {
     const { result, asked } = await renderWeekView(true);
-    act(() => result.current.previousWeek());
+    await act(() => result.current.previousWeek());
     await waitFor(() => expect(result.current.canGoForward).toBe(true));
 
-    act(() => result.current.nextWeek());
+    await act(() => result.current.nextWeek());
 
     await waitFor(() => expect(result.current.canGoForward).toBe(false));
     expect(asked.filter((week) => week === THIS_WEEK).length).toBeGreaterThanOrEqual(1);
@@ -89,8 +89,8 @@ describe("useWeekView", () => {
   it("picks a day, with a selection haptic, and stays quiet when it's picked again", async () => {
     const { result } = await renderWeekView();
 
-    act(() => result.current.selectDay("2026-09-22"));
-    act(() => result.current.selectDay("2026-09-22"));
+    await act(() => result.current.selectDay("2026-09-22"));
+    await act(() => result.current.selectDay("2026-09-22"));
 
     expect(result.current).toMatchObject({ selectedDate: "2026-09-22", isToday: false });
     expect(haptics.selectionFeedback).toHaveBeenCalledTimes(1);

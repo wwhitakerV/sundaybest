@@ -5,8 +5,8 @@ import { Text } from "react-native";
 import { OfflineCacheHydrator } from "@/core/providers/OfflineCacheHydrator";
 
 describe("OfflineCacheHydrator", () => {
-  it("renders its children on the first frame when the cache is already loaded", () => {
-    render(
+  it("renders its children on the first frame when the cache is already loaded", async () => {
+    await render(
       <QueryClientProvider client={new QueryClient()}>
         <OfflineCacheHydrator preloaded={[]}>
           <Text>ready</Text>

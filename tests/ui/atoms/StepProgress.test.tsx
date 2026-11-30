@@ -3,14 +3,14 @@ import { render, screen } from "@tests/helpers/render";
 import { StepProgress } from "@/ui/atoms/StepProgress";
 
 describe("StepProgress", () => {
-  it("forwards testID to the outermost view", () => {
-    render(<StepProgress testID="a-step-progress" steps={4} activeIndex={0} />);
+  it("forwards testID to the outermost view", async () => {
+    await render(<StepProgress testID="a-step-progress" steps={4} activeIndex={0} />);
 
     expect(screen.getByTestId("a-step-progress")).toBeVisible();
   });
 
-  it("renders one segment per step", () => {
-    render(<StepProgress testID="a-step-progress" steps={4} activeIndex={1} />);
+  it("renders one segment per step", async () => {
+    await render(<StepProgress testID="a-step-progress" steps={4} activeIndex={1} />);
 
     expect(screen.getByTestId("a-step-progress-segment-0")).toBeVisible();
     expect(screen.getByTestId("a-step-progress-segment-1")).toBeVisible();
@@ -19,32 +19,32 @@ describe("StepProgress", () => {
     expect(screen.queryByTestId("a-step-progress-segment-4")).toBeNull();
   });
 
-  it("colours a completed segment (before the active index) solid dark", () => {
-    render(<StepProgress testID="a-step-progress" steps={4} activeIndex={2} />);
+  it("colours a completed segment (before the active index) solid dark", async () => {
+    await render(<StepProgress testID="a-step-progress" steps={4} activeIndex={2} />);
 
     expect(screen.getByTestId("a-step-progress-segment-0")).toHaveStyle({
       backgroundColor: "#08090A",
     });
   });
 
-  it("colours the active segment with the accent colour", () => {
-    render(<StepProgress testID="a-step-progress" steps={4} activeIndex={2} />);
+  it("colours the active segment with the accent colour", async () => {
+    await render(<StepProgress testID="a-step-progress" steps={4} activeIndex={2} />);
 
     expect(screen.getByTestId("a-step-progress-segment-2")).toHaveStyle({
       backgroundColor: "#D62626",
     });
   });
 
-  it("colours an upcoming segment (after the active index) light grey", () => {
-    render(<StepProgress testID="a-step-progress" steps={4} activeIndex={0} />);
+  it("colours an upcoming segment (after the active index) light grey", async () => {
+    await render(<StepProgress testID="a-step-progress" steps={4} activeIndex={0} />);
 
     expect(screen.getByTestId("a-step-progress-segment-3")).toHaveStyle({
       backgroundColor: "#EFF0F3",
     });
   });
 
-  it("supports a 3-segment tracker for Quick Check", () => {
-    render(<StepProgress testID="a-step-progress" steps={3} activeIndex={1} />);
+  it("supports a 3-segment tracker for Quick Check", async () => {
+    await render(<StepProgress testID="a-step-progress" steps={3} activeIndex={1} />);
 
     expect(screen.getByTestId("a-step-progress-segment-0")).toBeVisible();
     expect(screen.getByTestId("a-step-progress-segment-1")).toBeVisible();
@@ -56,8 +56,8 @@ describe("StepProgress", () => {
     // Four steps; the third has two pages, and the user is on its first.
     const PAGES = [1, 1, 2, 1];
 
-    it("fills that step's segment in accent up to the page it's on", () => {
-      render(
+    it("fills that step's segment in accent up to the page it's on", async () => {
+      await render(
         <StepProgress
           testID="a-step-progress"
           steps={4}
@@ -76,8 +76,8 @@ describe("StepProgress", () => {
       });
     });
 
-    it("fills it all on the last page", () => {
-      render(
+    it("fills it all on the last page", async () => {
+      await render(
         <StepProgress
           testID="a-step-progress"
           steps={4}
@@ -90,8 +90,8 @@ describe("StepProgress", () => {
       expect(screen.getByTestId("a-step-progress-segment-2-fill")).toHaveStyle({ width: "100%" });
     });
 
-    it("dots the segment where each later page begins", () => {
-      render(
+    it("dots the segment where each later page begins", async () => {
+      await render(
         <StepProgress
           testID="a-step-progress"
           steps={4}
@@ -105,8 +105,8 @@ describe("StepProgress", () => {
       expect(screen.queryByTestId("a-step-progress-segment-2-dot-2")).toBeNull();
     });
 
-    it("draws each dot the line's height: an accent ring, white in the middle", () => {
-      render(
+    it("draws each dot the line's height: an accent ring, white in the middle", async () => {
+      await render(
         <StepProgress
           testID="a-step-progress"
           steps={4}
@@ -126,8 +126,8 @@ describe("StepProgress", () => {
       }
     });
 
-    it("rings its dots in dark once the step is done", () => {
-      render(
+    it("rings its dots in dark once the step is done", async () => {
+      await render(
         <StepProgress
           testID="a-step-progress"
           steps={4}
@@ -146,8 +146,8 @@ describe("StepProgress", () => {
       });
     });
 
-    it("draws single-page steps as before, with no dots", () => {
-      render(
+    it("draws single-page steps as before, with no dots", async () => {
+      await render(
         <StepProgress
           testID="a-step-progress"
           steps={4}
@@ -163,8 +163,8 @@ describe("StepProgress", () => {
   });
 
   describe("on a coloured backdrop", () => {
-    it("draws done steps and those ahead in white on a dark colour", () => {
-      render(<StepProgress testID="a-step-progress" steps={3} activeIndex={1} ink="light" />);
+    it("draws done steps and those ahead in white on a dark colour", async () => {
+      await render(<StepProgress testID="a-step-progress" steps={3} activeIndex={1} ink="light" />);
 
       expect(screen.getByTestId("a-step-progress-segment-0")).toHaveStyle({
         backgroundColor: "#FFFFFF",
@@ -177,8 +177,8 @@ describe("StepProgress", () => {
       });
     });
 
-    it("draws them in black on a light colour", () => {
-      render(<StepProgress testID="a-step-progress" steps={3} activeIndex={1} ink="dark" />);
+    it("draws them in black on a light colour", async () => {
+      await render(<StepProgress testID="a-step-progress" steps={3} activeIndex={1} ink="dark" />);
 
       expect(screen.getByTestId("a-step-progress-segment-0")).toHaveStyle({
         backgroundColor: "#08090A",

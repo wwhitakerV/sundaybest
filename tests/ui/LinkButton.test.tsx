@@ -3,35 +3,41 @@ import { render, screen, fireEvent } from "@tests/helpers/render";
 import { LinkButton } from "@/ui/LinkButton";
 
 describe("LinkButton", () => {
-  it("forwards testID to the outermost pressable", () => {
-    render(<LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={() => undefined} />);
+  it("forwards testID to the outermost pressable", async () => {
+    await render(
+      <LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={() => undefined} />,
+    );
 
     expect(screen.getByTestId("a-link-button")).toBeVisible();
   });
 
-  it("shows its label", () => {
-    render(<LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={() => undefined} />);
+  it("shows its label", async () => {
+    await render(
+      <LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={() => undefined} />,
+    );
 
     expect(screen.getByText("Luke 24:25-49")).toBeVisible();
   });
 
-  it("calls onPress when pressed", () => {
+  it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
-    render(<LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={onPress} />);
+    await render(<LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={onPress} />);
 
-    fireEvent.press(screen.getByTestId("a-link-button"));
+    await fireEvent.press(screen.getByTestId("a-link-button"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("reports itself with the link role", () => {
-    render(<LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={() => undefined} />);
+  it("reports itself with the link role", async () => {
+    await render(
+      <LinkButton testID="a-link-button" label="Luke 24:25-49" onPress={() => undefined} />,
+    );
 
     expect(screen.getByRole("link")).toBeVisible();
   });
 
-  it("forwards its accessibility hint once given one", () => {
-    render(
+  it("forwards its accessibility hint once given one", async () => {
+    await render(
       <LinkButton
         testID="a-link-button"
         label="Luke 24:25-49"

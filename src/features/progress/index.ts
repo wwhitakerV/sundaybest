@@ -8,9 +8,17 @@ export { ProgressScreen } from "./screens/ProgressScreen";
 export { WeeksScreen } from "./screens/WeeksScreen";
 export { WordScreen } from "./screens/WordScreen";
 export { YourWordsScreen } from "./screens/YourWordsScreen";
-export { ReflectionsScreen } from "./screens/ReflectionsScreen";
-export { RecallScreen } from "./screens/RecallScreen";
+export { ReflectionScreen } from "./screens/ReflectionScreen";
+export { QuickCheckReviewScreen } from "./screens/QuickCheckReviewScreen";
 export { QuickChecksScreen } from "./screens/QuickChecksScreen";
-// The week's strip and its days' look, for a day's finish page to show the same week.
-export { WeekStrip } from "./components/WeekStrip";
-export { describeWeekTile } from "./logic/week-view";
+// Development builds only: tuning plans' sculptures, opened from the wordmark's menu.
+export { SculptureGalleryScreen } from "./screens/SculptureGalleryScreen";
+export { useSculptureGalleryMenu } from "./hooks/use-sculpture-gallery-menu";
+// A plan's own planet, for its finish pages to show as Progress does.
+export { usePlanPlanet, type PlanPlanet } from "./hooks/use-plan-planet";
+export { PlanetRoom, type PlanetIntro } from "./components/PlanetRoom";
+export { PlanFeature } from "./components/PlanFeature";
+export { ProgressRows } from "./components/ProgressRows";
+// What Progress's plan and rows say, for a finished plan's Plan complete to say the same.
+export { describePlanFeature } from "./logic/plan-feature";
+export { describeQuickCheck, describeWord, describeWords } from "./logic/week-view";

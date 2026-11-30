@@ -46,16 +46,16 @@ describe("shouldMonitorIntegrity", () => {
 });
 
 describe("useIntegrityMonitor", () => {
-  it("reports production only for the production variant", () => {
-    renderHook(() => {
+  it("reports production only for the production variant", async () => {
+    await renderHook(() => {
       useIntegrityMonitor(deps({ variant: "preview" }));
     });
 
     expect(mockUseFreeRasp.mock.calls[0]?.[0]).toMatchObject({ isProd: false });
   });
 
-  it("passes the bundle id and the account values it's given", () => {
-    renderHook(() => {
+  it("passes the bundle id and the account values it's given", async () => {
+    await renderHook(() => {
       useIntegrityMonitor(deps());
     });
 
@@ -74,16 +74,16 @@ describe("useIntegrityMonitor", () => {
    * the outage, and on a device the attacker owns it is patched out anyway. The
    * app degrades; the server is what actually refuses.
    */
-  it("never lets the sdk kill the app", () => {
-    renderHook(() => {
+  it("never lets the sdk kill the app", async () => {
+    await renderHook(() => {
       useIntegrityMonitor(deps());
     });
 
     expect(mockUseFreeRasp.mock.calls[0]?.[0]).toMatchObject({ killOnBypass: false });
   });
 
-  it("registers a handler for every signal the policy knows", () => {
-    renderHook(() => {
+  it("registers a handler for every signal the policy knows", async () => {
+    await renderHook(() => {
       useIntegrityMonitor(deps());
     });
 

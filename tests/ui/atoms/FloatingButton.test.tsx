@@ -6,8 +6,8 @@ import { FLOATING_NAV_BAR } from "@/ui/organisms/floatingNavBar";
 import { FloatingButton } from "@/ui/atoms/FloatingButton";
 
 describe("FloatingButton", () => {
-  it("is a white capsule as tall as a floating bar, named by its label", () => {
-    render(<FloatingButton testID="a-button" label="Continue" onPress={() => undefined} />);
+  it("is a white capsule as tall as a floating bar, named by its label", async () => {
+    await render(<FloatingButton testID="a-button" label="Continue" onPress={() => undefined} />);
 
     const button = screen.getByTestId("a-button");
     expect(button).toHaveStyle({
@@ -18,24 +18,24 @@ describe("FloatingButton", () => {
     expect(button).toHaveAccessibleName("Continue");
   });
 
-  it("edges a screen's own call to action more heavily than a bar", () => {
-    render(<FloatingButton testID="a-button" label="Continue" onPress={() => undefined} />);
+  it("edges a screen's own call to action more heavily than a bar", async () => {
+    await render(<FloatingButton testID="a-button" label="Continue" onPress={() => undefined} />);
 
     expect(screen.getByTestId("a-button")).toHaveStyle({
       borderColor: lightTheme.colors.borderStrong,
     });
   });
 
-  it("edges a quieter one as lightly as the bar itself", () => {
-    render(
+  it("edges a quieter one as lightly as the bar itself", async () => {
+    await render(
       <FloatingButton testID="a-button" label="View results" quiet onPress={() => undefined} />,
     );
 
     expect(screen.getByTestId("a-button")).toHaveStyle({ borderColor: lightTheme.colors.hairline });
   });
 
-  it("fills black, its label white, as a screen's primary action", () => {
-    render(
+  it("fills black, its label white, as a screen's primary action", async () => {
+    await render(
       <FloatingButton testID="a-button" label="Begin exam" primary onPress={() => undefined} />,
     );
 
@@ -48,8 +48,8 @@ describe("FloatingButton", () => {
     });
   });
 
-  it("can lead with an icon", () => {
-    render(
+  it("can lead with an icon", async () => {
+    await render(
       <FloatingButton
         testID="a-button"
         label="Continue"
@@ -61,27 +61,29 @@ describe("FloatingButton", () => {
     expect(screen.getByTestId("a-button-icon")).toBeOnTheScreen();
   });
 
-  it("does what it's for when pressed", () => {
+  it("does what it's for when pressed", async () => {
     const onPress = jest.fn();
-    render(<FloatingButton testID="a-button" label="Continue" onPress={onPress} />);
+    await render(<FloatingButton testID="a-button" label="Continue" onPress={onPress} />);
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it("can't be pressed, and says so, when there's nowhere to go", () => {
+  it("can't be pressed, and says so, when there's nowhere to go", async () => {
     const onPress = jest.fn();
-    render(<FloatingButton testID="a-button" label="Previous" quiet disabled onPress={onPress} />);
+    await render(
+      <FloatingButton testID="a-button" label="Previous" quiet disabled onPress={onPress} />,
+    );
 
-    fireEvent.press(screen.getByTestId("a-button"));
+    await fireEvent.press(screen.getByTestId("a-button"));
 
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByTestId("a-button")).toBeDisabled();
   });
 
-  it("waits, opaque and grey, for a way on that isn't open yet", () => {
-    render(
+  it("waits, opaque and grey, for a way on that isn't open yet", async () => {
+    await render(
       <FloatingButton testID="a-button" label="Day 3 tomorrow" waiting onPress={() => undefined} />,
     );
 

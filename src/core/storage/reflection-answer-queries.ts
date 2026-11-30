@@ -32,14 +32,37 @@ function countKey(userId: string | null, ids: readonly string[]) {
   return [...countRoot(userId), ...ids] as const;
 }
 
+/**
+ * How a set of the phone's answers is read: by a page, or a whole plan's
+ * warmed at launch. Never kept for the session, as warmed network data is
+ * (ADR 0058): this is the reader's own writing, read in milliseconds, so it
+ * isn't left in memory once no page shows it (and a reset leaves none behind).
+ */
+export function reflectionAnswersQueryOptions(userId: string, ids: readonly string[]) {
+  const asked = [...ids];
+  return {
+    queryKey: answersKey(userId, asked),
+    queryFn: () => getReflectionAnswers(userId, asked),
+  };
+}
+
+/** How many of a set of questions have an answer on the phone: by a page, or warmed at launch. */
+export function reflectionAnswerCountQueryOptions(userId: string, ids: readonly string[]) {
+  const asked = [...ids];
+  return {
+    queryKey: countKey(userId, asked),
+    queryFn: () => countReflectionAnswers(userId, asked),
+  };
+}
+
 export function useReflectionAnswers(reflectionIds: readonly string[]) {
   const queryClient = useQueryClient();
   const me = useCurrentUserQuery();
   const userId = me.data?.user.id ?? null;
   const ids = [...reflectionIds];
   const query = useQuery({
+    ...reflectionAnswersQueryOptions(userId ?? "", ids),
     queryKey: answersKey(userId, ids),
-    queryFn: () => getReflectionAnswers(userId!, ids),
     enabled: userId !== null,
   });
 
@@ -90,8 +113,8 @@ export function useReflectionAnswerCount(reflectionIds: readonly string[]) {
   const userId = me.data?.user.id ?? null;
   const ids = [...reflectionIds];
   return useQuery({
+    ...reflectionAnswerCountQueryOptions(userId ?? "", ids),
     queryKey: countKey(userId, ids),
-    queryFn: () => countReflectionAnswers(userId!, ids),
     enabled: userId !== null,
   });
 }

@@ -1,6 +1,6 @@
 import type { ApiPlanDetail, ApiPlanSummary } from "@/core/api/contracts";
 import { formatShortDate } from "@/utils/dates/formatShortDate";
-import { getApiCompletedPlans, getApiUserPlans } from "./api-plan-collections";
+import { getApiCompletedPlans, getApiUserPlans, lastActiveAt } from "./api-plan-collections";
 
 /** Plans' two shelves: the plans still to study, and the ones finished. */
 export type LibraryShelf = "My studies" | "Done";
@@ -24,10 +24,9 @@ export function arrangeLibrary(
   plans: readonly ApiPlanSummary[],
   opened: Readonly<Record<string, string>>,
 ): PlanLibrary {
-  const activeAt = (plan: ApiPlanSummary) => latest(opened[plan.id], plan.updatedAt);
   const unfinished = getApiUserPlans(plans)
     .filter((plan) => plan.status === "active" || plan.status === "ready")
-    .sort((a, b) => activeAt(b).localeCompare(activeAt(a)));
+    .sort((a, b) => lastActiveAt(b, opened).localeCompare(lastActiveAt(a, opened)));
   return {
     lead: unfinished[0] ?? null,
     studies: unfinished.slice(1),
@@ -121,8 +120,4 @@ export function describeIssue(plan: ApiPlanDetail): {
     passage: passage ?? null,
     standfirst: takeaway ? { lead: "Takeaway", now: false, text: takeaway, quoted: false } : null,
   };
-}
-
-function latest(a: string | undefined, b: string): string {
-  return a !== undefined && a > b ? a : b;
 }

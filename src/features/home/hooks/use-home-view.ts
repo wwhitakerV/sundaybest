@@ -13,6 +13,7 @@ import { seriesLine } from "@/entities/sermon";
 import { tabPlanHref } from "@/entities/tabs";
 import { tapFeedback } from "@/core/haptics/haptics";
 import { usePlansQuery } from "@/core/api/plan-queries";
+import { usePlansOpened } from "@/core/storage/plan-opened-queries";
 import { useToday } from "@/core/store";
 import { formatDotDate } from "@/utils/dates/formatDotDate";
 import { getApiActivePlan, getApiSamplePlans, getApiUserPlans } from "@/features/plans";
@@ -31,11 +32,13 @@ export function useHomeView() {
   const router = useRouter();
   const today = useToday();
   const plansQuery = usePlansQuery();
+  const opened = usePlansOpened();
   const verse = useDailyVerse(today);
   // In a development build, Home can show any of its states, with made-up plans.
   const shown = useHomePreview(today, plansQuery.data?.plans ?? []);
   const allPlans = shown.kind === "plans" ? shown.plans : (plansQuery.data?.plans ?? []);
-  const plan = getApiActivePlan(allPlans);
+  // The plan under way opened most recently on this phone — the same one Plans leads with.
+  const plan = getApiActivePlan(allPlans, opened);
   const currentDay = plan?.currentDay ?? null;
   const prefetch = usePrefetch();
   // A previewed plan is made up: there's nothing on the server to warm.

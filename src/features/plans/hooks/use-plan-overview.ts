@@ -3,9 +3,10 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useRemindersQuery } from "@/core/api/reader-queries";
 import { usesTwentyFourHourClock } from "@/core/localization/clock";
-import { parsePlanParams } from "@/entities/plan";
+import { opensAtItsFinish, parsePlanParams } from "@/entities/plan";
 import { formatClockTime } from "@/utils/time/formatClockTime";
 import { usePlanDetail } from "./use-plan-detail";
+import { useDropFinishWhenShown } from "./use-drop-finish-when-shown";
 import { useRecordPlanOpened } from "./use-record-plan-opened";
 
 /**
@@ -18,10 +19,12 @@ import { useRecordPlanOpened } from "./use-record-plan-opened";
  */
 export function usePlanOverview() {
   const router = useRouter();
-  const planId = parsePlanParams(useLocalSearchParams())?.planId ?? "";
+  const params = useLocalSearchParams();
+  const planId = parsePlanParams(params)?.planId ?? "";
   const detail = usePlanDetail(planId);
   const [aboutOpen, setAboutOpen] = useState(false);
   useRecordPlanOpened(planId);
+  useDropFinishWhenShown(opensAtItsFinish(params));
 
   const continueLook = detail.found ? (detail.selected?.continue ?? null) : null;
   const closeAbout = () => setAboutOpen(false);
@@ -60,6 +63,8 @@ export function usePlanOverview() {
       ),
       /** Resetting the plan, at the sheet's end: asked first, over the sheet. */
       reset: () => menu.find((action) => action.key === "reset")?.select(),
+      // Sharing the plan is to come: until it's built, Share this plan does nothing.
+      share: () => undefined,
     },
     /** The day shown's way on: the step it names, or nothing while the day waits to open. */
     continueDay: () => {

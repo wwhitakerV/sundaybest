@@ -1,3 +1,4 @@
+import { REQUIRED_STUDY_STEPS } from "@/entities/study";
 import { joinWithAnd } from "@/utils/text/joinWithAnd";
 
 /**
@@ -44,18 +45,10 @@ function pagesIn(pages: readonly number[], step: number): number {
   return Math.max(1, pages.at(step) ?? 1);
 }
 
-/** The steps a day's study can't be done without — Reflect is optional. */
-const REQUIRED_STEPS: readonly StudyStepKey[] = ["read", "scripture", "pray"];
-
-/** Whether a day's study is done: Devotion, Scripture and Pray, in any order — Reflect optional. */
-export function isStudyDone(completedSteps: readonly StudyStepKey[]): boolean {
-  return REQUIRED_STEPS.every((key) => completedSteps.includes(key));
-}
-
 /** The required steps not done yet, by name, in order: what the Quick Check waits for. */
 export function stepsLeftToUnlock(completedSteps: readonly StudyStepKey[]): string[] {
   return STUDY_STEPS.filter(
-    ({ key }) => REQUIRED_STEPS.includes(key) && !completedSteps.includes(key),
+    ({ key }) => REQUIRED_STUDY_STEPS.includes(key) && !completedSteps.includes(key),
   ).map(({ label }) => label);
 }
 

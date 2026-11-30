@@ -13,14 +13,14 @@ const STREAKS = makeRadialStreaks({
 });
 
 describe("StreakBurst", () => {
-  it("draws one streak for each in the fan", () => {
-    render(<StreakBurst testID="a-burst" trigger="go" streaks={STREAKS} />);
+  it("draws one streak for each in the fan", async () => {
+    await render(<StreakBurst testID="a-burst" trigger="go" streaks={STREAKS} />);
 
     expect(screen.getByTestId("a-burst").children).toHaveLength(5);
   });
 
-  it("never takes touches", () => {
-    render(<StreakBurst testID="a-burst" trigger="go" streaks={STREAKS} />);
+  it("never takes touches", async () => {
+    await render(<StreakBurst testID="a-burst" trigger="go" streaks={STREAKS} />);
 
     expect(screen.getByTestId("a-burst")).toHaveProp("pointerEvents", "none");
   });

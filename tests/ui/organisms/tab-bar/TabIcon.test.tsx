@@ -5,15 +5,15 @@ import { lightTheme } from "@/theme/tokens";
 import { TabIcon } from "@/ui/organisms/tab-bar/TabIcon";
 
 describe("TabIcon", () => {
-  it("can be found by its testID", () => {
-    render(<TabIcon testID="a-tab-icon" icon={House} color="#000" size={24} />);
+  it("can be found by its testID", async () => {
+    await render(<TabIcon testID="a-tab-icon" icon={House} color="#000" size={24} />);
 
     expect(screen.getByTestId("a-tab-icon")).toBeOnTheScreen();
   });
 
-  it("draws the icon at the theme's shared stroke width", () => {
+  it("draws the icon at the theme's shared stroke width", async () => {
     const icon = jest.fn(() => null);
-    render(<TabIcon icon={icon as unknown as LucideIcon} color="#000" size={24} />);
+    await render(<TabIcon icon={icon as unknown as LucideIcon} color="#000" size={24} />);
 
     expect(icon).toHaveBeenCalledWith(
       expect.objectContaining({ strokeWidth: lightTheme.icon.strokeWidth }),

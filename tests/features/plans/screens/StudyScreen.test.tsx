@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { render, screen, fireEvent, waitFor } from "@tests/helpers/render";
+import { propsOfComponent } from "@tests/helpers/host-elements";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
@@ -7,6 +8,7 @@ import { StatusBarTone } from "@/ui/organisms/status-bar/tone";
 import { API_URL, someSettings } from "@tests/factories/api";
 import { aPlan } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
+import { holdRequests } from "@tests/mocks/hold-requests";
 import {
   clearSavedAnswers,
   saveReflectionAnswer,
@@ -72,7 +74,7 @@ async function openStudy(
     ),
   );
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId: plan.id, day: "1" });
-  render(<StudyScreen />);
+  await render(<StudyScreen />);
   await screen.findByTestId("study-read-body", undefined, { timeout: 10000 });
   return seen;
 }
@@ -90,17 +92,17 @@ function serveSettingsChanges() {
   return sent;
 }
 
-const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
+const press = async (testID: string) => fireEvent.press(screen.getByTestId(testID));
 
 async function goToStep(step: "scripture" | "reflect" | "pray") {
   const order = ["scripture", "reflect", "pray"];
   for (const next of order.slice(0, order.indexOf(step) + 1)) {
     if (next === "pray") {
       // Reflect asks two questions, a page each.
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
       await screen.findByText(SECOND_QUESTION);
     }
-    press("study-nav-next-button");
+    await press("study-nav-next-button");
     await screen.findByTestId(`study-${next}-body`);
   }
 }
@@ -127,10 +129,11 @@ describe("StudyScreen", () => {
     expect(screen.getByTestId("study-screen")).toBeVisible();
   });
 
-  it("shows the study's shape while the day is on its way", () => {
+  it("shows the study's shape while the day is on its way", async () => {
     servePlans([STILL_PRAYING]);
+    holdRequests();
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: STILL_PRAYING.id, day: "1" });
-    render(<StudyScreen />);
+    await render(<StudyScreen />);
 
     expect(screen.getByTestId("study-content-pending")).toBeOnTheScreen();
   });
@@ -138,19 +141,20 @@ describe("StudyScreen", () => {
   it("says so for a day the plan doesn't have, with the way out of the session", async () => {
     servePlans([STILL_PRAYING]);
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: STILL_PRAYING.id, day: "6" });
-    render(<StudyScreen />);
+    await render(<StudyScreen />);
 
     expect(
       await screen.findByRole("header", { name: "This day isn't here" }, { timeout: 10000 }),
     ).toBeVisible();
-    press("study-not-found-action");
+    await press("study-not-found-action");
     expect(mockExitSession).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the day context in the header", async () => {
+  it("names no day in its header: the step tracker says where the reader is", async () => {
     await openStudy();
 
-    expect(screen.getByText("Day 1 of 3")).toBeVisible();
+    expect(screen.queryByText("Day 1 of 3")).toBeNull();
+    expect(screen.getByText("Devotion")).toBeVisible();
   });
 
   describe("Read", () => {
@@ -199,7 +203,7 @@ describe("StudyScreen", () => {
       await openStudy();
       await goToStep("reflect");
 
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
 
       expect(await screen.findByText(SECOND_QUESTION)).toBeVisible();
       expect(screen.getByText("Question 2 of 2")).toBeVisible();
@@ -211,7 +215,7 @@ describe("StudyScreen", () => {
       await goToStep("reflect");
 
       expect(screen.getByTestId("study-progress-segment-2-fill")).toHaveStyle({ width: "50%" });
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
       await screen.findByText("Question 2 of 2");
 
       expect(screen.getByTestId("study-progress-segment-2-fill")).toHaveStyle({ width: "100%" });
@@ -221,7 +225,7 @@ describe("StudyScreen", () => {
       await openStudy();
       await goToStep("pray");
 
-      press("study-nav-prev-button");
+      await press("study-nav-prev-button");
 
       expect(await screen.findByText("Question 2 of 2")).toBeVisible();
     });
@@ -239,10 +243,10 @@ describe("StudyScreen", () => {
       await openStudy();
       await goToStep("reflect");
 
-      fireEvent.changeText(screen.getByTestId("study-reflect-answer-1"), "The move, mostly.");
-      press("study-nav-prev-button");
+      await fireEvent.changeText(screen.getByTestId("study-reflect-answer-1"), "The move, mostly.");
+      await press("study-nav-prev-button");
       await screen.findByTestId("study-scripture-body");
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
       await screen.findByTestId("study-reflect-body");
 
       expect(screen.getByTestId("study-reflect-answer-1").props.value).toBe("The move, mostly.");
@@ -252,7 +256,7 @@ describe("StudyScreen", () => {
       const seen = await openStudy();
       await goToStep("reflect");
 
-      fireEvent.changeText(screen.getByTestId("study-reflect-answer-1"), "The move, mostly.");
+      await fireEvent.changeText(screen.getByTestId("study-reflect-answer-1"), "The move, mostly.");
 
       await waitFor(() =>
         expect(savedAnswers().get(firstReflection(STILL_PRAYING))).toBe("The move, mostly."),
@@ -265,7 +269,7 @@ describe("StudyScreen", () => {
       await openStudy();
       await goToStep("reflect");
 
-      fireEvent.changeText(screen.getByTestId("study-reflect-answer-1"), "");
+      await fireEvent.changeText(screen.getByTestId("study-reflect-answer-1"), "");
 
       await waitFor(() => expect(savedAnswers().has(firstReflection(STILL_PRAYING))).toBe(false));
     });
@@ -298,12 +302,13 @@ describe("StudyScreen", () => {
         .filter(({ method, path }) => method === "PUT" && path.includes("/steps/"))
         .map(({ path }) => path.split("/").at(-1));
 
-    it("records each step as it's done", async () => {
+    it("records each step as it's landed on", async () => {
       const seen = await openStudy();
 
       await goToStep("scripture");
 
-      expect(stepsRecorded(seen)).toEqual(["read"]);
+      // Devotion as it opened; Scripture, its one passage, as it's shown (ADR 0053).
+      expect(stepsRecorded(seen)).toEqual(["read", "scripture"]);
     });
 
     it("doesn't complete the day by reaching the last step — only Finish does", async () => {
@@ -318,10 +323,11 @@ describe("StudyScreen", () => {
       const seen = await openStudy(NO_QUIZ);
       await goToStep("pray");
 
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
 
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(dayCompleteHref(NO_QUIZ.id, 1)));
-      expect(stepsRecorded(seen)).toEqual(["read", "scripture", "reflect", "pray"]);
+      // Reflect's questions left unanswered: it's optional, and stays undone.
+      expect(stepsRecorded(seen)).toEqual(["read", "scripture", "pray"]);
       expect(seen).toContainEqual(
         expect.objectContaining({
           method: "POST",
@@ -334,7 +340,7 @@ describe("StudyScreen", () => {
       const seen = await openStudy();
       await goToStep("pray");
 
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
 
       await waitFor(() =>
         expect(mockReplace).toHaveBeenCalledWith(quickCheckHref(STILL_PRAYING.id, 1)),
@@ -348,7 +354,7 @@ describe("StudyScreen", () => {
       await openStudy();
 
       const header = screen.getByTestId("study");
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
       await screen.findByTestId("study-scripture-body");
 
       expect(screen.getByTestId("study")).toBe(header);
@@ -358,7 +364,7 @@ describe("StudyScreen", () => {
       await openStudy();
 
       const nav = screen.getByTestId("study-nav");
-      press("study-nav-next-button");
+      await press("study-nav-next-button");
       await screen.findByTestId("study-scripture-body");
 
       expect(screen.getByTestId("study-nav")).toBe(nav);
@@ -368,7 +374,7 @@ describe("StudyScreen", () => {
       await openStudy();
       await goToStep("scripture");
 
-      press("study-nav-prev-button");
+      await press("study-nav-prev-button");
 
       expect(await screen.findByTestId("study-read-body")).toBeVisible();
       expect(mockExitSession).not.toHaveBeenCalled();
@@ -378,7 +384,7 @@ describe("StudyScreen", () => {
       await openStudy();
       await goToStep("scripture");
 
-      press("study-close-button");
+      await press("study-close-button");
 
       expect(mockExitSession).toHaveBeenCalledTimes(1);
     });
@@ -386,7 +392,7 @@ describe("StudyScreen", () => {
     it("exits when Previous is pressed on Read", async () => {
       await openStudy();
 
-      press("study-nav-prev-button");
+      await press("study-nav-prev-button");
 
       expect(mockExitSession).toHaveBeenCalledTimes(1);
     });
@@ -400,16 +406,16 @@ describe("StudyScreen", () => {
       await openStudy();
 
       expect(screen.queryByTestId("study-reading-sheet")).toBeNull();
-      press("study-text-size-button");
+      await press("study-text-size-button");
 
       expect(screen.getByTestId("study-reading-sheet")).toBeVisible();
     });
 
     it("closes when its scrim is tapped", async () => {
       await openStudy();
-      press("study-text-size-button");
+      await press("study-text-size-button");
 
-      fireEvent.press(
+      await fireEvent.press(
         screen.getByTestId("study-reading-sheet-scrim", { includeHiddenElements: true }),
       );
 
@@ -421,9 +427,9 @@ describe("StudyScreen", () => {
       await openStudy();
       const base = lightTheme.typography.reading.fontSize;
       expect(screen.getByText(READING)).toHaveStyle({ fontSize: base });
-      press("study-text-size-button");
+      await press("study-text-size-button");
 
-      press("study-reading-text-size-increase");
+      await press("study-reading-text-size-increase");
 
       await waitFor(() => expect(screen.getByText(READING)).toHaveStyle({ fontSize: base + 2 }));
       await waitFor(() => expect(sent).toEqual([{ readingTextOffset: 2 }]));
@@ -433,9 +439,9 @@ describe("StudyScreen", () => {
       serveSettingsChanges();
       await openStudy();
       const base = lightTheme.typography.reading.fontSize;
-      press("study-text-size-button");
+      await press("study-text-size-button");
 
-      press("study-reading-text-size-decrease");
+      await press("study-reading-text-size-decrease");
 
       await waitFor(() => expect(screen.getByText(READING)).toHaveStyle({ fontSize: base - 2 }));
     });
@@ -443,9 +449,9 @@ describe("StudyScreen", () => {
     it("turns the page to Night: that paper behind it, light text on it", async () => {
       const sent = serveSettingsChanges();
       await openStudy();
-      press("study-text-size-button");
+      await press("study-text-size-button");
 
-      press("study-reading-paper-night");
+      await press("study-reading-paper-night");
 
       await waitFor(() =>
         expect(screen.getByTestId("study-screen")).toHaveStyle({
@@ -458,11 +464,11 @@ describe("StudyScreen", () => {
   });
 
   describe("reading settings beyond the page", () => {
-    it("keeps the header title at its designed size when the text is made larger", async () => {
+    it("keeps the step tracker's labels at their designed size when the text is made larger", async () => {
       await openStudy(STILL_PRAYING, { readingTextOffset: 4 });
 
-      expect(screen.getByText("Day 1 of 3")).toHaveStyle({
-        fontSize: lightTheme.typography.navTitle.fontSize,
+      expect(screen.getByText("Devotion")).toHaveStyle({
+        fontSize: lightTheme.typography.stepLabel.fontSize,
       });
       expect(screen.getByText(READING)).toHaveStyle({
         fontSize: lightTheme.typography.reading.fontSize + 4,
@@ -472,13 +478,13 @@ describe("StudyScreen", () => {
     it("lights the status bar text on Night paper", async () => {
       await openStudy(STILL_PRAYING, { readingPaper: "night" });
 
-      expect(screen.UNSAFE_getByType(StatusBarTone).props).toEqual({ light: true });
+      expect(propsOfComponent(StatusBarTone)).toEqual([{ light: true }]);
     });
 
     it("leaves the status bar alone on a light paper", async () => {
       await openStudy(STILL_PRAYING, { readingPaper: "cloud" });
 
-      expect(screen.UNSAFE_queryByType(StatusBarTone)).toBeNull();
+      expect(propsOfComponent(StatusBarTone)).toEqual([]);
     });
   });
 

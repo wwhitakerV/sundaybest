@@ -6,14 +6,14 @@ import { MonoBody } from "@/ui/typography/MonoBody";
 const { typography, colors } = lightTheme;
 
 describe("MonoBody", () => {
-  it("defaults to the body variant", () => {
-    render(<MonoBody testID="text">Hello</MonoBody>);
+  it("defaults to the body variant", async () => {
+    await render(<MonoBody testID="text">Hello</MonoBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle(typography.metaBody);
   });
 
-  it("defaults to the text colour", () => {
-    render(<MonoBody testID="text">Hello</MonoBody>);
+  it("defaults to the text colour", async () => {
+    await render(<MonoBody testID="text">Hello</MonoBody>);
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
@@ -22,8 +22,8 @@ describe("MonoBody", () => {
     ["body", "metaBody"],
     ["supporting", "supporting"],
     ["counter", "stepCounter"],
-  ] as const)("sets the %s variant in the %s token", (variant, token) => {
-    render(
+  ] as const)("sets the %s variant in the %s token", async (variant, token) => {
+    await render(
       <MonoBody testID="text" variant={variant}>
         Hello
       </MonoBody>,

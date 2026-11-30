@@ -3,7 +3,12 @@ import { Alert } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { Id, ReadingPaper } from "@/types/domain";
-import { STUDY_TRANSLATION_HREF, dayCompleteHref, quickCheckHref } from "@/entities/plan";
+import {
+  STUDY_TRANSLATION_HREF,
+  dayCompleteHref,
+  planCompleteHref,
+  quickCheckHref,
+} from "@/entities/plan";
 import { useModalSession } from "@/hooks/use-modal-session";
 import { selectionFeedback, successFeedback, tapFeedback } from "@/core/haptics/haptics";
 import {
@@ -21,12 +26,12 @@ import {
   findNextStep,
   isLastStudyPage,
   isReflectAnswered,
-  isStudyDone,
   type StudyNavAction,
   type StudyPosition,
   type StudyStepKey,
 } from "../logic/study-steps";
 import { useReflectionAnswers } from "@/core/storage/reflection-answer-queries";
+import { isStudyDone } from "@/entities/study";
 import { useRecordPlanOpened } from "./use-record-plan-opened";
 import { useStepLanding } from "./use-step-landing";
 import { useStudyRoute } from "./use-study-route";
@@ -157,9 +162,12 @@ export function useStudySession() {
         return;
       }
       for (const step of asked) await completeStep.mutateAsync(step);
-      await completeDay.mutateAsync();
+      const completed = await completeDay.mutateAsync();
       successFeedback();
-      router.replace(dayCompleteHref(planId, dayNumber));
+      // The plan's last day: straight on to the plan's own finish, its last day played there.
+      router.replace(
+        completed.planCompletedAt ? planCompleteHref(planId) : dayCompleteHref(planId, dayNumber),
+      );
     } catch {
       Alert.alert(
         "Couldn't update study",

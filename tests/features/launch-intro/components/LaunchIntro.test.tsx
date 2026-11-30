@@ -5,6 +5,12 @@ import { LaunchStage } from "@/features/launch-intro";
 import { SFProBody } from "@/ui/typography/SFProBody";
 import { lightTheme } from "@/theme/tokens";
 
+// The launch has landed on Home: the page under the intro is the one to reveal once it's ready.
+jest.mock("expo-router", () => ({
+  ...jest.requireActual<object>("expo-router"),
+  usePathname: () => "/home",
+}));
+
 function reduceMotion(answer: boolean | "unanswered") {
   jest
     .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
@@ -16,6 +22,9 @@ function reduceMotion(answer: boolean | "unanswered") {
  * longer in a busy parallel run: these wait for it, under a test limit that allows for that.
  */
 const READY_WAIT_MS = 8000;
+
+/** The movie is drawn for the eye alone: VoiceOver never meets it, so it's found among the hidden. */
+const HIDDEN = { includeHiddenElements: true };
 const TEST_LIMIT_MS = 15_000;
 
 afterEach(() => {
@@ -23,8 +32,8 @@ afterEach(() => {
 });
 
 /** The launch, over a page standing in for Home or Welcome. */
-function launch() {
-  render(
+async function launch() {
+  await render(
     <LaunchStage>
       <SFProBody>The page</SFProBody>
     </LaunchStage>,
@@ -32,55 +41,47 @@ function launch() {
 }
 
 describe("LaunchStage", () => {
-  it("covers the app in white from its first frame, so the page underneath stays hidden", () => {
+  it("covers the app in white from its first frame, so the page underneath stays hidden", async () => {
     reduceMotion("unanswered");
 
-    launch();
+    await launch();
 
     expect(screen.getByTestId("launch-intro-cover")).toHaveStyle({
       backgroundColor: lightTheme.colors.launchPage,
     });
   });
 
-  it("takes every touch while it plays", () => {
+  it("takes every touch while it plays", async () => {
     reduceMotion("unanswered");
 
-    launch();
+    await launch();
 
     expect(screen.getByTestId("launch-intro")).not.toHaveProp("pointerEvents", "none");
   });
 
-  it("starts nothing until it knows whether Reduce Motion is on", () => {
+  it("starts nothing until it knows whether Reduce Motion is on", async () => {
     reduceMotion("unanswered");
 
-    launch();
+    await launch();
 
-    expect(screen.queryByTestId("launch-intro-canvas")).toBeNull();
+    expect(screen.queryByTestId("launch-intro-paint-movie", HIDDEN)).toBeNull();
     expect(screen.queryByTestId("launch-intro-fade")).toBeNull();
-  });
-
-  it("plays the intro on a canvas when motion is fine", async () => {
-    reduceMotion(false);
-
-    launch();
-
-    expect(await screen.findByTestId("launch-intro-canvas")).toBeOnTheScreen();
   });
 
   it("plays the paint intro's movie", async () => {
     reduceMotion(false);
 
-    launch();
+    await launch();
 
-    expect(await screen.findByTestId("launch-intro-paint-movie")).toBeOnTheScreen();
+    expect(await screen.findByTestId("launch-intro-paint-movie", HIDDEN)).toBeOnTheScreen();
   });
 
   it("keeps the app covered in the page's colour under the intro until the screen is full white", async () => {
     reduceMotion(false);
 
-    launch();
+    await launch();
 
-    expect(await screen.findByTestId("launch-intro-page-colour")).toHaveStyle({
+    expect(await screen.findByTestId("launch-intro-page-colour", HIDDEN)).toHaveStyle({
       backgroundColor: lightTheme.colors.launchPage,
       opacity: 1,
     });
@@ -89,9 +90,9 @@ describe("LaunchStage", () => {
   it("keeps the page underneath invisible while the intro covers it, so it can never show early", async () => {
     reduceMotion(false);
 
-    launch();
+    await launch();
 
-    expect(await screen.findByTestId("launch-intro-canvas")).toBeOnTheScreen();
+    expect(await screen.findByTestId("launch-intro-paint-movie", HIDDEN)).toBeOnTheScreen();
     expect(screen.getByTestId("launch-stage-page")).toHaveStyle({ opacity: 0 });
   });
 
@@ -100,7 +101,7 @@ describe("LaunchStage", () => {
     async () => {
       reduceMotion(true);
 
-      launch();
+      await launch();
 
       await waitFor(() => expect(screen.getByText("The page")).toBeVisible(), {
         timeout: READY_WAIT_MS,
@@ -114,13 +115,13 @@ describe("LaunchStage", () => {
     async () => {
       reduceMotion(true);
 
-      launch();
+      await launch();
 
       // The page underneath takes a moment to be ready: the reader, their plans and settings.
       await waitFor(() => expect(screen.queryByTestId("launch-intro")).toBeNull(), {
         timeout: READY_WAIT_MS,
       });
-      expect(screen.queryByTestId("launch-intro-canvas")).toBeNull();
+      expect(screen.queryByTestId("launch-intro-paint-movie", HIDDEN)).toBeNull();
     },
     TEST_LIMIT_MS,
   );

@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 
 import { space } from "@/theme";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
-import { OLD_TESTAMENT_BOOKS } from "../logic/bible-books";
+import { OLD_TESTAMENT_BOOKS } from "@/entities/scripture";
 import { lineCentre } from "../logic/map-geometry";
 
 export type MapBookNamesProps = {

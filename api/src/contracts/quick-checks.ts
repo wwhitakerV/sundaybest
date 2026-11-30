@@ -14,6 +14,8 @@ export const recalledQuestionSchema = z.object({
   scripture: z.boolean(),
   /** The verse it's about, when it's about one. */
   reference: z.string().max(200).nullable(),
+  /** Why the right answer is right, as the Quick Check explained it — null if it gave no reason. */
+  explanation: z.string().nullable(),
 });
 
 /** A Quick Check the reader has finished, as their latest finished attempt left it. */
