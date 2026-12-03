@@ -1,7 +1,9 @@
+import { useId } from "react";
 import { StyleSheet } from "react-native";
 
 import { radius, space, useTheme } from "@/theme";
 import { TextField } from "@/ui/typography/TextField";
+import { KeyboardDone } from "./KeyboardDone";
 
 /** The edge every field and box has. */
 const EDGE = 1;
@@ -19,6 +21,8 @@ export type TextBoxProps = {
   autoFocus?: boolean;
   autoCapitalize?: "none" | "sentences" | "words";
   maxLength?: number;
+  /** The keyboard's Done (`KeyboardDone`): off where the field's own bar on the keys closes it. */
+  done?: boolean;
   testID: string;
 };
 
@@ -36,31 +40,37 @@ export function TextBox({
   autoFocus = false,
   autoCapitalize = "sentences",
   maxLength,
+  done = true,
   testID,
 }: TextBoxProps) {
   const theme = useTheme();
+  const doneId = useId();
 
   return (
-    <TextField
-      testID={testID}
-      accessibilityLabel={accessibilityLabel}
-      value={value}
-      onChangeText={onChangeText}
-      placeholder={placeholder}
-      placeholderTone="supporting"
-      multiline
-      autoFocus={autoFocus}
-      autoCapitalize={autoCapitalize}
-      {...(maxLength !== undefined && { maxLength })}
-      style={[
-        styles.box,
-        {
-          minHeight,
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.containerBorder,
-        },
-      ]}
-    />
+    <>
+      <TextField
+        testID={testID}
+        {...(done && { inputAccessoryViewID: doneId })}
+        accessibilityLabel={accessibilityLabel}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTone="supporting"
+        multiline
+        autoFocus={autoFocus}
+        autoCapitalize={autoCapitalize}
+        {...(maxLength !== undefined && { maxLength })}
+        style={[
+          styles.box,
+          {
+            minHeight,
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.containerBorder,
+          },
+        ]}
+      />
+      {done && <KeyboardDone nativeID={doneId} />}
+    </>
   );
 }
 

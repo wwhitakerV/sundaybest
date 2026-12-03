@@ -1,5 +1,5 @@
 import {
-  buildBookPassages,
+  buildBookGroups,
   buildTestamentSections,
   describeWordCaption,
 } from "@/features/progress/logic/word-book";
@@ -22,8 +22,8 @@ describe("describeWordCaption", () => {
   it("counts the books and passages studied", () => {
     expect(
       describeWordCaption([passage("Romans", 5), passage("Romans", 8), passage("Psalms", 23)]),
-    ).toBe("2 BOOKS · 3 PASSAGES");
-    expect(describeWordCaption([passage("Romans", 5)])).toBe("1 BOOK · 1 PASSAGE");
+    ).toBe("2 books · 3 passages");
+    expect(describeWordCaption([passage("Romans", 5)])).toBe("1 book · 1 passage");
   });
 
   it("says nothing before the first passage", () => {
@@ -32,61 +32,78 @@ describe("describeWordCaption", () => {
 });
 
 describe("buildTestamentSections", () => {
-  it("parts the studied books by Testament, in Bible order, each with its count", () => {
+  const PASSAGES = [
+    { ...passage("Genesis", 1), completedAt: "2026-09-01T12:00:00.000Z" },
+    { ...passage("Romans", 5), completedAt: "2026-09-02T12:00:00.000Z" },
+    {
+      ...passage("Romans", 8),
+      text: "Nothing can separate us.",
+      completedAt: "2026-09-09T12:00:00.000Z",
+    },
+  ];
+
+  it("parts the books read by Testament, in Bible order", () => {
     expect(
-      buildTestamentSections([
-        { book: "Genesis", count: 1 },
-        { book: "Psalms", count: 3 },
-        { book: "Romans", count: 4 },
-      ]),
+      buildTestamentSections(PASSAGES).map((section) => ({
+        testament: section.testament,
+        books: section.rows.map((row) => row.book),
+      })),
     ).toEqual([
-      {
-        testament: "OLD TESTAMENT",
-        rows: [
-          { book: "Genesis", detail: "1 passage" },
-          { book: "Psalms", detail: "3 passages" },
-        ],
-      },
-      { testament: "NEW TESTAMENT", rows: [{ book: "Romans", detail: "4 passages" }] },
+      { testament: "OLD TESTAMENT", books: ["Genesis"] },
+      { testament: "NEW TESTAMENT", books: ["Romans"] },
     ]);
   });
 
-  it("leaves out a Testament with nothing studied", () => {
-    expect(buildTestamentSections([{ book: "Romans", count: 1 }]).map((s) => s.testament)).toEqual([
+  it("gives each book its count beside its name, its latest passage's words, and their reference under them", () => {
+    const romans = buildTestamentSections(PASSAGES)[1]?.rows[0];
+    expect(romans).toEqual({
+      book: "Romans",
+      count: "2 passages",
+      body: "Nothing can separate us.",
+      meta: "Romans 8:1–5",
+    });
+  });
+
+  it("leaves out a Testament with nothing read", () => {
+    expect(buildTestamentSections([passage("Romans", 1)]).map((s) => s.testament)).toEqual([
       "NEW TESTAMENT",
     ]);
   });
 });
 
-describe("buildBookPassages", () => {
-  const PLANS = [{ id: "peace", title: "Peace with God", thumbnailUrl: null }];
+describe("buildBookGroups", () => {
+  const PLANS = [
+    { id: "peace", title: "Peace with God", thumbnailUrl: null },
+    { id: "hope", title: "Living Hope", thumbnailUrl: null },
+  ];
 
-  it("gives a book's passages in chapter order, each named in capitals", () => {
-    const shown = buildBookPassages(
-      [passage("Romans", 8), passage("Romans", 5), passage("Psalms", 23)],
+  it("groups a book's passages under the plan they were read in, the latest first", () => {
+    const groups = buildBookGroups(
+      [
+        { ...passage("Romans", 5, "peace", 3), completedAt: "2026-09-01T12:00:00.000Z" },
+        { ...passage("Romans", 12, "hope", 1), completedAt: "2026-09-10T12:00:00.000Z" },
+        passage("Psalms", 23, "hope", 2),
+      ],
       "Romans",
       PLANS,
     );
-    expect(shown.map((item) => item.label)).toEqual(["ROMANS 5:1–5", "ROMANS 8:1–5"]);
+    expect(groups.map((group) => group.title)).toEqual(["Living Hope", "Peace with God"]);
   });
 
-  it("says which plan and day each came from", () => {
-    const [first] = buildBookPassages([passage("Romans", 5, "peace", 3)], "Romans", PLANS);
-    expect(first?.source).toEqual({
-      planId: "peace",
-      dayNumber: 3,
-      title: "Peace with God",
-      thumbnailUrl: null,
-    });
+  it("gives each passage in a plan its day and reference as its label, by day", () => {
+    const [group] = buildBookGroups(
+      [passage("Romans", 8, "peace", 5), passage("Romans", 5, "peace", 3)],
+      "Romans",
+      PLANS,
+    );
+    expect(group?.passages.map((item) => item.label)).toEqual([
+      "DAY 3 · ROMANS 5:1–5",
+      "DAY 5 · ROMANS 8:1–5",
+    ]);
   });
 
-  it("keeps the day of a plan no longer listed, without its name", () => {
-    const [first] = buildBookPassages([passage("Romans", 5, "gone", 2)], "Romans", PLANS);
-    expect(first?.source).toEqual({
-      planId: "gone",
-      dayNumber: 2,
-      title: null,
-      thumbnailUrl: null,
-    });
+  it("gathers a plan no longer listed as an earlier plan", () => {
+    const [group] = buildBookGroups([passage("Romans", 5, "gone", 2)], "Romans", PLANS);
+    expect(group).toMatchObject({ title: "AN EARLIER PLAN", thumbnailUrl: null });
   });
 });

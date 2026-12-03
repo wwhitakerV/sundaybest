@@ -31,7 +31,7 @@ export const WORDS_EMPTY = {
 } as const;
 
 /** A moment's day on this phone's calendar: "2026-08-27". */
-export function toLocalDate(iso: string): string {
+function toLocalDate(iso: string): string {
   const date = new Date(iso);
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -112,3 +112,6 @@ export function searchReflections(reflections: readonly Reflection[], words: str
   if (needle.length === 0) return [...reflections];
   return reflections.filter((reflection) => reflection.search.includes(needle));
 }
+
+/** What Your words is, for the page, in plain words: one line, short enough for the narrowest iPhone. */
+export const WORDS_DESCRIPTION = "Your reflections, kept on this phone.";

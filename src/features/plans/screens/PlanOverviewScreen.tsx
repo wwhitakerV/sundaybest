@@ -37,8 +37,9 @@ type FoundView = Extract<ReturnType<typeof usePlanOverview>, { found: true }>;
  */
 export function PlanOverviewScreen() {
   const view = usePlanOverview();
-  // The page runs to the dock: the days take the tab bar's place.
-  useHideTabBar(true);
+  // The page runs to the dock: the days take the tab bar's place — already, if it's laid under
+  // Plan complete, so it's simply there as that closes.
+  useHideTabBar(true, { evenUnseen: view.laidUnder });
 
   // While the plan loads, its skeleton; then whatever came — handed over without a snap.
   return (
@@ -121,7 +122,7 @@ function PlanPage({ view }: { view: FoundView }) {
           slots={view.dayPills}
           selected={view.selectedNumber}
           onSelect={view.pickDay}
-          shown={isFocused}
+          shown={isFocused || view.laidUnder}
         />
       }
       overlay={

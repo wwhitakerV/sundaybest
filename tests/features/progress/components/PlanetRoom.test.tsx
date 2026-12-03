@@ -74,6 +74,12 @@ describe("PlanetRoom", () => {
     expect(drawn().size).toBe(Math.floor(pageWidth() * 0.92));
   });
 
+  it("is drawn at its place's own size when it rises straight into its place", async () => {
+    const intro = { rise: still(0), settle: still(1), risen: false, inPlace: true };
+    await show({ most: 0.75, intro });
+    expect(drawn().size).toBe(Math.floor(pageWidth() * 0.75));
+  });
+
   it("holds its change on a finish page until it has risen", async () => {
     await show({ intro: { rise: still(0), settle: still(0), risen: false } });
     expect(drawn().held).toBe(true);

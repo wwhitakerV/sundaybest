@@ -1,7 +1,6 @@
-import { planCompleteHref } from "@/entities/plan";
 import {
   PLACE_ROUTES,
-  openPlanHrefs,
+  OVERVIEW_SCREEN_IN,
   placePageHref,
   placePlanHref,
   placePrivacyTopicHref,
@@ -78,22 +77,11 @@ describe("place routes", () => {
   });
 });
 
-describe("openPlanHrefs", () => {
-  it("opens a plan still going at its overview, where the reader is", () => {
-    expect(openPlanHrefs("plans", "plan-1", false)).toEqual([placePlanHref("plans", "plan-1")]);
-  });
-
-  it("opens a finished plan with Plan complete faded in and its overview slipped in under it", () => {
-    expect(openPlanHrefs("plans", "plan-1", true)).toEqual([
-      { pathname: "/(tabs)/plans/[planId]", params: { planId: "plan-1", finish: "1" } },
-      { ...planCompleteHref("plan-1"), params: { planId: "plan-1", finish: "1" } },
-    ]);
-  });
-
-  it("does the same for a finished plan found in Plans' search", () => {
-    expect(openPlanHrefs("plan-search", "plan-1", true)).toEqual([
-      { pathname: "/plan-search/[planId]", params: { planId: "plan-1", finish: "1" } },
-      { ...planCompleteHref("plan-1"), params: { planId: "plan-1", finish: "1" } },
-    ]);
+describe("OVERVIEW_SCREEN_IN", () => {
+  it.each([
+    ["plans", "[planId]/index"],
+    ["plan-search", "[planId]"],
+  ] as const)("names a plan's overview screen in %s by its route file", (place, name) => {
+    expect(OVERVIEW_SCREEN_IN[place]).toBe(name);
   });
 });

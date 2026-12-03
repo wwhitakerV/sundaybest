@@ -1,12 +1,17 @@
+import { Alert } from "react-native";
 import { act, renderHook, waitFor } from "@tests/helpers/render";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
+import { http, HttpResponse } from "msw";
+
+import { API_URL } from "@tests/factories/api";
 import { aPlan } from "@tests/factories/api-plans";
+import { server } from "@tests/mocks/server";
 import { servePlans } from "@tests/mocks/plans-api";
 import * as haptics from "@/core/haptics/haptics";
 import { countReflectionAnswers } from "@/core/storage/reflection-answers";
-import { NEW_PLAN_HREF, planPageHref } from "@/entities/plan";
+import { planPageHref } from "@/entities/plan";
 import { usePlanComplete } from "@/features/plans/hooks/use-plan-complete";
 
 // The tab the reader is in, under the study they're finishing.
@@ -20,7 +25,11 @@ jest.mock("@/core/haptics/haptics", () => ({
 }));
 
 // Notes live on the device only; the count is all Plan Complete reads.
-jest.mock("@/core/storage/reflection-answers", () => ({ countReflectionAnswers: jest.fn() }));
+// A reset clears this plan's answers on the phone too.
+jest.mock("@/core/storage/reflection-answers", () => ({
+  countReflectionAnswers: jest.fn(),
+  deleteReflectionAnswers: jest.fn(() => Promise.resolve()),
+}));
 
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
@@ -49,20 +58,36 @@ const FINISHED = (() => {
 })();
 
 async function renderPlanComplete(params: Record<string, string> = { planId: FINISHED.id }) {
-  servePlans([FINISHED]);
+  const seen = servePlans([FINISHED]);
   jest.mocked(useLocalSearchParams).mockReturnValue(params);
   const view = await renderHook(() => usePlanComplete());
   await waitFor(() => expect(view.result.current.loading).toBe(false), { timeout: 10000 });
-  return view;
+  return Object.assign(view, { seen });
+}
+
+/** Asks for the reset and answers the question with `answer`. */
+async function resetAnswering(
+  result: Awaited<ReturnType<typeof renderPlanComplete>>["result"],
+  answer: "Reset" | "Cancel",
+) {
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  await act(() => {
+    if (result.current.found) result.current.reset();
+  });
+  const buttons = alert.mock.calls[0]?.[2] ?? [];
+  await act(() => buttons.find((button) => button.text === answer)?.onPress?.());
+  return alert;
 }
 
 beforeEach(() => {
   jest.mocked(countReflectionAnswers).mockResolvedValue(5);
   jest.mocked(useNavigation).mockReturnValue({
+    addListener: () => () => undefined,
     // The study, over the tab it was opened from.
     getParent: () => ({
       getState: () => ({ index: 1, routes: [{ name: "(tabs)" }, { name: "study" }] }),
       dispatch: mockExitSession,
+      addListener: () => () => undefined,
     }),
   });
   jest
@@ -140,25 +165,76 @@ describe("usePlanComplete", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("opens New Plan over Plan complete on addSermon, in one movement", async () => {
-    const { result } = await renderPlanComplete();
+  it("asks before resetting the plan, as resetting it can't be undone", async () => {
+    const { result, seen } = await renderPlanComplete();
 
+    const alert = await resetAnswering(result, "Cancel");
+
+    expect(alert).toHaveBeenCalledWith(
+      "Reset this plan?",
+      "Your progress, answers, and quiz scores will be cleared. The plan itself stays.",
+      expect.any(Array),
+    );
+    expect(seen.some(({ path }) => path.endsWith("/reset"))).toBe(false);
+    expect(mockExitSession).not.toHaveBeenCalled();
+  });
+
+  it("resets the plan once it's asked, then closes onto where it was opened", async () => {
+    const { result, seen } = await renderPlanComplete();
+
+    await resetAnswering(result, "Reset");
+
+    await waitFor(() =>
+      expect(seen).toContainEqual(
+        expect.objectContaining({ method: "POST", path: `/v1/plans/${FINISHED.id}/reset` }),
+      ),
+    );
+    await waitFor(() =>
+      expect(mockExitSession).toHaveBeenCalledWith({ type: "POP", payload: { count: 1 } }),
+    );
+  });
+
+  it("says the reset couldn't be done, and stays, when the server can't be reached", async () => {
+    const { result } = await renderPlanComplete();
+    server.use(
+      http.post(`${API_URL}/v1/plans/:planId/reset`, () =>
+        HttpResponse.json({ error: { code: "SERVER_ERROR" } }, { status: 500 }),
+      ),
+    );
+
+    const alert = await resetAnswering(result, "Reset");
+
+    await waitFor(() =>
+      expect(alert).toHaveBeenCalledWith("Couldn't reset this plan", expect.any(String)),
+    );
+    expect(haptics.errorFeedback).toHaveBeenCalledTimes(1);
+    expect(mockExitSession).not.toHaveBeenCalled();
+  });
+
+  it("doesn't ask again while a reset is out", async () => {
+    const { result, seen } = await renderPlanComplete();
+    server.use(
+      http.post(`${API_URL}/v1/plans/:planId/reset`, async ({ request }) => {
+        seen.push({ method: request.method, path: new URL(request.url).pathname } as never);
+        await new Promise(() => {});
+      }),
+    );
+
+    const alert = await resetAnswering(result, "Reset");
+    await waitFor(() => expect(seen.some(({ path }) => path.endsWith("/reset"))).toBe(true));
     await act(() => {
-      if (result.current.found) result.current.addSermon();
+      if (result.current.found) result.current.reset();
     });
 
-    expect(mockPush).toHaveBeenCalledWith(NEW_PLAN_HREF);
-    expect(mockExitSession).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("usePlanComplete haptics", () => {
-  it("taps as Add sermon is pressed", async () => {
+  it("taps as the reset is confirmed", async () => {
     const { result } = await renderPlanComplete();
 
-    await act(() => {
-      if (result.current.found) result.current.addSermon();
-    });
+    await resetAnswering(result, "Reset");
 
     expect(haptics.tapFeedback).toHaveBeenCalledTimes(1);
   });

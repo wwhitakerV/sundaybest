@@ -4,7 +4,6 @@ import { useReflectionPromptsQuery } from "@/core/api/reader-queries";
 import { selectionFeedback } from "@/core/haptics/haptics";
 import { useReflectionEntries, useReflectionLines } from "@/core/storage/reflection-answer-queries";
 import { useEarnedSearch } from "@/core/storage/search-shown-queries";
-import { useToday } from "@/core/store";
 import { parsePlanParams, reflectionHref } from "@/entities/plan";
 import { useListSearch } from "@/hooks/use-list-search";
 import { onlyPlan } from "../logic/only-plan";
@@ -28,11 +27,10 @@ import {
  */
 export function useYourWords() {
   const router = useRouter();
-  const today = useToday();
   const planId = parsePlanParams(useLocalSearchParams())?.planId ?? null;
   const prompts = useReflectionPromptsQuery();
   const entries = useReflectionEntries();
-  const { lines } = useReflectionLines();
+  const { lines, pending: linesPending } = useReflectionLines();
   const search = useListSearch({ onOpen: selectionFeedback });
 
   const reflections = buildReflections(
@@ -43,18 +41,24 @@ export function useYourWords() {
   const found = searchReflections(reflections, search.query);
   const searchable = useEarnedSearch("reflections", reflections.length, REFLECTIONS_SEARCH_AT);
   const searched = search.query.trim();
-  const loading = prompts.isPending || entries.isPending;
+  const loading = prompts.isPending || entries.isPending || linesPending;
 
   return {
     loading,
-    error: prompts.data === undefined ? prompts.error : null,
-    retry: () => void prompts.refetch(),
+    // What's written is read from the phone: a failed read is said, never shown as nothing written.
+    error:
+      (prompts.data === undefined ? prompts.error : null) ??
+      (entries.data === undefined ? entries.error : null),
+    retry: () => {
+      void prompts.refetch();
+      void entries.refetch();
+    },
     empty: !loading && reflections.length === 0 ? WORDS_EMPTY : null,
     /** The Bible, in red where something's been written. */
     marks: reflectionMarks(reflections),
-    /** "14 REFLECTIONS · ON THIS PHONE" — none before any. */
+    /** "14 reflections · on this phone" — none before any. */
     caption: describeWordsCaption(reflections.length),
-    sections: buildReflectionSections(found, today),
+    sections: buildReflectionSections(found),
     noMatch: searched.length > 0 && found.length === 0 ? searched : null,
     searchable,
     searching: search.searching,

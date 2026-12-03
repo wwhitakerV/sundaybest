@@ -202,5 +202,6 @@ export function useReflectionLines() {
     void saveReflectionLine(userId, reflectionId, writtenOn, text).catch(() => undefined);
   };
 
-  return { lines: query.data ?? {}, changeLine } as const;
+  // Pending until the phone has been read: a line typed before then would start from nothing.
+  return { lines: query.data ?? {}, pending: query.isPending, changeLine } as const;
 }

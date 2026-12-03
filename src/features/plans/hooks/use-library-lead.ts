@@ -1,17 +1,16 @@
 import { useRef, useState } from "react";
 import { useWindowDimensions, type View } from "react-native";
 import { runOnJS, useAnimatedReaction, type SharedValue } from "react-native-reanimated";
-import { useRouter } from "expo-router";
 import { Lock } from "lucide-react-native";
 
 import type { ApiPlanSummary } from "@/core/api/contracts";
 import { usePlansQuery } from "@/core/api/plan-queries";
 import { seriesLine } from "@/entities/sermon";
-import { openPlanHrefs } from "@/entities/tabs";
 import { useFrameClearance } from "@/ui/organisms/ScrollFrame";
 import { useHideTabBarFab, useTabBarAccessory } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { isLeadContinueOutOfView } from "../logic/lead-hand-over";
 import { currentDayOf, describeLeadAction } from "../logic/plan-library";
+import { useOpenPlan } from "./use-open-plan";
 import { usePlanDetail } from "./use-plan-detail";
 
 /** Where Continue was measured: down the screen, how tall, and how far the page was scrolled then. */
@@ -32,7 +31,7 @@ export function useLibraryLead(
   scrolled: SharedValue<number>,
   headerFoot: SharedValue<number>,
 ) {
-  const router = useRouter();
+  const openPlan = useOpenPlan("plans");
   const detail = usePlanDetail(plan.id);
   // With more than one plan, Continue shows which one it's for: its sermon's artwork.
   const plans = usePlansQuery().data?.plans ?? [];
@@ -97,11 +96,8 @@ export function useLibraryLead(
           }
         : null,
     openCurrentDay: detail.openCurrentDay,
-    // A finished plan opens at its finish, its overview slipped in under it.
-    open: () => {
-      for (const href of openPlanHrefs("plans", plan.id, plan.status === "completed"))
-        router.push(href);
-    },
+    // A finished plan opens at its finish, its overview put under it.
+    open: () => openPlan(plan.id, plan.status === "completed"),
     /** Continue, measured where it sits on the screen as it's laid out. */
     continuePlace: {
       ref: continueRef,

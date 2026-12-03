@@ -396,4 +396,29 @@ describe("ScrollScreen's motion", () => {
 
     expect(onScrollBeginDrag).toHaveBeenCalled();
   });
+
+  it("draws a held heading under its header, so the header and its Back stay on top", async () => {
+    await render(
+      <ScrollScreen
+        testID="a-page"
+        header={<SFProBody>The header</SFProBody>}
+        held={<SFProBody testID="held">The held heading</SFProBody>}
+      >
+        <SFProBody>The content</SFProBody>
+      </ScrollScreen>,
+    );
+
+    // Drawn in order, so what comes later sits on top: the held heading before the header.
+    const drawn = screen.toJSON() as unknown as { children: unknown[] };
+    const ids: string[] = [];
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== "object") return;
+      const element = node as { props?: { testID?: string }; children?: unknown[] };
+      if (element.props?.testID) ids.push(element.props.testID);
+      element.children?.forEach(walk);
+    };
+    walk(drawn);
+    expect(ids.indexOf("held")).toBeGreaterThan(-1);
+    expect(ids.indexOf("held")).toBeLessThan(ids.indexOf("a-page-header"));
+  });
 });

@@ -19,13 +19,10 @@ import { ReflectionBody } from "../components/ReflectionBody";
 import { ReflectionSheet } from "../components/ReflectionSheet";
 import { useReflection } from "../hooks/use-reflection";
 
-/** The folio's artwork: 44pt tall at its 16:9. */
-const FOLIO_ARTWORK = Math.round((44 * 16) / 9);
-
 /**
  * One reflection, from Your words: its plan, small, then the reflection — its
  * day and passage held at the top as it scrolls, what was asked, what was
- * written, the lines added since. One way on, in the dock: add today's line.
+ * written, the notes added since. One way on, in the dock: add a note.
  * The tab bar steps away for it.
  */
 export function ReflectionScreen() {
@@ -75,16 +72,21 @@ export function ReflectionScreen() {
         />
       }
       onScroll={(y) => scrolled.set(y)}
+      held={
+        shown && (
+          <PinnedHead
+            testID="reflection-day-pinned"
+            scrolled={scrolled}
+            anchors={pin.anchors}
+            overline={shown.folio.title}
+            title={shown.head}
+            joins={[]}
+          />
+        )
+      }
       overlay={
         shown && (
           <>
-            <PinnedHead
-              testID="reflection-day-pinned"
-              scrolled={scrolled}
-              anchors={pin.anchors}
-              title={shown.head}
-              joins={[]}
-            />
             <ReflectionSheet
               visible={view.writing}
               date={shown.date}
@@ -120,7 +122,6 @@ export function ReflectionScreen() {
             testID="reflection-folio"
             title={shown.folio.title}
             thumbnailUrl={shown.folio.thumbnailUrl}
-            width={FOLIO_ARTWORK}
           />
           <ReflectionBody
             head={shown.head}
@@ -128,7 +129,7 @@ export function ReflectionScreen() {
             answer={shown.answer}
             wrote={shown.wrote}
             lines={shown.lines}
-            dayLabel={shown.dayLabel}
+            dayNumber={shown.dayNumber}
             onOpenDay={view.openDay}
             pin={pin.on}
           />

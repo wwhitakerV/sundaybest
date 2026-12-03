@@ -21,10 +21,12 @@ jest.mock("react-native-reanimated", () => ({
   ),
 }));
 
-const { riseMs, settleMs, spin } = motion.finishIntro;
+const { riseMs, settleMs, spin, wordsAfterBurstMs } = motion.finishIntro;
 const DAY = { holdMs: 800, bursts: false, plays: true };
 const PLAN = { holdMs: 2600, bursts: true, plays: true };
 const AT_REST = { holdMs: 2600, bursts: true, plays: false };
+/** Plan complete rising straight into its place: it bursts there, and never settles after. */
+const IN_PLACE = { ...PLAN, settles: false };
 const finish = (duration: number) => mockEnds.find((end) => end.duration === duration)?.finish();
 
 beforeEach(() => {
@@ -62,6 +64,33 @@ describe("useFinishIntro", () => {
     const { result } = await renderHook(() => useFinishIntro(true, PLAN));
     expect(result.current.arrival).toBe("waiting");
     await act(() => finish(settleMs));
+    expect(result.current.arrival).toBe("arriving");
+  });
+
+  it("rises the planet straight into its place when it doesn't settle, so nothing moves after", async () => {
+    const { result } = await renderHook(() => useFinishIntro(true, IN_PLACE));
+    expect(result.current.planet.inPlace).toBe(true);
+    expect(result.current.planet.settle.get()).toBe(1);
+    expect(withTiming).not.toHaveBeenCalledWith(1, expect.objectContaining({ duration: settleMs }));
+  });
+
+  it("keeps the words waiting while the planet bursts in its place", async () => {
+    const { result } = await renderHook(() => useFinishIntro(true, IN_PLACE));
+    await act(() => finish(riseMs));
+    await act(() => finish(spin.easeMs));
+    expect(result.current.arrival).toBe("waiting");
+  });
+
+  it("lets the words in a beat after the burst has played, when it doesn't settle", async () => {
+    const { result } = await renderHook(() => useFinishIntro(true, IN_PLACE));
+    await act(() => finish(riseMs));
+    await act(() => finish(spin.easeMs));
+
+    expect(withDelay).toHaveBeenCalledWith(
+      motion.planObject.burstMs + wordsAfterBurstMs,
+      expect.anything(),
+    );
+    await act(() => finish(0));
     expect(result.current.arrival).toBe("arriving");
   });
 
@@ -116,6 +145,29 @@ describe("useFinishIntro", () => {
   it("leaves Day complete's planet free to burst, having none to hold", async () => {
     const { result } = await renderHook(() => useFinishIntro(true, DAY));
     expect(result.current.planet.finale.burst).toBe(true);
+  });
+
+  it("keeps a page seen before still waiting while it's coming up, its planet already open", async () => {
+    const { result } = await renderHook(() => useFinishIntro(true, { ...AT_REST, up: false }));
+    expect(result.current.arrival).toBe("waiting");
+    expect(result.current.planet.settle.get()).toBe(1);
+  });
+
+  it("keeps a page seen before waiting while its planet isn't drawn, though it's up", async () => {
+    const { result } = await renderHook(() => useFinishIntro(false, { ...AT_REST, up: true }));
+    expect(result.current.arrival).toBe("waiting");
+  });
+
+  it("lets a page seen before's words in, a frame after it's up with its planet drawn", async () => {
+    const { result, rerender } = await renderHook(
+      ({ up }: { up: boolean }) => useFinishIntro(true, { ...AT_REST, up }),
+      { initialProps: { up: false } },
+    );
+    await rerender({ up: true });
+    expect(result.current.arrival).toBe("waiting");
+
+    await act(() => finish(0));
+    expect(result.current.arrival).toBe("arriving");
   });
 
   it("shows the page simply there when the planet has nothing to play", async () => {

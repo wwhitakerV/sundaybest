@@ -1,13 +1,13 @@
 import { Stack } from "expo-router";
 
 import { AppProviders } from "@/core/providers/AppProviders";
-import { studyOpensAtItsFinish } from "@/entities/plan";
+import { STUDY_ROUTE, opensAtItsFinish } from "@/entities/plan";
 import { LaunchStage } from "@/features/launch-intro";
 import { statusBarLayout } from "@/features/status-bar";
 import { ErrorBoundary, SuspenseFallback } from "@/core/monitoring/error-boundary";
 import { HeaderArrivalProvider } from "@/ui/header-entrance/HeaderArrivalProvider";
 import { headerEntranceLayout } from "@/ui/header-entrance/HeaderEntranceScope";
-import { HALF_SHEET_OPTIONS } from "@/ui/SheetLayout";
+import { HALF_SHEET_OPTIONS, OVER_FULL_SCREEN_OPTIONS } from "@/ui/SheetLayout";
 
 /**
  * The tab bar's root screens. Header buttons animate in whenever the app
@@ -30,7 +30,8 @@ const TAB_ROOTS = [
 export default function RootLayout() {
   return (
     <AppProviders>
-      <HeaderArrivalProvider tabRoots={TAB_ROOTS}>
+      {/* A plan's overview laid under its reopened Plan complete is simply there as that closes. */}
+      <HeaderArrivalProvider tabRoots={TAB_ROOTS} arrivesSettled={opensAtItsFinish}>
         {/* The cold-launch intro plays over the app, which stays hidden until it's revealed. */}
         <LaunchStage>
           {/* SundayBest draws its own status bar over the app (ADR 0032). */}
@@ -75,14 +76,11 @@ export default function RootLayout() {
               name="plan-search"
               options={{ presentation: "fullScreenModal", animation: "fade" }}
             />
-            {/* A finished plan reopened from a list fades in at Plan complete, as a finish arrives. */}
-            <Stack.Screen
-              name="study"
-              options={({ route }) => ({
-                presentation: "fullScreenModal",
-                animation: studyOpensAtItsFinish(route) ? "fade" : "default",
-              })}
-            />
+            {/*
+             * Over full screen, so the page under the study stays live: a done plan reopened at
+             * its Plan complete lays its overview there, unseen, for its close to land on.
+             */}
+            <Stack.Screen name={STUDY_ROUTE} options={OVER_FULL_SCREEN_OPTIONS} />
             {/* RISE, the daily game: full screen over everything, closed by its X. */}
             <Stack.Screen
               name="rise"

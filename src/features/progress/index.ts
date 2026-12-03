@@ -9,6 +9,7 @@ export { WeeksScreen } from "./screens/WeeksScreen";
 export { WordScreen } from "./screens/WordScreen";
 export { YourWordsScreen } from "./screens/YourWordsScreen";
 export { ReflectionScreen } from "./screens/ReflectionScreen";
+export { WordBookScreen } from "./screens/WordBookScreen";
 export { QuickCheckReviewScreen } from "./screens/QuickCheckReviewScreen";
 export { QuickChecksScreen } from "./screens/QuickChecksScreen";
 // Development builds only: tuning plans' sculptures, opened from the wordmark's menu.

@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { controlHeight, pillHitSlop, radius, space, useTheme } from "@/theme";
-import { SFProBody } from "@/ui/typography/SFProBody";
+import { space } from "@/theme";
 import { SFProTitle } from "@/ui/typography/SFProTitle";
 import { formatReference } from "@/utils/text/formatReference";
+import { TranslationPill } from "./TranslationPill";
 
 export type PassageHeadingProps = {
   /** "Ephesians 2:8-10". */
@@ -29,41 +29,15 @@ export function PassageHeading({
   onChangeTranslation,
   testID,
 }: PassageHeadingProps) {
-  const theme = useTheme();
-  const pillStyle = [
-    styles.pill,
-    {
-      backgroundColor: theme.colors.surface,
-      borderColor: onSurface ? theme.colors.edgeOnSurface : theme.colors.containerBorder,
-      borderRadius: radius.pill,
-    },
-  ];
-  const label = (
-    <SFProBody variant="label" tone="textInactive">
-      {translation}
-    </SFProBody>
-  );
-
   return (
     <View testID={testID} style={styles.row}>
       <SFProTitle style={styles.reference}>{formatReference(reference)}</SFProTitle>
-      {onChangeTranslation ? (
-        <Pressable
-          testID={testID && `${testID}-translation`}
-          accessibilityRole="button"
-          accessibilityLabel={`Bible translation: ${translation}`}
-          accessibilityHint="Opens Bible translation, to change it"
-          hitSlop={pillHitSlop}
-          onPress={onChangeTranslation}
-          style={pillStyle}
-        >
-          {label}
-        </Pressable>
-      ) : (
-        <View testID={testID && `${testID}-translation`} style={pillStyle}>
-          {label}
-        </View>
-      )}
+      <TranslationPill
+        translation={translation}
+        onSurface={onSurface}
+        {...(onChangeTranslation && { onPress: onChangeTranslation })}
+        {...(testID && { testID: `${testID}-translation` })}
+      />
     </View>
   );
 }
@@ -76,10 +50,4 @@ const styles = StyleSheet.create({
     gap: space[12],
   },
   reference: { flexShrink: 1 },
-  pill: {
-    height: controlHeight.pill,
-    borderWidth: 1,
-    paddingHorizontal: space[14],
-    justifyContent: "center",
-  },
 });

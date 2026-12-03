@@ -135,24 +135,4 @@ describe("usePlanPlanet", () => {
     await waitFor(() => expect(view.result.current?.plays).toBe(false));
     expect(view.result.current?.openedFrom).toBeUndefined();
   });
-
-  it("plays a finished plan's last day and burst again when it's replayed", async () => {
-    const view = await renderHook(
-      (props: { replay: number }) => usePlanPlanet(FINISHED, { firstTime: "lastDay", ...props }),
-      { initialProps: { replay: 0 } },
-    );
-    await waitFor(() => expect(planetsSeen().has(FINISHED.id)).toBe(true));
-    await visitAgainWith(view);
-    await waitFor(() => expect(view.result.current?.plays).toBe(false));
-    await view.rerender({ replay: 1 });
-    await waitFor(() => expect(view.result.current?.plays).toBe(true));
-  });
 });
-
-/** Leaves the page and comes back to it, for a hook rendered with replay props. */
-async function visitAgainWith(view: { rerender: (props: { replay: number }) => Promise<void> }) {
-  mockFocused = false;
-  await view.rerender({ replay: 0 });
-  mockFocused = true;
-  await view.rerender({ replay: 0 });
-}

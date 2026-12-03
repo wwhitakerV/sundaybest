@@ -1,8 +1,7 @@
 import { router } from "expo-router";
 
 import { act, fireEvent, renderApp, screen } from "@tests/helpers/render";
-import { OVERVIEW_SCREEN } from "@/app/(tabs)/plans/_layout";
-import { opensAtItsFinish, studyOpensAtItsFinish } from "@/entities/plan";
+import { parseReopenedFrom } from "@/entities/plan";
 
 import { aPlan } from "@tests/factories/api-plans";
 import { serveProgress } from "@tests/factories/api-progress";
@@ -57,7 +56,7 @@ function routesOf(state: unknown): RouteState[] {
   return Array.isArray(state.routes) ? (state.routes as RouteState[]) : [];
 }
 
-/** A finished plan opened from Plans' Done shelf: the app's top stack, Plan complete over it. */
+/** A finished plan opened from Plans' Done shelf: Plan complete, over Plans. */
 async function openFinishedFromPlans() {
   const finished = aPlan({ seed: 7, status: "completed", lengthDays: 2 });
   servePlans([PLAN, finished]);
@@ -65,9 +64,14 @@ async function openFinishedFromPlans() {
   const view = await renderApp();
   await screen.findByTestId("home-tab-screen");
   await fireEvent.press(screen.getByTestId("tab-plans"));
-  await fireEvent.press(await screen.findByText("Done"));
+  await fireEvent.press(await screen.findByTestId("plans-shelves-option-Done"));
   await fireEvent.press(await screen.findByTestId(`plans-shelf-${finished.id}`));
   await screen.findByTestId("plan-complete-screen");
+  return view;
+}
+
+/** The app's top stack's routes, as they stand. */
+function shownIn(view: Awaited<ReturnType<typeof renderApp>>) {
   return routesOf(routesOf(view.getRouterState())[0]?.state);
 }
 
@@ -89,53 +93,18 @@ describe("the tabs, built ahead", () => {
   );
 });
 
+// Laying the overview under Plan complete once it's up waits on iOS saying the sheet has
+// appeared, which the test renderer can't say from inside the study's sheet: that's covered by
+// `useLayOverviewUnder`'s own tests, and on the phone.
 describe("a finished plan, opened from Plans", () => {
   it(
-    "rises Plan complete over the plan's overview, so its close lands on the overview",
+    "opens Plan complete in the study, told it was reopened from Plans",
     async () => {
-      const finished = aPlan({
-        seed: 7,
-        title: "Finished Well",
-        status: "completed",
-        lengthDays: 2,
-      });
-      servePlans([PLAN, finished]);
-      serveProgress();
-      const view = await renderApp();
-      await screen.findByTestId("home-tab-screen");
-      await fireEvent.press(screen.getByTestId("tab-plans"));
-      await fireEvent.press(await screen.findByText("Done"));
-      await fireEvent.press(await screen.findByTestId(`plans-shelf-${finished.id}`));
+      const view = await openFinishedFromPlans();
+      const study = shownIn(view).find((route) => route.name === "study");
+      const planComplete = routesOf(study?.state)[0];
 
-      expect(await screen.findByTestId("plan-complete-screen")).toBeOnTheScreen();
-      await fireEvent.press(await screen.findByTestId("plan-complete-close-button"));
-
-      expect(view.getPathname()).toBe(`/plans/${finished.id}`);
-      expect(await screen.findByTestId("plan-overview-day-title")).toBeVisible();
-    },
-    LONG_FLOW_TIMEOUT_MS,
-  );
-
-  it(
-    "slips the overview in on the screen its Plans layout keeps unanimated",
-    async () => {
-      const shown = await openFinishedFromPlans();
-      const tabs = routesOf(shown.find((route) => route.name === "(tabs)")?.state);
-      const overview = routesOf(tabs.find((route) => route.name === "plans")?.state).at(-1);
-
-      expect(overview?.name).toBe(OVERVIEW_SCREEN);
-      expect(opensAtItsFinish(overview?.params)).toBe(true);
-    },
-    LONG_FLOW_TIMEOUT_MS,
-  );
-
-  it(
-    "asks for Plan complete to fade in rather than slide up",
-    async () => {
-      const shown = await openFinishedFromPlans();
-      const study = shown.find((route) => route.name === "study");
-
-      expect(studyOpensAtItsFinish(study)).toBe(true);
+      expect(parseReopenedFrom(planComplete?.params)).toBe("plans");
     },
     LONG_FLOW_TIMEOUT_MS,
   );

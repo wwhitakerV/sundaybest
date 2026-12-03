@@ -8,9 +8,10 @@ import {
 } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 
-import { motion, space } from "@/theme";
+import { space } from "@/theme";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
 import type { PlanPlanet } from "../hooks/use-plan-planet";
+import { openingPose } from "../logic/opening-pose";
 import { PLANET_WHITENESS } from "../logic/planet-surface";
 import { spreadFor } from "../logic/plate-layout";
 import { PlanObject } from "./PlanObject";
@@ -20,19 +21,21 @@ import type { PlanetFinale } from "./plan-object-props";
 const OBJECT_MOST = 0.92;
 /** The room above and below the disc. */
 const OBJECT_AIR = space[16];
-const { riseFrom } = motion.finishIntro;
 
 /**
  * A finish page's opening (`useFinishIntro`): `rise` (0–1), the planet
  * coming up from the screen's foot, growing as it comes; `risen`, there in
  * the screen's middle, as large as the page is wide, its change let go to
- * play; `settle` (0–1), it moving and shrinking into its place; on Day
- * complete, `finale`: how far its markings are made, and how fast it turns.
+ * play; `settle` (0–1), it moving and shrinking into its place; or,
+ * `inPlace`, it rises straight into its place at its size, its change
+ * playing there; `finale`: how far its markings are made, and how fast it
+ * turns.
  */
 export type PlanetIntro = {
   rise: SharedValue<number>;
   settle: SharedValue<number>;
   risen: boolean;
+  inPlace?: boolean;
   finale?: PlanetFinale;
 };
 
@@ -77,25 +80,20 @@ export function PlanetRoom({
   const [away, setAway] = useState({ x: 0, y: 0 });
   const box = useRef<View>(null);
   const size = Math.max(0, Math.floor(Math.min(pageWidth * most, room - OBJECT_AIR * 2)));
-  const large = intro ? Math.max(size, Math.floor(pageWidth * OBJECT_MOST)) : size;
+  // At its largest in the screen's middle, then settling — unless it rises straight into its place.
+  const large =
+    intro && !intro.inPlace ? Math.max(size, Math.floor(pageWidth * OBJECT_MOST)) : size;
   // Its broken shell spreads further across into the page's spare width.
   const spread = spreadFor(size, pageWidth);
   // From the screen's middle to its foot: where the planet starts rising from.
   const below = screenHeight / 2;
 
+  const inPlace = intro?.inPlace ?? false;
   const opening = useAnimatedStyle(() => {
-    const r = intro ? intro.rise.get() : 1;
-    const t = intro ? intro.settle.get() : 1;
-    const grown = riseFrom + (1 - riseFrom) * r;
-    const shown = large > 0 ? large * (1 + (size / large - 1) * t) * grown : 0;
-    const scale = large > 0 ? shown / large : 1;
-    return {
-      transform: [
-        { translateX: away.x * (1 - t) },
-        { translateY: away.y * (1 - t) + below * (1 - r) },
-        { scale },
-      ],
-    };
+    const rise = intro ? intro.rise.get() : 1;
+    const settle = intro ? intro.settle.get() : 1;
+    const pose = openingPose({ rise, settle, inPlace, away, below, size, large });
+    return { transform: [{ translateX: pose.x }, { translateY: pose.y }, { scale: pose.scale }] };
   });
 
   return (

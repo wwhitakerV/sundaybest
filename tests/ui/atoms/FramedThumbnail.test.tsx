@@ -30,4 +30,10 @@ describe("FramedThumbnail", () => {
     await render(<FramedThumbnail testID="art" uri={null} width={96} look="tappable" />);
     expect(screen.getByTestId("art")).toHaveStyle({ borderRadius: 10 + 4 + 1 });
   });
+
+  it("rounds small artwork less, so a folio's picture reads as a picture", async () => {
+    await render(<FramedThumbnail testID="art" uri={null} width={56} look="unpicked" />);
+    // A 4pt corner, its 2pt room and 2pt edge outside it.
+    expect(screen.getByTestId("art")).toHaveStyle({ borderRadius: 4 + 2 + 2 });
+  });
 });

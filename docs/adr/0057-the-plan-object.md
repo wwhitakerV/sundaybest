@@ -66,9 +66,16 @@ width the broken shell spreads further across, up to a fifth wider
   (`finale.burst`), so the pieces never break off a planet turning fast.
   Then it
   settles into its place, the words above the screen's middle come down and
-  those below rise, and Day complete's dock rises; Day complete can't be
-  scrolled until the dock is up. Development builds have a REPLAY control
-  that plays the opening again.
+  those below rise, and Day complete's dock rises. Plan complete's planet
+  (2026-12-02) instead rises straight into its place at its own size and
+  bursts there, so nothing moves after the break: its words begin a beat
+  (`wordsAfterBurstMs`) after the burst, timed from the moment the burst is
+  let go — above the planet first, then below it, its three rows one by one.
+  Seen before, it's there as the page slides up, and the same words come in
+  once the page is up. The pieces drawn live drift exactly as their resting
+  images do (`pieceDrift`), from when they came to rest — read as the burst
+  begins, not as the planet is first shown — so handing over can't show; Day complete can't be
+  scrolled until the dock is up.
 - **Day complete:** its first screen is the planet with the whole day's
   growth playing, then "Day N done" and the day's study title, centred.
   The sermon is the review's first section, a row that opens About this
@@ -86,12 +93,17 @@ width the broken shell spreads further across, up to a fifth wider
   the burst; after that the page is simply there, the planet open — coming in
   once all of it is ready (`useOpenEntrance`: ~0.4s, its pieces easing from
   110% to their places as it fades in; fade only under Reduce Motion), as an
-  open planet does wherever it's shown. Its pieces' images are made a frame
+  open planet does wherever it's shown — revised 2026-12-02: never fading in
+  now; its pieces are drawn live until their images come, and it waits only
+  for its look, `enterWaitMs` at most — and for its cross however long that
+  takes (one copy, loaded once for every planet, `useCrossArt`), shown
+  without it only if it can't be loaded at all. Its pieces' images are made a frame
   after it's first drawn, never in a render, so the page isn't held back. Opening a
   finished plan (Plans' library, its lead, search) opens its overview with
-  Plan complete over it (`openPlanHrefs`: in one tap the overview is slipped
-  in without its slide and Plan complete fades in, as a finish arrives, rather
-  than sliding up), so closing it leaves the reader
+  Plan complete over it (revised 2026-12-02: Plan complete slides up alone,
+  in the study, which is always over full screen so the page under it stays live, and once it's up lays
+  the overview under itself, unseen and settled — `useLayOverviewUnder`),
+  so closing it leaves the reader
   on the overview, which starts a finished plan on Day 1. Its three rows
   count this plan only, and open The Word, Your words and Quick Check for
   the plan over it.

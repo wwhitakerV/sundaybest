@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 
 import { controlHeight, iconSize, radius, space, useTheme } from "@/theme";
+import { Arrive } from "@/ui/arrival/Arrive";
 import { Divider } from "@/ui/atoms/Divider";
 import { SerifTitle } from "@/ui/typography/SerifTitle";
 import { SFProBody } from "@/ui/typography/SFProBody";
@@ -49,6 +50,11 @@ export type ProgressRowsProps = {
   onOpenWords: () => void;
   /** Opens Quick Check, from its row. */
   onOpenQuickCheck: () => void;
+  /**
+   * On a page that arrives (`Arrive`): each row rises in on its own, one
+   * after another, the first at this place in the page's cascade.
+   */
+  arriveFrom?: number;
 };
 
 /**
@@ -56,7 +62,8 @@ export type ProgressRowsProps = {
  * no card, a hairline over each row, its name in the serif: each its name and one line — never two — and a small symbol of it in
  * a fixed slot: bars for the Word, lines of writing for their words, Quick
  * Check's right and missed as a grid of dots — and Settings' chevron. Your words is always there; the others once
- * there's something in them. Each row opens its page.
+ * there's something in them. Each row opens its page. On a page that
+ * arrives, each comes in a beat after the one above (`arriveFrom`).
  */
 export function ProgressRows({
   word,
@@ -65,6 +72,7 @@ export function ProgressRows({
   onOpenWord,
   onOpenWords,
   onOpenQuickCheck,
+  arriveFrom,
 }: ProgressRowsProps) {
   const theme = useTheme();
   const rows: {
@@ -157,7 +165,11 @@ export function ProgressRows({
   return (
     <View testID="progress-rows">
       {rows.map((row, index) => (
-        <Fragment key={row.key}>
+        <RowArrival
+          key={row.key}
+          rowKey={row.key}
+          order={arriveFrom === undefined ? undefined : arriveFrom + index}
+        >
           {index > 0 && <Divider />}
           <Pressable
             testID={`progress-row-${row.key}`}
@@ -181,9 +193,27 @@ export function ProgressRows({
               strokeWidth={theme.icon.strokeWidthStrong}
             />
           </Pressable>
-        </Fragment>
+        </RowArrival>
       ))}
     </View>
+  );
+}
+
+/** A row and the hairline over it: rising in at its `order` in the page's cascade, or simply there. */
+function RowArrival({
+  rowKey,
+  order,
+  children,
+}: {
+  rowKey: string;
+  order: number | undefined;
+  children: ReactNode;
+}) {
+  if (order === undefined) return <Fragment>{children}</Fragment>;
+  return (
+    <Arrive testID={`progress-row-${rowKey}-arrival`} from="below" order={order}>
+      {children}
+    </Arrive>
   );
 }
 

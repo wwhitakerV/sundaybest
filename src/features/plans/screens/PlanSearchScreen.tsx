@@ -39,6 +39,8 @@ export function PlanSearchScreen() {
         <View style={styles.fill}>
           <SearchField
             testID="plan-search-field"
+            // Its close beside it puts the keyboard away: no Done over the keys.
+            done={false}
             accessibilityLabel="Search your plans"
             placeholder="Search your plans"
             value={view.words}

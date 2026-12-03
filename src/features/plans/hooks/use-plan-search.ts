@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import { usePlanSearchQuery } from "@/core/api/plan-queries";
 import { usePrefetch } from "@/core/api/prefetch";
 import { prefetchImages } from "@/core/images/prefetch-images";
-import { openPlanHrefs } from "@/entities/tabs";
 import {
   PLAN_SEARCH_DEBOUNCE_MS,
   describeNoMatch,
@@ -16,6 +15,7 @@ import {
   type PlanSearchStatus,
 } from "../logic/plan-search";
 import { useDebouncedValue } from "./use-debounced-value";
+import { useOpenPlan } from "./use-open-plan";
 
 /** How many results, from the top, are loaded before they're tapped. */
 const PREFETCHED_PLANS = 3;
@@ -29,6 +29,7 @@ const PREFETCHED_PLANS = 3;
  */
 export function usePlanSearch() {
   const router = useRouter();
+  const openPlan = useOpenPlan("plan-search");
   const prefetch = usePrefetch();
   const [words, setWords] = useState("");
   const typed = normalizePlanSearch(words);
@@ -79,11 +80,11 @@ export function usePlanSearch() {
     /** Opens the plan on top of the search, in one movement: Back returns to the results. */
     open: (planId: string) => {
       Keyboard.dismiss();
-      // A finished plan opens at its finish, its overview slipped in under it.
+      // A finished plan opens at its finish, its overview put under it.
       const finished = results.some(
         ({ plan }) => plan.id === planId && plan.status === "completed",
       );
-      for (const href of openPlanHrefs("plan-search", planId, finished)) router.push(href);
+      openPlan(planId, finished);
     },
     close: () => router.back(),
   } as const;

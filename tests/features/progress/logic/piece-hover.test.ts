@@ -1,4 +1,4 @@
-import { HOVER, hoverAt, hoverEase } from "@/features/progress/logic/piece-hover";
+import { HOVER, hoverAt, hoverEase, pieceDrift } from "@/features/progress/logic/piece-hover";
 
 const over = (index: number, ms: number, step = 50) =>
   Array.from({ length: Math.floor(ms / step) }, (_, k) => hoverAt(index, k * step));
@@ -46,5 +46,21 @@ describe("hoverEase", () => {
   it("hovers fully once it has eased in", () => {
     expect(hoverEase(HOVER.easeMs)).toBe(1);
     expect(hoverEase(HOVER.easeMs * 4)).toBe(1);
+  });
+});
+
+describe("pieceDrift", () => {
+  it("drifts no piece before it's known when they came to rest", () => {
+    expect(pieceDrift(3, 9000, null)).toEqual([0, 0]);
+  });
+
+  it("drifts no piece the moment they come to rest, nor while they're still flying", () => {
+    expect(pieceDrift(3, 5000, 5000)).toEqual([0, 0]);
+    expect(pieceDrift(3, 4000, 5000)).toEqual([0, 0]);
+  });
+
+  it("drifts each piece its whole hover once it has eased in", () => {
+    const now = 5000 + HOVER.easeMs * 2;
+    expect(pieceDrift(3, now, 5000)).toEqual(hoverAt(3, now));
   });
 });

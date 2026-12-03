@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 
 import { opensAtItsFinish } from "@/entities/plan";
+import { OVERVIEW_SCREEN_IN } from "@/entities/tabs";
 import { headerEntranceLayout } from "@/ui/header-entrance/HeaderEntranceScope";
 
 /**
@@ -10,15 +11,12 @@ import { headerEntranceLayout } from "@/ui/header-entrance/HeaderEntranceScope";
  */
 export const unstable_settings = { anchor: "index" };
 
-/** A plan's overview: its own folder (`[planId]/index.tsx`), so that's its screen's name. */
-export const OVERVIEW_SCREEN = "[planId]/index";
-
 export default function PlansLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }} screenLayout={headerEntranceLayout}>
-      {/* A finished plan's overview, slipped in under Plan complete, arrives without its push. */}
+      {/* A finished plan's overview, put under Plan complete once it's up, arrives without its push. */}
       <Stack.Screen
-        name={OVERVIEW_SCREEN}
+        name={OVERVIEW_SCREEN_IN.plans}
         options={({ route }) => ({
           animation: opensAtItsFinish(route.params) ? "none" : "default",
         })}

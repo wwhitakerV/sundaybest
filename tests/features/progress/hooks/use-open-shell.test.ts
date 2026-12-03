@@ -66,17 +66,21 @@ function planLook(around: number, relief: SkShader = new Host() as SkShader): Pl
   });
 }
 
-/** `openedFrom` 0 while it breaks on screen; left out for a plan already open when shown. */
-type Props = { look: PlanetLook; opened: number; ms: number; openedFrom?: number };
+/**
+ * `openedFrom` 0 while it breaks on screen; left out for a plan already open when shown.
+ * `burst`: how far its burst has gone, begun unless said.
+ */
+type Props = { look: PlanetLook; opened: number; ms: number; openedFrom?: number; burst?: number };
 /** Every render's result, in turn: what each frame drew from, before the reaction caught up. */
 const renders: OpenShell[] = [];
 const render = (initialProps: Props) =>
   renderHook(
-    ({ look, opened, ms, openedFrom }: Props) => {
+    ({ look, opened, ms, openedFrom, burst = 1 }: Props) => {
       const shell = useOpenShell({
         opened,
         openedFrom,
         elapsed: clock(ms),
+        burst: clock(burst),
         look,
         size: 300,
         small: false,
@@ -109,6 +113,17 @@ describe("useOpenShell", () => {
   it("starts the hover from when its pieces come to rest", async () => {
     const { result } = await render({ look: planLook(0.1), opened: 1, ms: 4000, openedFrom: 0 });
     expect(result.current.restsAt).toBe(4000 + motion.planObject.burstMs);
+  });
+
+  it("reads where it broke as its burst begins, however long after it was shown", async () => {
+    const BREAKING = { look: planLook(0.1), opened: 1, openedFrom: 0 };
+    const { result, rerender } = await render({ ...BREAKING, ms: 1000, burst: 0 });
+    expect(result.current.restsAt).toBeNull();
+    expect(result.current.brokeAt).toBeNull();
+
+    await rerender({ ...BREAKING, ms: 9000, burst: 0.01 });
+
+    expect(result.current.restsAt).toBe(9000 + motion.planObject.burstMs);
   });
 
   it("makes no images while it holds", async () => {

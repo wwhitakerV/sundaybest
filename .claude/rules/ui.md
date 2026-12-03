@@ -323,19 +323,28 @@ Three rules, the ones Apple's own apps keep:
   Leaving a study, Day complete's Done and Plan complete's close included,
   slides it away to where it was started. Never send someone to another tab's
   stack. A finished plan opens at Plan complete over its overview, so its
-  close leaves the reader on the overview (`openPlanHrefs`). Both are pushed
-  in the one tap — the overview first, with no animation, then Plan complete,
-  fading in (the study's fade, from the same ask on its link:
-  `studyOpensAtItsFinish`) — so that fade is the only movement seen. A
-  `Stack.Screen`'s `name` is the route's file path in its folder: a page
-  that's a folder's `index.tsx` is `[planId]/index`, never `[planId]` — a
-  wrong name is silently ignored. iOS holds a covered
-  tab's push back until the full-screen modal over it closes; that's why the
-  overview's push must be unanimated (its route's `animation: "none"`, from
-  its `finish` param, dropped once it's shown: `useDropFinishWhenShown`).
+  close leaves the reader on the overview, already there and settled
+  (`useOpenPlan`, `planCompleteHref(planId, reopenedFrom)`): Plan complete
+  slides up alone in the study, which is always over full screen
+  (`OVER_FULL_SCREEN_OPTIONS`) — never a plain full-screen modal, under which
+  iOS takes the page out of the window and react-native-screens holds back
+  every change to its stack until the modal closes. Never pick a modal's kind
+  from its route's params: the top stack's route carries only its path's
+  `planId` when it's presented, so the guess comes out wrong. Once it's up (`transitionEnd`, on its
+  own page or the study's), it lays the overview in the stack it was opened
+  from (`useLayOverviewUnder`): a reset of that stack, never a push, which
+  would bring the stack forward and close the study; unanimated, from its
+  `finish` param (dropped once it's shown, `useDropFinishWhenShown`). While
+  laid, the overview settles unseen — the tab bar asked away
+  (`useHideTabBar`'s `evenUnseen`), its day bar up — and as Plan complete
+  closes its header buttons are simply there (`HeaderArrivalProvider`'s
+  `arrivesSettled`). A
+  `Stack.Screen`'s `name` is the route's file path in its folder
+  (`OVERVIEW_SCREEN_IN`): a page that's a folder's `index.tsx` is
+  `[planId]/index`, never `[planId]` — a wrong name is silently ignored.
   Never push an animated page under a full-screen modal in the same tap: it
   slides in after the modal closes. Build
-  the link with `@/entities/tabs` (`placePlanHref`, `openPlanHrefs`,
+  the link with `@/entities/tabs` (`placePlanHref`, `OVERVIEW_SCREEN_IN`,
   `placePageHref`, `placePrivacyTopicHref`) and where the reader is from
   `useFocusedPlace(PLACE_ROUTES)` (`toPlace`) — see `src/app/README.md` for
   the routes this needs.
@@ -354,8 +363,8 @@ Three rules, the ones Apple's own apps keep:
   Welcome's tour leaves it a label.
 - **A page's title says how it opened.** Pushed in a stack (The Word, Your
   words, the Quick Check page, Settings' pages): `ScreenHeader` — Back, and the
-  title small beside it. Zoomed or slid up over everything (All reflections,
-  Weeks): a large title and Close (`ListSearchHeader`), its
+  title small beside it. Zoomed or slid up over everything (Weeks): a large
+  title and Close (`ListSearchHeader`), its
   search beside the close once the list has earned one.
 - **The tab bar stays under a half sheet,** as iOS's does — it's there the
   moment the sheet slides away. It steps away only for a full-screen page or
@@ -372,6 +381,14 @@ over the keyboard it's white on a soft shadow (`raised`). A search is
 Paste, sits inside, drawn smaller but tapped at 44). A value that can't be used
 turns its edge amber (`incorrect`), never red. Never hand-build a field.
 
+**Every keyboard can be put away.** A field carries a small Done on top of
+its keyboard, at its right (`KeyboardDone`), so the way on it covers in the
+dock comes back. Each field draws its own beside it (`SearchField`,
+`InputField` and `TextBox`'s `done`, on by default, its id from `useId`): one
+bar for the whole app can't follow fields that arrive later, nor reach into a
+sheet. Off only where the field's own bar on the keys already closes it (a
+search on `KeyboardBar`, the note sheet's Done).
+
 Every box you write in, several lines tall — the Study's answer, Your words'
 update, Settings' messages — is `TextBox`: the same soft fill and card edge,
 24pt corners, 16pt inside, its words from the top, the placeholder in
@@ -386,7 +403,7 @@ into the reader's needs, and a short list has no clutter:
 | List               | Search                                     | From            |
 | ------------------ | ------------------------------------------ | --------------- |
 | Plans              | full screen, the server's (`/plan-search`) | 2 plans         |
-| All reflections    | in place, on the keyboard                  | 2 reflections   |
+| Your words         | in place, on the keyboard                  | 2 reflections   |
 | Weeks              | in place, on the keyboard                  | 8 weeks         |
 | Quick Check        | in place, on the keyboard                  | 10 Quick Checks |
 | New Plan's sermons | always — it's how a sermon is found        | —               |
@@ -398,8 +415,8 @@ more, and goes with only one left — there's nothing to find. A new list with a
 logic (`REFLECTIONS_SEARCH_AT`) and takes this rule.
 
 **Which kind.** A search that narrows the list in place when the list is on
-the phone and the results are its own rows (All reflections, Weeks, All Quick
-Checks: `useListSearch`, `ListSearchHeader`, `ListSearchBar`) — the reader
+the phone and the results are its own rows (Your words, Weeks, Quick
+Check: `useListSearch`, `ListSearchBar`) — the reader
 keeps their bearings, under the same plans and months. A full-screen search
 with its own results when the search is the server's, finds words inside a
 plan, and shows why each matched in rows denser than the list's own cards
@@ -610,8 +627,7 @@ own:
 - **Forms**: `SettingsField` (a line is the app's `InputField`; a message, a
   taller box with its count), `FilterPills` for a choice, the app's `Button`.
 
-A group's title over its card — Settings' groups, Weeks' months, All
-reflections' plans — is one style: `SFProBody` `label` in the supporting grey
+A group's title over its card — Settings' groups, Weeks' months — is one style: `SFProBody` `label` in the supporting grey
 (`textSupporting`), never the muted one, so a long list can be scanned by them.
 
 Row and option labels across Settings are regular, never medium — iOS
@@ -646,7 +662,10 @@ hasn't been seen** (`usePlanetsSeen`): the phone remembers how each planet
 last looked anywhere, and Progress plays from there — carvings, letters,
 cracks and the red line together, at its own calm pace — once, then rests.
 Coming from Day complete there's nothing new, so it simply sits there; a
-plan never seen rests. Still under Reduce Motion. What follows describes the rest as it was.
+plan never seen rests. One already open is simply there, never fading in,
+once its look and cross are ready — its pieces drawn live until their
+images come; if either hasn't come `enterWaitMs` on, it's there anyway,
+drawn as it is, and says which (`useOpenEntrance`'s `onLate`). Still under Reduce Motion. What follows describes the rest as it was.
 
 Progress is a week of study (`/v1/me/week`), built only from the app's own
 parts: the week's head (source and dates in the tracked mono label, the title
@@ -671,78 +690,81 @@ Swiping the days moves between the same weeks. In development builds, a
 Preview button steps the picker through made-up histories. No streaks, counts
 in the strip, or guilt states. Copy states facts, never guesses.
 
-The Word's row opens The Word (`/progress/word`, in Progress's own stack, the
-tab bar up): the Bible as 66 lines, Genesis to Revelation, each as tall as its
-book is long (by the square root of its chapters), dark where a passage was
-finished, the book picked in the accent with a mark beneath it. It opens
-zoomed all the way out; a pinch zooms in about the fingers, to about a dozen
-books across (`MAX_ZOOM`), and a drag then slides it along, gliding to a stop.
-At full width a sideways swipe does nothing, and while a finger is on it the
-page's back swipe is held. A finger on it names the book under it; a tap picks
-the nearest studied book. Under
-it, the studied books as `FilterPills` with their counts (the picked pill
-scrolls into view), then the book's passages — its reference in the tracked
-caps over one whole line from it in the Scripture face (`SerifBody` `line`) —
-fading in as they rise (`panelEnter`) when the book changes. It opens on the
-book studied last. Its passages sit on Settings' group card, each its
-reference over its Scripture cut to one line; a tap (with `selectionFeedback`)
-opens it whole on `motion.expand`'s spring, the rows below and the card
-following, and the chevron stays where it sat closed. Rows' chevrons there
-and on Progress are firmer (`textSupporting`, `icon.strokeWidthStrong`). The
-page fits the screen (`ScrollScreen` `fixed`): only the list scrolls, inside
-the page, its card rounding into the list's top edge (`RoundedEdge`), as
-Plans' cards do. A switch in its header (`Toggle` with `icon`,
-`ChartNoAxesColumn`, 6pt wider: on, the icon red in the knob; off, black in
-the track) puts the chart away for more room to read: only the chart rolls up
-(`Collapse`, `motion.rollUpMs`, on the UI thread) and the pills move up into
-its room. The page's line above it never moves: its words change in place
-(`Swap`), cross-fading as its height eases with the roll.
+**Progress's three pages are one family** — The Word, Your words, Quick
+Check — built to one anatomy (`ProgressListPage`, `ProgressEntry`), so only
+the content changes between them. Progress → a list → a page pushed from an
+entry (the drill-down iOS uses; Back returns to where the reader was). A list
+keeps the tab bar and ends clear of it (`useListFoot`); a search open on it
+steps the tab bar away, so its field rests in view at the foot until it's
+closed. A page pushed from a list is for reading: the tab bar steps away
+(`useHideTabBar`) and it ends clear of its dock or the screen's foot.
+**Built to be read without strain**: anything read is 17pt or more (`body`,
+`bodyLoose`, `reading`); 15 and 13 only for facts and labels. Two weights:
+regular to read, semibold for what a list is scanned by (`bodyStrong`, Söhne
+17/26: a book's name, a question). Ink for anything read; `textSupporting`
+for facts; `textMuted` only for what's locked or disabled. Capitals only for
+the one small label line; facts are written as said ("31 of 40 correct · 4
+Quick Checks"). Sans 17 on 26, serif 17 on 27; one set of gaps
+(`progressSpacing`: 8 label, 10 body, 8 meta, 20 round an entry, 24 between
+parts). **A list**: Back and its title, a plain line saying what the page is
+(`ProgressHero`'s `description`, 17pt, one line on the narrowest iPhone), 24pt,
+the whole Bible (`BibleLines`, or The Word's `BibleMap`) faint until marked in
+the page's colour with Genesis · Matthew · Revelation under it, and its facts;
+then its sections — a plan's (`PlanSection`, its `PlanFolio`) or a
+Testament's — each one's heading held at the top while it's in view and
+pushed off by the next heading as they meet, so the next is held the moment
+the last is out of view and something's always held (`usePinSections`, a `PinnedHead` each, measured from
+right inside the page's sections; the lists are `ScrollScreen`s, short enough
+not to need FlashList), so the reader always knows where they are. A held
+heading is drawn in the frame's `held` layer, under the header: the header
+and its Back always stay on top, and nothing is held while the page is at
+its top. **A page**: Back and its title; the plan's folio at the
+top (`PlanFolio`: the one artwork size, 56pt, its corner 4pt — small artwork
+rounds less, `FramedThumbnail` — no ring, its name in Söhne semibold 15); its
+label held at the top as it scrolls with the plan's name over it
+(`PinnedHead`'s `overline`); the content whole; "Open Day 3 ›" last in an
+entry (`OpenDayLink`, 44pt); one black button in the dock when the page has
+one way on. Opened over Plan complete, each holds that plan only.
+
+The Word's row opens The Word (`/progress/word`): the Bible as 66 lines, each
+as tall as its book is long, dark where a passage was finished
+(`BibleMap`): pinched to zoom about the fingers, dragged along, a finger on
+it naming the book under it, and a tap opening the nearest book read; the
+page's back swipe held while a finger's on it. Under it,
+"23 books · 61 passages", then the books read under OLD TESTAMENT and NEW
+TESTAMENT, in Bible order, each "Romans" (semibold) with "4 passages" at its right, its
+latest passage's words (four lines) and that passage's reference under them,
+as a quote's — no label line. A book opens its page
+(`WordBookScreen`, `wordBookHref`): Back, the book's name, and at the right the
+Bible translation pill (`TranslationPill`, opening Bible translation where the
+reader is); then each plan it
+was read in (the latest first; one no longer the reader's as AN EARLIER PLAN,
+without artwork), its passages by day — "DAY 3 · ROMANS 5:1–5", the words
+whole, Open Day. No dock: a book is often read in more than one plan.
 
 Your words' row opens Your words (`/progress/words`): the reflections written
-on this phone — never uploaded, so no share or export — one at a time. The
-questions, passages and studies come from the server (`/v1/me/reflections`);
-what was written, and the lines added to it later (`reflection_lines`, one a
-day, the original never edited), only from the phone. Under the title, the
-count and "They never leave this phone." with a lock; a timeline of marks,
-one a reflection (one a week past 40), scrubbed, the one in view sliding in
-the accent; the reflection, one module on Settings' group card as Quick
-Check's missed questions are — over it "Six weeks ago · Thursday, August 27"
-as a group's title sits; in it, a line between each, the plan by its
-artwork and two-line title (`ModulePlanRow`), "You were asked" and the
-question, "You wrote" and the answer whole in the serif italic (a pencil at
-the row's end), and the lines added since; hung from it, an "Open Day 3"
-pill with its line down into it (`ModuleActions`) — scrolling on its
-own, a long card rounding into the scroll's top edge (`RoundedEdge`), as
-The Word's do. No buttons at the foot: it moves by the timeline, or the list of them
-all. It opens on an older reflection, not the newest. The pencil opens a
-sheet over
-95% of the screen (`BottomSheet` `heightRatio`): the reflection read back —
-asked, "You wrote · Thursday, August 27", the updates since — and under it
-the Study's answer box for today's update, the keyboard up, saved as typed.
-Done rides the keyboard (`KeyboardBar`) and keeps it; the X beside the title
-(`BottomSheet` `onDiscard`) puts back what was there when it opened. A page that opens a writing sheet sets
-`keyboardShouldPersistTaps="handled"` on its own scroll: a sheet's taps pass
-through the page beneath, and without it the first tap on the sheet's X or
-Done only puts the keyboard away. Before anything's written: the lock line keeps only its promise, and
-the page's middle holds the milestone ring round `NotebookPen`, "Nothing
-written yet" (`SFProTitle` `message`) and how it fills (`bodyLoose`, muted) —
-no timeline, no buttons. With reflections, its header's right holds a notebook
-(`Notebook`, `HeaderIconButton`, white with its hairline edge) that zooms out
-the full-screen list of them all (`/reflections`, `Link.AppleZoom`): the
-title and its close — from two reflections, search and close side by side in
-one pill (`ListSearchHeader`, `HeaderButtonPill`) — tapped, the search fades where it is and, just after, the whole pill fades — nothing in it ever shrinks, an icon being a picture that blurs when scaled —
-(`HeaderButtonPill` `gone`), while Plans' own field rises on the keyboard with
-its own close springing in beside it, as Plans' search has (`ListSearchBar`). That
-close — or the keyboard put away with nothing typed — clears the search and both
-header buttons fade back in; put away with words typed, the field and its
-close stay at the foot, the list still filtered — then
-each plan's artwork and name (Weeks' quiet month label) over Settings' group card of its
-reflections — question, date, chevron — the plan written in most lately
-first. A row sends Your words to it (`wordsHref`). Only its close closes it:
-no swipe down, the zoom's included, ever dismisses it
-(`gestureEnabled: false`, `usePreventZoomTransitionDismissal`); with the
-keyboard up, a drag only puts the keyboard away. The notebook taps
-(`tapFeedback`) as it opens the list.
+on this phone — never uploaded — the questions, passages and studies from the
+server (`/v1/me/reflections`), what was written and the lines added later
+(`reflection_lines`, one a day, the original never edited) only from the
+phone. The Bible in red where something's been written, "14 reflections · on
+this phone" under it; a search in the header from two; each plan written in
+(most lately first), its reflections by day, each built to be scanned: the
+question whole in semibold, two lines of what was written in the serif
+italic opening on "“", and "Day 3 · 2 notes" — no date. The reflection's page
+is where it's re-read. Before anything's written, the Bible still whole, then
+"Nothing written yet". A reflection opens its page (`ReflectionScreen`,
+`reflectionHref`): Back and "Reflection"; the folio; then the reflection as a
+ruled section, its "DAY 3 · ROMANS 5:1–5" held at the top as it scrolls —
+what was asked in the question face, "YOU WROTE · THURSDAY, SEPTEMBER 24"
+over the answer in the serif italic, each note added since under "NOTE · SEP 27",
+and a quiet "Open Day 3 ›" to the day's Reflect step. The tab bar steps
+away; in the dock, one black button, "Add a note" ("Edit today's note"
+once there's one): the sheet over 95% of the screen (`ReflectionSheet`,
+`BottomSheet` `heightRatio`) — the reflection read back and the Study's
+answer box for today's note, the keyboard up, saved as typed; Done rides
+the keyboard (`KeyboardBar`), the X puts back what was there. A page that
+opens a writing sheet sets `keyboardShouldPersistTaps="handled"` on its own
+scroll.
 
 Quick Check's row opens Quick Check (`/progress/quick-check`): a list, then
 a day's review — the drill-down iOS uses, every step a plain push, Back
@@ -753,19 +775,19 @@ whole Bible as 66 lines (`BibleLines`, in `@/entities/scripture`), always all
 of them, faint until marked, each book filled green with the questions got
 correct there and amber with those missed (each question at its own verse,
 else its day's passage) — a picture, not a control — and under it the facts
-in tracked capitals, `31 OF 40 CORRECT · 4 QUICK CHECKS`. Then each plan
+as written, "31 of 40 correct · 4 Quick Checks". Then each plan
 begun (never a sample or archived, only with Quick Checks) as a magazine's
 section (`QuickCheckPlanSection`): a hairline, its artwork small beside its
 name in tracked capitals, then every day in order, 1, 2, 3, straight on the
 white page with a divider between — no card. A plan with a Quick Check
 waiting to be taken comes first, then the one taken most lately. A day
-(`QuickCheckDayRow`) is one of: taken — its title, "Day 3 · Romans 5:1–5 · 2
-missed" (or "All correct"), its capsule small, a chevron, opening its review;
-ready to take — its title over `DAY 2 · READY TO TAKE` in red, and a black
-"Start" (`CompactButton`), the row and the button sliding its Quick Check
-up; under way — `IN PROGRESS`, "Continue"; waiting on its study ("Day 4 ·
-After the day's study") or its date ("Opens tomorrow", "Opens Friday", "Opens
-Oct 9") — quiet grey, a lock, never pressed. Opened over Plan complete
+(`QuickCheckDayRow`, a `ProgressEntry`) is one of: taken — "DAY 3 · ROMANS
+5:1–5", its title, its capsule small and "8 correct · 2 missed", opening its
+review; ready to take — `DAY 2 · READY TO TAKE` in red over its title, and a
+black "Start" (`CompactButton`) in the chevron's place, the entry and the
+button sliding its Quick Check up; under way — `IN PROGRESS`, "Continue";
+waiting on its study ("DAY 4 · AFTER THE DAY'S STUDY") or its date ("OPENS
+TOMORROW", "OPENS FRIDAY", "OPENS OCT 9") — quiet grey, a lock, never pressed. Opened over Plan complete
 (`/study/[planId]/recall`), only that plan, its reviews opening there.
 **The review** (`QuickCheckReviewScreen`, `quickCheckReviewHref`): Back and
 "Day 3"; a folio — the plan's artwork small, no ring (it isn't tapped), its
@@ -808,8 +830,7 @@ planet bursts without quickening. Then it settles
 into its place on the page, the words above the screen's middle come down
 into place and those below it rise (`Arrive`, a beat apart), and the dock
 rises as the tab bar does. The page can't be scrolled until the dock is up.
-Under Reduce Motion the page is simply there. In development builds a small
-REPLAY at the top right plays the whole opening again (`ReplayControl`).
+Under Reduce Motion the page is simply there.
 **Its first screen is the moment**, filling the room between the top and the dock
 (`DayHero`): the plan's planet — opening as wide as the page, it settles
 to three quarters of its width, and rests while it's scrolled out of view
@@ -863,8 +884,9 @@ be found on Progress: "Plan complete." at the top left and its close
 opposite; the plan's title and church; its planet — the first time, it
 rises in, the whole last day plays as it turns quickly, it slows, breaks
 open and the cross rises; after that the page is simply there, the planet
-open; Add sermon (black) and Share (soft; sharing is to come) under
-it; and Progress's three rows counting this plan only, each opening its page
+open; Reset plan (white: asked first, then the plan's taken back to its
+start and Plan complete closes onto where it was opened) and Share (black,
+its icon; sharing is to come, so it does nothing yet) under it; and Progress's three rows counting this plan only, each opening its page
 for this plan over Plan complete (`planPageHref`: `/study/[planId]/word`,
 `/words`, `/recall`), with no list of them all. It fits the screen. No
 streak, no stat cards.

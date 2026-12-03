@@ -10,6 +10,9 @@ export type DisplayTitleProps = TypographyProps & {
 export function DisplayTitle({ variant = "hero", ...props }: DisplayTitleProps) {
   const { typography } = useTheme();
   return (
-    <ThemedText type={variant === "page" ? typography.displayPage : typography.display} {...props} />
+    <ThemedText
+      type={variant === "page" ? typography.displayPage : typography.display}
+      {...props}
+    />
   );
 }

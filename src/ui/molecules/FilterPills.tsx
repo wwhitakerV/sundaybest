@@ -11,8 +11,7 @@ import { controlHeight, motion, pillHitSlop, radius, space, useTheme } from "@/t
 import { SFProLabel } from "@/ui/typography/SFProLabel";
 
 /** A pill's height, and so the row's: what a header fading across it reaches over. */
-export const FILTER_PILLS_HEIGHT = controlHeight.pill;
-const HEIGHT = FILTER_PILLS_HEIGHT;
+const HEIGHT = controlHeight.pill;
 /** The outline round the pill picked — as heavy as Plan Detail's day outline. */
 const OUTLINE = 2;
 /** Plan Detail's day outline's spring — every selection outline moves alike. */

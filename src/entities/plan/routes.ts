@@ -68,11 +68,29 @@ export function wordBookHref(book: string, studyPlanId: string | null) {
     : ({ pathname: "/study/[planId]/word-book", params: { planId: studyPlanId, book } } as const);
 }
 
-export function planCompleteHref(planId: string) {
+const reopenedFromSchema = z.enum(["plans", "plan-search"]);
+
+/** Where a done plan can be reopened from at its Plan complete: Plans, or its search. */
+export type ReopenedFrom = z.infer<typeof reopenedFromSchema>;
+
+/**
+ * Plan complete: reached by finishing the plan in its study, or reopened from
+ * a list (`reopenedFrom`) — then it lays the plan's overview under itself,
+ * in that list's stack, so its close lands there.
+ */
+export function planCompleteHref(planId: string, reopenedFrom?: ReopenedFrom) {
   return {
     pathname: "/study/[planId]/plan-complete",
-    params: { planId },
+    params: { planId, ...(reopenedFrom && { reopenedFrom }) },
   } as const;
+}
+
+const reopenedSchema = z.object({ reopenedFrom: reopenedFromSchema });
+
+/** Where Plan complete's route says it was reopened from; null if it wasn't. */
+export function parseReopenedFrom(params: unknown): ReopenedFrom | null {
+  const parsed = reopenedSchema.safeParse(params);
+  return parsed.success ? parsed.data.reopenedFrom : null;
 }
 
 /** A finished plan's own pages, opened over Plan complete in its study: Back returns there. */
@@ -96,40 +114,21 @@ const studyParamsSchema = planParamsSchema.extend({
 });
 
 /**
- * A finished plan's overview, asked to open its finish (Plan complete) over
- * itself the moment it's arrived: so Plan complete always rises over a page
- * already there, and closing it lands on the overview. Opened from outside
- * the plan's tab in one movement, the overview arrives without its push.
+ * The ask on a finished plan's overview laid under its reopened Plan
+ * complete once that's up (`useLayOverviewUnder`): it arrives without its
+ * push or its entrances, unseen, so closing Plan complete lands on it,
+ * settled. Dropped once it's shown (`useDropFinishWhenShown`).
  */
 export const OPEN_FINISH_PARAM = { finish: "1" } as const;
 
+/** The Daily Study's full-screen modal, by its route in the app's top stack. */
+export const STUDY_ROUTE = "study";
+
 const finishParamsSchema = z.object({ finish: z.literal(OPEN_FINISH_PARAM.finish) });
 
-/** Whether an overview's route asks it to open its plan's finish on arrival. */
+/** Whether an overview's route says it's laid under its reopened Plan complete (`OPEN_FINISH_PARAM`). */
 export function opensAtItsFinish(params: unknown): boolean {
   return finishParamsSchema.safeParse(params).success;
-}
-
-const studyRouteSchema = z.union([
-  z.object({
-    state: z.object({ routes: z.tuple([z.object({ params: z.unknown() })]).rest(z.unknown()) }),
-  }),
-  z.object({ params: z.object({ params: z.unknown() }) }),
-]);
-
-/**
- * Whether the study's route — the app's top stack's, which only knows where
- * it's going — was opened at a finished plan's finish: the ask is on its first
- * page (`OPEN_FINISH_PARAM`), or in the params handed down to it before its
- * own stack is made. So it can fade in, as a finish arrives, instead of
- * sliding up.
- */
-export function studyOpensAtItsFinish(route: unknown): boolean {
-  const parsed = studyRouteSchema.safeParse(route);
-  if (!parsed.success) return false;
-  const first =
-    "state" in parsed.data ? parsed.data.state.routes[0].params : parsed.data.params.params;
-  return opensAtItsFinish(first);
 }
 
 export function parsePlanParams(params: unknown): { planId: string } | null {

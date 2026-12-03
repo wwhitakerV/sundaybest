@@ -593,6 +593,7 @@ export const space = {
 
 /** The corner scale, named by value like `space`. `pill` rounds any height fully. */
 export const radius = {
+  4: 4,
   10: 10,
   12: 12,
   14: 14,
@@ -754,10 +755,12 @@ export const motion = {
    * little below where it rests, over `crossRiseMs`, carried a little past
    * and drifting back in the same motion (`Easing.back`, `crossOvershoot`);
    * then it holds still as the pieces hover round it. Under Reduce Motion
-   * it's simply there. One already open when it's shown comes in once all
-   * of it is ready, over `enterMs`: its pieces easing in from `enterFrom` of
-   * their size to their places as it fades in, mist and cross with it —
-   * under Reduce Motion, only the fade.
+   * it's simply there. One already open when it's shown is simply there,
+   * never fading in, once its look and cross are ready (its pieces drawn live
+   * until their images come); if its look hasn't come `enterWaitMs` on, it's
+   * there anyway, drawn as it is — but never without its cross, unless the
+   * cross's art couldn't be loaded (`ART_LOAD_LIMIT_MS`). (`enterFrom`: the size its pieces are
+   * drawn at while it's out of view.)
    */
   planObject: {
     turnMs: 90000,
@@ -772,7 +775,7 @@ export const motion = {
     crossFadeMs: 250,
     crossRiseMs: 2000,
     crossOvershoot: 1.2,
-    enterMs: 400,
+    enterWaitMs: 1500,
     enterFrom: 1.1,
   },
   /**
@@ -817,7 +820,9 @@ export const motion = {
    * `turnMs` — every new mark crossing its face — then, `beatMs`
    * on, it slows back to its own turn over `easeMs` as it settles. On Plan
    * complete its burst plays, then a `beatMs` beat. Then it settles into its
-   * place on the page over `settleMs`; the words come in (above the middle
+   * place on the page over `settleMs` — Plan complete's instead rises straight
+   * into its place and bursts there, its words beginning `wordsAfterBurstMs`
+   * after its burst; the words come in (above the middle
    * down, below it up: `motion.arrival`), and the dock rises as the tab bar
    * does. Under Reduce Motion the page is simply there.
    */
@@ -828,6 +833,8 @@ export const motion = {
     riseEase: [0.25, 0.1, 0.25, 1],
     beatMs: 400,
     settleMs: 1400,
+    /** Risen straight into its place (Plan complete): its words begin this long after its burst has played. */
+    wordsAfterBurstMs: 300,
     spin: { leadMs: 150, quickenMs: 200, growMs: 1800, turnMs: 1600, beatMs: 300, easeMs: 600 },
   },
 } as const;
@@ -1036,6 +1043,11 @@ const typography = {
   body: { fontFamily: fonts.ui, fontSize: 17, fontWeight: "400" },
   /** Body, leaded for a short paragraph in a sheet. */
   bodyLoose: { fontFamily: fonts.ui, fontSize: 17, fontWeight: "400", lineHeight: 26 },
+  /**
+   * Body's size in the semibold, leaded as `bodyLoose` — what a list is
+   * scanned by: a book's name, a question, a day's title.
+   */
+  bodyStrong: { fontFamily: fonts.uiSemibold, fontSize: 17, fontWeight: "600", lineHeight: 26 },
   label: { fontFamily: fonts.uiMedium, fontSize: 14, fontWeight: "500" },
   headline: { fontFamily: fonts.uiBold, fontSize: 24, fontWeight: "700", letterSpacing: -0.24 },
   /** The headline's size at regular weight — a number chosen from a row (New Plan's days). */

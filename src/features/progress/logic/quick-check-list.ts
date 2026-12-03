@@ -1,35 +1,37 @@
 import type { ApiPlanDetail, ApiRecalledQuickCheck } from "@/core/api/contracts";
 import { bookOfReference, type BibleMark } from "@/entities/scripture";
-import { isStudyDone, type QuickCheckDot } from "@/entities/study";
+import { describeQuickCheckScore, isStudyDone, type QuickCheckDot } from "@/entities/study";
 import { addDays } from "@/utils/dates/addDays";
 import { formatShortDate } from "@/utils/dates/formatShortDate";
 
 type PlanDay = ApiPlanDetail["days"][number];
 
-/** One day's row on the list, as it stands. */
+/** One day's entry on the list, as it stands: its label over its title, and what it shows. */
 export type DayRowView =
   | {
       state: "taken";
       dayNumber: number;
+      /** "DAY 3 · ROMANS 5:1–5". */
+      label: string;
       title: string;
-      /** "Day 3 · Romans 5:1–5 · 2 missed". */
-      detail: string;
+      /** "8 correct · 2 missed". */
+      score: string;
       dots: QuickCheckDot[];
     }
   | {
       state: "ready" | "partway";
       dayNumber: number;
-      title: string;
       /** "DAY 2 · READY TO TAKE", in red. */
       label: string;
+      title: string;
       action: "Start" | "Continue";
     }
   | {
       state: "studyLeft" | "notOpen";
       dayNumber: number;
+      /** "DAY 4 · AFTER THE DAY'S STUDY", "DAY 5 · OPENS FRIDAY". */
+      label: string;
       title: string;
-      /** "Day 4 · After the day's study", "Day 5 · Opens Friday". */
-      detail: string;
     };
 
 /** A plan's part of the list: its name and artwork over its days, in order. */
@@ -66,13 +68,14 @@ export function describeDayRow(
 ): DayRowView | null {
   if (day.quickCheckId === null) return null;
   const base = { dayNumber: day.dayNumber, title: day.reading.title };
-  const passage = `Day ${day.dayNumber} · ${day.scriptureReference.reference}`;
+  const dayLabel = (said: string) => `DAY ${day.dayNumber} · ${said.toUpperCase()}`;
   if (taken) {
-    const missed = taken.questions.filter((question) => !question.correct).length;
+    const correct = taken.questions.filter((question) => question.correct).length;
     return {
       ...base,
       state: "taken",
-      detail: `${passage} · ${missed === 0 ? "All correct" : `${missed} missed`}`,
+      label: dayLabel(day.scriptureReference.reference),
+      score: describeQuickCheckScore(correct, taken.questions.length),
       dots: taken.questions.map((question) => ({
         id: question.id,
         correct: question.correct,
@@ -81,14 +84,10 @@ export function describeDayRow(
     };
   }
   if (day.progress.status === "locked") {
-    return {
-      ...base,
-      state: "notOpen",
-      detail: `Day ${day.dayNumber} · ${opens(day.progress.scheduledOn, today)}`,
-    };
+    return { ...base, state: "notOpen", label: dayLabel(opens(day.progress.scheduledOn, today)) };
   }
   if (!isStudyDone(day.progress.completedSteps)) {
-    return { ...base, state: "studyLeft", detail: `Day ${day.dayNumber} · After the day's study` };
+    return { ...base, state: "studyLeft", label: dayLabel("After the day's study") };
   }
   return day.quickCheck?.status === "inProgress"
     ? { ...base, state: "partway", label: `DAY ${day.dayNumber} · IN PROGRESS`, action: "Continue" }
@@ -170,19 +169,19 @@ export function searchQuickCheckList(
   return sections.flatMap((section) => {
     if (section.title.toLowerCase().includes(query)) return [section];
     const rows = section.rows.filter((row) =>
-      `${row.title} ${"detail" in row ? row.detail : ""}`.toLowerCase().includes(query),
+      `${row.title} ${row.label}`.toLowerCase().includes(query),
     );
     return rows.length > 0 ? [{ ...section, rows }] : [];
   });
 }
 
-/** The list's last line, a fact: "31 OF 40 CORRECT · 4 QUICK CHECKS" — none before any are taken. */
+/** The list's last line, a fact: "31 of 40 correct · 4 Quick Checks" — none before any are taken. */
 export function describeColophon(recalled: readonly ApiRecalledQuickCheck[]): string | null {
   if (recalled.length === 0) return null;
   const questions = recalled.flatMap((quickCheck) => quickCheck.questions);
   const correct = questions.filter((question) => question.correct).length;
-  const count = recalled.length === 1 ? "1 QUICK CHECK" : `${recalled.length} QUICK CHECKS`;
-  return `${correct} OF ${questions.length} CORRECT · ${count}`;
+  const count = recalled.length === 1 ? "1 Quick Check" : `${recalled.length} Quick Checks`;
+  return `${correct} of ${questions.length} correct · ${count}`;
 }
 
 /**

@@ -7,7 +7,7 @@ import {
 } from "@shopify/react-native-skia";
 
 import { CROSS_HEIGHT } from "../logic/cross-view";
-import { hoverAt, hoverEase } from "../logic/piece-hover";
+import { pieceDrift } from "../logic/piece-hover";
 import type { PlanetLook, PlanetMoment } from "./draw-planet";
 import { drawCross } from "./draw-cross";
 import { MIST_REACH } from "./mist";
@@ -30,7 +30,7 @@ export type PieceSprite = {
 };
 
 /**
- * The open shell at rest, its pieces hovering (`hoverAt`, the moment's `now`
+ * The open shell at rest, its pieces hovering (`pieceDrift`, the moment's `now`
  * ms into its clock, eased in from when they came to rest, `look.restsAt`):
  * the light within behind them, then each piece's image — the farthest first
  * — and the cross among them, still rising in if it is (`moment.cross`),
@@ -51,16 +51,13 @@ export function drawHovering(
   const cross = () => drawCross(canvas, cx, cy, r * CROSS_HEIGHT, look, bin, moment.cross);
   drawMist(canvas, cx, cy, r * MIST_REACH, look.mistImage, 1);
   const paint = Skia.Paint();
-  const eased = hoverEase(now - (look.restsAt ?? now));
   let crossed = false;
   for (const sprite of sprites) {
     if (!crossed && sprite.z >= 0) {
       cross();
       crossed = true;
     }
-    const [hx, hy] = hoverAt(sprite.index, now);
-    const dx = hx * eased;
-    const dy = hy * eased;
+    const [dx, dy] = pieceDrift(sprite.index, now, look.restsAt);
     canvas.drawImageRectOptions(
       sprite.image,
       Skia.XYWHRect(0, 0, sprite.image.width(), sprite.image.height()),

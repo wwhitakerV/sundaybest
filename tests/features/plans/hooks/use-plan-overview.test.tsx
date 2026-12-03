@@ -61,10 +61,21 @@ beforeEach(() => {
     push: mockPush,
     replace: mockReplace,
     back: mockBack,
+    setParams: jest.fn(),
   } as unknown as ReturnType<typeof useRouter>);
 });
 
 describe("usePlanOverview", () => {
+  it("knows it's laid under its reopened Plan complete, to be settled as that closes", async () => {
+    const { result } = await renderOverview({ planId: ACTIVE.id, finish: "1" });
+    expect(result.current.laidUnder).toBe(true);
+  });
+
+  it("isn't laid under anything when opened as usual", async () => {
+    const { result } = await renderOverview();
+    expect(result.current.laidUnder).toBe(false);
+  });
+
   it("finds no plan when there is no planId", async () => {
     servePlans([ACTIVE]);
     jest.mocked(useLocalSearchParams).mockReturnValue({});

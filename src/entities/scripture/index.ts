@@ -9,3 +9,4 @@ export { quoteVerses, type HeldPassage } from "./logic/quote-verses";
 export { BIBLE_BOOKS, OLD_TESTAMENT_BOOKS, bookLineShare } from "./logic/bible-books";
 export { bookOfReference } from "./logic/book-of-reference";
 export { BibleLines, type BibleMark } from "./ui/BibleLines";
+export { TranslationPill } from "./ui/TranslationPill";

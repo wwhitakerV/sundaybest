@@ -34,17 +34,17 @@ export function MapBookNames({ width, zoom, offset }: MapBookNamesProps) {
         Genesis
       </MonoLabel>
       <Animated.View style={[styles.name, genesis]}>
-        <MonoLabel variant="label" tone="textMuted">
+        <MonoLabel variant="label" tone="textSupporting">
           Genesis
         </MonoLabel>
       </Animated.View>
       <Animated.View style={[styles.name, matthew]}>
-        <MonoLabel variant="label" tone="textMuted">
+        <MonoLabel variant="label" tone="textSupporting">
           Matthew
         </MonoLabel>
       </Animated.View>
       <Animated.View style={[styles.name, revelation]}>
-        <MonoLabel variant="label" tone="textMuted">
+        <MonoLabel variant="label" tone="textSupporting">
           Revelation
         </MonoLabel>
       </Animated.View>

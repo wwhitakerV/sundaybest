@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { StyleSheet } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 
 import { space } from "@/theme";
 import { FieldFrame } from "@/ui/atoms/FieldFrame";
 import { TextField } from "@/ui/typography/TextField";
+import { KeyboardDone } from "./KeyboardDone";
 
 export type InputFieldProps = {
   value: string;
@@ -29,6 +30,8 @@ export type InputFieldProps = {
   end?: ReactNode;
   /** From its end to that button. */
   endInset?: number;
+  /** The keyboard's Done (`KeyboardDone`): off where the field's own bar on the keys closes it. */
+  done?: boolean;
   /** The input's; its frame is `${testID}-field`. */
   testID: string;
 };
@@ -53,8 +56,11 @@ export function InputField({
   invalid = false,
   end,
   endInset,
+  done = true,
   testID,
 }: InputFieldProps) {
+  const doneId = useId();
+
   return (
     <FieldFrame
       testID={`${testID}-field`}
@@ -64,6 +70,7 @@ export function InputField({
     >
       <TextField
         testID={testID}
+        {...(done && { inputAccessoryViewID: doneId })}
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChangeText}
@@ -78,6 +85,7 @@ export function InputField({
         {...(onSubmit && { onSubmitEditing: onSubmit })}
         style={styles.input}
       />
+      {done && <KeyboardDone nativeID={doneId} />}
       {end}
     </FieldFrame>
   );

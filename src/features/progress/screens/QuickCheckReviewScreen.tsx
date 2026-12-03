@@ -73,12 +73,13 @@ export function QuickCheckReviewScreen() {
         />
       }
       onScroll={(y) => scrolled.set(y)}
-      overlay={
+      held={
         view.head && view.review ? (
           <PinnedHead
             testID="quick-check-review-day-pinned"
             scrolled={scrolled}
             anchors={pin.anchors}
+            {...(view.folio && { overline: view.folio.title })}
             title={view.head.label}
             joins={[
               <QuickCheckScore
@@ -111,7 +112,6 @@ export function QuickCheckReviewScreen() {
       ) : (
         <View onLayout={pin.on.container} style={styles.page}>
           <PlanFolio
-            width={FOLIO_ARTWORK}
             testID="quick-check-review-folio"
             title={view.folio.title}
             thumbnailUrl={view.folio.thumbnailUrl}
@@ -128,9 +128,6 @@ export function QuickCheckReviewScreen() {
     </ScrollScreen>
   );
 }
-
-/** The folio's artwork: 44pt tall at its 16:9. */
-const FOLIO_ARTWORK = Math.round((44 * 16) / 9);
 
 const styles = StyleSheet.create({
   page: { gap: space[24] },

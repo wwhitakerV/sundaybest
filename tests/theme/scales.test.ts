@@ -28,6 +28,7 @@ describe("space", () => {
 describe("radius", () => {
   it("is the corner scale, each step named by its own value, plus a pill", () => {
     expect(radius).toEqual({
+      4: 4,
       10: 10,
       12: 12,
       14: 14,

@@ -21,6 +21,7 @@ describe("SFProBody", () => {
     ["detail", "cardDetail"],
     ["rowDetail", "rowDetail"],
     ["letter", "dayLetter"],
+    ["bodyStrong", "bodyStrong"],
   ] as const)("sets the %s variant in the %s token", async (variant, token) => {
     await render(
       <SFProBody testID="text" variant={variant}>
@@ -31,6 +32,20 @@ describe("SFProBody", () => {
     const expected = new Map(Object.entries(typography)).get(token);
     expect(expected).toBeDefined();
     expect(screen.getByTestId("text")).toHaveStyle(expected);
+  });
+
+  it("sets bodyStrong in Söhne's semibold, at body size, leaded to read", async () => {
+    await render(
+      <SFProBody testID="text" variant="bodyStrong">
+        Romans
+      </SFProBody>,
+    );
+
+    expect(screen.getByTestId("text")).toHaveStyle({
+      fontSize: 17,
+      fontWeight: "600",
+      lineHeight: 26,
+    });
   });
 
   it("shows its children", async () => {

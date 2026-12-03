@@ -1,9 +1,11 @@
+import { useId } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { CircleX, Search } from "lucide-react-native";
 
 import { controlHeight, space, useTheme } from "@/theme";
 import { FieldFrame } from "@/ui/atoms/FieldFrame";
 import { TextField } from "@/ui/typography/TextField";
+import { KeyboardDone } from "./KeyboardDone";
 
 /** The clear: iOS's, small and filled. */
 const CLEAR = 19;
@@ -24,6 +26,8 @@ export type SearchFieldProps = {
   onClear?: () => void;
   /** Floating over the keyboard: white, lifted by a soft shadow — beside a `raised` close. */
   raised?: boolean;
+  /** The keyboard's Done (`KeyboardDone`): off where the field's own bar on the keys closes it. */
+  done?: boolean;
   /** The input's; its frame is `${testID}-field`, its clear `${testID}-clear`. */
   testID: string;
 };
@@ -43,9 +47,11 @@ export function SearchField({
   onBlur,
   onClear,
   raised = false,
+  done = true,
   testID,
 }: SearchFieldProps) {
   const theme = useTheme();
+  const doneId = useId();
 
   return (
     <FieldFrame
@@ -57,6 +63,7 @@ export function SearchField({
     >
       <TextField
         testID={testID}
+        {...(done && { inputAccessoryViewID: doneId })}
         accessibilityLabel={accessibilityLabel}
         value={value}
         onChangeText={onChange}
@@ -69,6 +76,7 @@ export function SearchField({
         {...(onBlur && { onBlur })}
         style={styles.input}
       />
+      {done && <KeyboardDone nativeID={doneId} />}
       {value.length > 0 && (
         <Pressable
           testID={`${testID}-clear`}

@@ -112,12 +112,6 @@ describe("DayCompleteScreen", () => {
     expect(screen.getByTestId("day-complete-screen-scroll").props.scrollEnabled).toBe(false);
   });
 
-  it("offers a replay of its whole opening while developing", async () => {
-    await renderDayComplete();
-
-    expect(screen.getByRole("button", { name: "Replay the opening" })).toBeOnTheScreen();
-  });
-
   it("no longer shows the planet's measuring control", async () => {
     await renderDayComplete();
 

@@ -100,13 +100,14 @@ export function useTabBarHidden(): boolean {
  * For a page that runs to the screen's foot (Meet the creator): while `hide`
  * is true and the page is the one shown, the tab bar steps away — dropping
  * as the page arrives, as it does under a modal — and comes back with its
- * usual reveal once the page goes.
+ * usual reveal once the page goes. A page laid under a sheet, to be revealed
+ * as it closes (`evenUnseen`), asks already, so the bar's gone by then.
  */
-export function useHideTabBar(hide: boolean) {
+export function useHideTabBar(hide: boolean, { evenUnseen = false } = {}) {
   const channel = useContext(AccessoryChannelContext);
   const isFocused = useIsFocused();
   const [owner] = useState(() => ({}));
-  const active = hide && isFocused;
+  const active = hide && (isFocused || evenUnseen);
 
   useEffect(() => {
     if (!channel || !active) return;

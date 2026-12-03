@@ -7,11 +7,18 @@ import { studyHref } from "@/entities/plan";
 import { API_URL } from "@tests/factories/api";
 import { aReflectionPrompt } from "@tests/factories/api-lists";
 import { uuid } from "@tests/factories/api-plans";
+import * as answers from "@tests/mocks/reflection-answers";
 import { clearSavedAnswers, saveReflectionAnswer } from "@tests/mocks/reflection-answers";
+import * as linesOnPhone from "@tests/mocks/reflection-lines";
 import { clearSavedLines, saveReflectionLine, savedLines } from "@tests/mocks/reflection-lines";
 import { server } from "@tests/mocks/server";
 import { ReflectionScreen } from "@/features/progress/screens/ReflectionScreen";
+import { useHideTabBar } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 
+jest.mock("@/ui/organisms/tab-bar/tab-bar-accessory", () => ({
+  ...jest.requireActual<object>("@/ui/organisms/tab-bar/tab-bar-accessory"),
+  useHideTabBar: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
@@ -48,6 +55,14 @@ async function serve() {
   await saveReflectionAnswer("me", ID, "In my sister's patience.");
 }
 
+/** Today, as the phone's calendar has it — the day a line added now is saved under. */
+function TODAY_ON_PHONE() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+afterEach(() => jest.restoreAllMocks());
+
 beforeEach(() => {
   clearSavedAnswers();
   clearSavedLines();
@@ -55,9 +70,7 @@ beforeEach(() => {
   mockPush.mockClear();
   jest
     .mocked(useRouter)
-    .mockReturnValue({ back: mockBack, push: mockPush } as unknown as ReturnType<
-      typeof useRouter
-    >);
+    .mockReturnValue({ back: mockBack, push: mockPush } as unknown as ReturnType<typeof useRouter>);
   jest.mocked(useNavigation).mockReturnValue({ setOptions: jest.fn() });
   jest.mocked(useLocalSearchParams).mockReturnValue({ id: ID });
 });
@@ -88,9 +101,7 @@ describe("ReflectionScreen", () => {
     await saveReflectionLine("me", ID, "2026-09-27", "I saw it again at work.");
     await render(<ReflectionScreen />);
 
-    expect(
-      await screen.findByText("I saw it again at work.", undefined, SLOW),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText("I saw it again at work.", undefined, SLOW)).toBeOnTheScreen();
   });
 
   it("opens the day's reflection in its study", async () => {
@@ -101,15 +112,19 @@ describe("ReflectionScreen", () => {
     expect(mockPush).toHaveBeenCalledWith(studyHref(uuid(9100), 3, "reflect"));
   });
 
-  it("adds today's line from the dock, saved as it's typed", async () => {
+  it("adds a note from the dock, saved as it's typed", async () => {
     await serve();
     await render(<ReflectionScreen />);
 
-    await fireEvent.press(await screen.findByRole("button", { name: "Add today's line" }, SLOW));
-    await fireEvent.changeText(await screen.findByTestId("your-words-line"), "Grace again.");
+    await fireEvent.press(await screen.findByRole("button", { name: "Add a note" }, SLOW));
+    await fireEvent.changeText(await screen.findByTestId("reflection-sheet-line"), "Grace again.");
 
     await waitFor(() =>
-      expect(savedLines().get(ID)?.map((line) => line.text)).toEqual(["Grace again."]),
+      expect(
+        savedLines()
+          .get(ID)
+          ?.map((line) => line.text),
+      ).toEqual(["Grace again."]),
     );
   });
 
@@ -132,5 +147,52 @@ describe("ReflectionScreen", () => {
     await render(<ReflectionScreen />);
 
     expect(await screen.findByTestId("reflection-load-error", undefined, SLOW)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Back" }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the lines added since before showing the reflection", async () => {
+    await serve();
+    jest.spyOn(linesOnPhone, "getAllReflectionLines").mockReturnValue(new Promise(() => {}));
+    await render(<ReflectionScreen />);
+
+    expect(await screen.findByTestId("reflection-pending", undefined, SLOW)).toBeOnTheScreen();
+    expect(screen.queryByTestId("reflection-dock-button")).toBeNull();
+  });
+
+  it("says it couldn't read this phone's words, rather than that the reflection isn't here", async () => {
+    await serve();
+    jest.spyOn(answers, "getAllReflectionEntries").mockRejectedValue(new Error("disk"));
+    await render(<ReflectionScreen />);
+
+    expect(await screen.findByTestId("reflection-load-error", undefined, SLOW)).toBeOnTheScreen();
+    expect(screen.queryByTestId("reflection-not-found")).toBeNull();
+  });
+
+  it("offers to edit today's note once there is one, opening on it", async () => {
+    await serve();
+    await saveReflectionLine("me", ID, TODAY_ON_PHONE(), "Already today.");
+    await render(<ReflectionScreen />);
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Edit today's note" }, SLOW));
+    expect(await screen.findByDisplayValue("Already today.")).toBeOnTheScreen();
+  });
+
+  it("steps the tab bar away, so nothing sits under it", async () => {
+    await serve();
+    await render(<ReflectionScreen />);
+
+    await screen.findByTestId("reflection-question", undefined, SLOW);
+    expect(useHideTabBar).toHaveBeenCalledWith(true);
+  });
+
+  it("leaves the keyboard's Done to the sheet's own, riding the keys", async () => {
+    await serve();
+    await render(<ReflectionScreen />);
+
+    await fireEvent.press(await screen.findByRole("button", { name: "Add a note" }, SLOW));
+    expect(
+      (await screen.findByTestId("reflection-sheet-line")).props.inputAccessoryViewID,
+    ).toBeUndefined();
   });
 });

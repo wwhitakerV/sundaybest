@@ -32,7 +32,7 @@ export function ProgressEmpty({ icon, title, message, testID }: ProgressEmptyPro
         <SFProTitle variant="message" accessibilityRole="header" style={styles.centred}>
           {title}
         </SFProTitle>
-        <SFProBody variant="bodyLoose" tone="textMuted" style={styles.centred}>
+        <SFProBody variant="bodyLoose" tone="textSupporting" style={styles.centred}>
           {message}
         </SFProBody>
       </View>

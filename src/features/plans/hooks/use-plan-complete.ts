@@ -1,9 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { NEW_PLAN_HREF, parsePlanParams, planPageHref, type PlanPage } from "@/entities/plan";
+import { parsePlanParams, parseReopenedFrom, planPageHref, type PlanPage } from "@/entities/plan";
 import { usePlanQuery } from "@/core/api/plan-queries";
 import { useModalSession } from "@/hooks/use-modal-session";
-import { tapFeedback } from "@/core/haptics/haptics";
 import { useReflectionAnswerCount } from "@/core/storage/reflection-answer-queries";
 import {
   describePlanFeature,
@@ -13,20 +12,30 @@ import {
   usePlanPlanet,
 } from "@/features/progress";
 import { planGathered } from "../logic/plan-complete-rows";
+import { useConfirmResetPlan } from "./use-confirm-reset-plan";
+import { useLayOverviewUnder } from "./use-lay-overview-under";
+import { usePageUp } from "./use-page-up";
 
 /**
  * Plan complete, laid out as Progress is: the plan's title and church, its
  * planet breaking open (`usePlanPlanet`, from how its last day left it), and
  * what it gathered on Progress's rows — the reflections counted from this
- * phone only.
+ * phone only. Reset plan asks first, then takes the plan back to its start
+ * and closes onto where it was opened (its overview, from Plans).
  */
-export function usePlanComplete(replay = 0) {
+export function usePlanComplete() {
   const router = useRouter();
   const session = useModalSession();
+  const resets = useConfirmResetPlan();
 
-  const planId = parsePlanParams(useLocalSearchParams())?.planId ?? "";
+  const params = useLocalSearchParams();
+  const planId = parsePlanParams(params)?.planId ?? "";
+  // Reopened from a list: once it's up, its overview is laid under it, for its close to land on.
+  useLayOverviewUnder(planId, parseReopenedFrom(params));
 
   const planQuery = usePlanQuery(planId);
+  // Seen before, its words still come in once the page is fully up.
+  const up = usePageUp();
 
   const plan = planQuery.data?.plan ?? null;
 
@@ -35,7 +44,7 @@ export function usePlanComplete(replay = 0) {
 
   const notesQuery = useReflectionAnswerCount(reflectionIds);
   // Its last day and burst play the first time it's ever opened; after that it's shown open.
-  const planet = usePlanPlanet(plan, { firstTime: "lastDay", replay });
+  const planet = usePlanPlanet(plan, { firstTime: "lastDay" });
 
   const loading = planQuery.isPending || notesQuery.isPending;
 
@@ -54,6 +63,7 @@ export function usePlanComplete(replay = 0) {
       },
 
       close,
+      up,
     } as const;
   }
 
@@ -79,11 +89,9 @@ export function usePlanComplete(replay = 0) {
       onOpenQuickCheck: open("recall"),
     },
     close,
-    addSermon: () => {
-      tapFeedback();
-      // Over Plan complete, in one movement; leaving New Plan takes the study with it.
-      router.push(NEW_PLAN_HREF);
-    },
+    up,
+    // Asked first; closes onto where it was opened once it's done.
+    reset: () => resets.confirm(plan.id, close),
     // Sharing the finished planet is to come: until it's built, Share does nothing.
     share: () => undefined,
   } as const;

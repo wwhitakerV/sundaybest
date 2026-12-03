@@ -1,33 +1,34 @@
 import { StyleSheet } from "react-native";
-import { ArrowLeft, NotebookPen, Search } from "lucide-react-native";
+import { NotebookPen, Search } from "lucide-react-native";
 
 import { space } from "@/theme";
 import { HeaderIconButton } from "@/ui/atoms/HeaderIconButton";
-import { ScreenHeader } from "@/ui/molecules/ScreenHeader";
 import { Skeleton } from "@/ui/molecules/Skeleton";
 import { SkeletonLines } from "@/ui/molecules/SkeletonLines";
-import { KEYBOARD_BAR_ROOM } from "@/ui/organisms/KeyboardBar";
-import { ListScreen } from "@/ui/organisms/ListScreen";
 import { ListSearchBar } from "@/ui/organisms/ListSearchBar";
 import { ScreenLoadError } from "@/ui/organisms/ScreenLoadError";
+import { useHideTabBar } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { SFProBody } from "@/ui/typography/SFProBody";
+import { Span } from "@/ui/typography/Span";
+import { PlanFolio } from "../components/PlanFolio";
 import { PlanSection } from "../components/PlanSection";
 import { ProgressEmpty } from "../components/ProgressEmpty";
+import { ProgressEntry } from "../components/ProgressEntry";
 import { ProgressHero } from "../components/ProgressHero";
-import { ReflectionRow } from "../components/ReflectionRow";
+import { ProgressListPage } from "../components/ProgressListPage";
 import { useYourWords } from "../hooks/use-your-words";
-import type { ReflectionSection } from "../logic/your-words";
-
-/** The list's items: its picture, each plan's section, or a word in their place. */
-type Item = { kind: "hero" } | { kind: "section"; section: ReflectionSection } | { kind: "note" };
+import { WORDS_DESCRIPTION } from "../logic/reflections";
 
 /**
  * Your words, from Progress: the Bible in red where the reader has written,
- * then what's written — kept on this phone — under each plan, by day. A row
- * opens its reflection. From two, a search in the header.
+ * then what's written — kept on this phone — under each plan, its heading
+ * held at the top while it's in view, by day: each its question, a glimpse
+ * of what was written, its day. An entry opens the reflection to re-read.
+ * From two, a search; while it's open the tab bar steps away.
  */
 export function YourWordsScreen() {
   const view = useYourWords();
+  useHideTabBar(view.searching);
 
   if (view.error) {
     return (
@@ -40,44 +41,42 @@ export function YourWordsScreen() {
     );
   }
 
-  const items: Item[] = [
-    { kind: "hero" },
-    ...(view.loading || view.empty || view.noMatch
-      ? [{ kind: "note" } as const]
-      : view.sections.map((section) => ({ kind: "section", section }) as const)),
-  ];
+  const note = view.loading ? (
+    <Skeleton testID="your-words-pending" style={styles.pending}>
+      <SkeletonLines count={3} />
+      <SkeletonLines count={3} />
+    </Skeleton>
+  ) : view.empty ? (
+    <ProgressEmpty
+      testID="your-words-empty"
+      icon={NotebookPen}
+      title={view.empty.title}
+      message={view.empty.message}
+    />
+  ) : view.noMatch ? (
+    <SFProBody variant="reading" tone="textSupporting" testID="your-words-no-match">
+      {`Nothing matches “${view.noMatch}”.`}
+    </SFProBody>
+  ) : undefined;
 
   return (
-    <ListScreen<Item>
+    <ProgressListPage
       testID="your-words-screen"
-      keyboardDismissMode="on-drag"
-      header={
-        <ScreenHeader
-          testID="your-words-header"
-          title="Your words"
-          left={
+      title="Your words"
+      onBack={view.back}
+      {...(view.searchable &&
+        !view.searching && {
+          headerRight: (
             <HeaderIconButton
-              testID="your-words-back-button"
-              icon={ArrowLeft}
-              accessibilityLabel="Back"
-              onPress={view.back}
+              testID="your-words-search-button"
+              icon={Search}
+              accessibilityLabel="Search your reflections"
+              onPress={view.openSearch}
             />
-          }
-          {...(view.searchable &&
-            !view.searching && {
-              right: (
-                <HeaderIconButton
-                  testID="your-words-search-button"
-                  icon={Search}
-                  accessibilityLabel="Search your reflections"
-                  onPress={view.openSearch}
-                />
-              ),
-            })}
-        />
-      }
+          ),
+        })}
       {...(view.searching && {
-        overlay: (
+        searchBar: (
           <ListSearchBar
             testID="your-words"
             label="Search your reflections"
@@ -88,60 +87,55 @@ export function YourWordsScreen() {
           />
         ),
       })}
-      data={items}
-      keyExtractor={(item) => (item.kind === "section" ? item.section.planId : item.kind)}
-      itemType={(item) => item.kind}
-      gap={space[24]}
-      contentStyle={[
-        styles.list,
-        view.searching && { paddingBottom: space[40] + KEYBOARD_BAR_ROOM },
-      ]}
-      renderItem={({ item }) =>
-        item.kind === "hero" ? (
-          <ProgressHero
-            testID="your-words"
-            marks={view.marks}
-            caption={view.caption}
-            accessibilityLabel="Your reflections across the Bible"
+      hero={
+        <ProgressHero
+          testID="your-words"
+          description={WORDS_DESCRIPTION}
+          marks={view.marks}
+          caption={view.caption}
+          accessibilityLabel="Your reflections across the Bible"
+        />
+      }
+      {...(note !== undefined && { note })}
+      sections={view.sections.map((section) => ({
+        id: section.planId,
+        heading: (
+          <PlanFolio
+            testID={`your-words-pinned-folio-${section.planId}`}
+            title={section.title}
+            thumbnailUrl={section.thumbnailUrl}
           />
-        ) : item.kind === "section" ? (
+        ),
+        render: (pin) => (
           <PlanSection
-            testID={`your-words-plan-${item.section.planId}`}
-            title={item.section.title}
-            thumbnailUrl={item.section.thumbnailUrl}
+            testID={`your-words-plan-${section.planId}`}
+            title={section.title}
+            thumbnailUrl={section.thumbnailUrl}
+            onLayout={pin.onLayout}
+            onHeadLayout={pin.onHeadLayout}
           >
-            {item.section.rows.map((row) => (
-              <ReflectionRow
+            {section.rows.map((row) => (
+              <ProgressEntry
                 key={row.id}
                 testID={`your-words-reflection-${row.id}`}
-                row={row}
+                main={row.question}
+                mainVariant="bodyStrong"
+                body={
+                  <SFProBody variant="reading" numberOfLines={2}>
+                    <Span italic>{`“${row.answer}”`}</Span>
+                  </SFProBody>
+                }
+                meta={row.meta}
                 onOpen={() => view.open(row.id)}
               />
             ))}
           </PlanSection>
-        ) : view.loading ? (
-          <Skeleton testID="your-words-pending" style={styles.pending}>
-            <SkeletonLines count={3} />
-            <SkeletonLines count={3} />
-          </Skeleton>
-        ) : view.empty ? (
-          <ProgressEmpty
-            testID="your-words-empty"
-            icon={NotebookPen}
-            title={view.empty.title}
-            message={view.empty.message}
-          />
-        ) : (
-          <SFProBody variant="reading" tone="textInactive" testID="your-words-no-match">
-            {`Nothing matches “${view.noMatch ?? ""}”.`}
-          </SFProBody>
-        )
-      }
+        ),
+      }))}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  list: { paddingBottom: space[40] },
   pending: { gap: space[16] },
 });

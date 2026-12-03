@@ -49,7 +49,8 @@ describe("describeDayRow", () => {
     expect(row).toMatchObject({
       state: "taken",
       title: day(1).reading.title,
-      detail: `Day 1 · ${day(1).scriptureReference.reference} · 2 missed`,
+      label: `DAY 1 · ${day(1).scriptureReference.reference.toUpperCase()}`,
+      score: "1 correct · 2 missed",
     });
     expect(row?.state === "taken" && row.dots.map((dot) => dot.correct)).toEqual([
       false,
@@ -60,7 +61,7 @@ describe("describeDayRow", () => {
 
   it("says a day taken with nothing missed is all correct", () => {
     expect(describeDayRow(day(1), recalled(PLAN.id, 1, 0), TODAY)).toMatchObject({
-      detail: `Day 1 · ${day(1).scriptureReference.reference} · All correct`,
+      score: "3 correct · 0 missed",
     });
   });
 
@@ -94,17 +95,17 @@ describe("describeDayRow", () => {
     const open = day(2, {}, { status: "available", completedSteps: ["read"] });
     expect(describeDayRow(open, undefined, TODAY)).toMatchObject({
       state: "studyLeft",
-      detail: "Day 2 · After the day's study",
+      label: "DAY 2 · AFTER THE DAY'S STUDY",
     });
   });
 
   it("says when a day not open yet opens", () => {
     const at = (scheduledOn: string | null) =>
       describeDayRow(day(3, {}, { status: "locked", scheduledOn }), undefined, TODAY);
-    expect(at("2026-09-24")).toMatchObject({ state: "notOpen", detail: "Day 3 · Opens tomorrow" });
-    expect(at("2026-09-25")).toMatchObject({ detail: "Day 3 · Opens Friday" });
-    expect(at("2026-10-09")).toMatchObject({ detail: "Day 3 · Opens Oct 9" });
-    expect(at(null)).toMatchObject({ detail: "Day 3 · Not open yet" });
+    expect(at("2026-09-24")).toMatchObject({ state: "notOpen", label: "DAY 3 · OPENS TOMORROW" });
+    expect(at("2026-09-25")).toMatchObject({ label: "DAY 3 · OPENS FRIDAY" });
+    expect(at("2026-10-09")).toMatchObject({ label: "DAY 3 · OPENS OCT 9" });
+    expect(at(null)).toMatchObject({ label: "DAY 3 · NOT OPEN YET" });
   });
 
   it("leaves out a day with no Quick Check", () => {
@@ -199,9 +200,9 @@ describe("searchQuickCheckList", () => {
 });
 
 describe("describeColophon", () => {
-  it("counts what was correct across every Quick Check, in capitals", () => {
+  it("counts what was correct across every Quick Check, in plain words", () => {
     expect(describeColophon([recalled("a", 1, 1), recalled("b", 1, 0)])).toBe(
-      "5 OF 6 CORRECT · 2 QUICK CHECKS",
+      "5 of 6 correct · 2 Quick Checks",
     );
   });
 
@@ -210,7 +211,7 @@ describe("describeColophon", () => {
   });
 
   it("says one Quick Check, not one Quick Checks", () => {
-    expect(describeColophon([recalled("a", 1, 0)])).toBe("3 OF 3 CORRECT · 1 QUICK CHECK");
+    expect(describeColophon([recalled("a", 1, 0)])).toBe("3 of 3 correct · 1 Quick Check");
   });
 });
 

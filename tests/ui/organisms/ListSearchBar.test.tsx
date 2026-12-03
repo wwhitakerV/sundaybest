@@ -49,4 +49,10 @@ describe("ListSearchBar", () => {
 
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("carries no keyboard Done of its own: its close already puts the keyboard away", async () => {
+    await renderBar();
+
+    expect(screen.getByTestId("things-search").props.inputAccessoryViewID).toBeUndefined();
+  });
 });

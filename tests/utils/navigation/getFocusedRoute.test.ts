@@ -63,4 +63,17 @@ describe("getFocusedRoute", () => {
       getFocusedRoute({ index: 2, routes: [{ key: "home-1", name: "home" }] }),
     ).toBeUndefined();
   });
+
+  it("carries the focused route's params, for whoever needs to read them", () => {
+    const state = {
+      index: 0,
+      routes: [{ key: "plan-1", name: "[planId]", params: { finish: "1" } }],
+    };
+
+    expect(getFocusedRoute(state)).toEqual({
+      key: "plan-1",
+      path: "[planId]",
+      params: { finish: "1" },
+    });
+  });
 });

@@ -1,10 +1,8 @@
-import { useRouter } from "expo-router";
-
 import type { ApiPlanSummary } from "@/core/api/contracts";
 import { usePlanQuery } from "@/core/api/plan-queries";
 import { seriesLine } from "@/entities/sermon";
-import { openPlanHrefs } from "@/entities/tabs";
 import { describeFolio, describeIssue } from "../logic/plan-library";
+import { useOpenPlan } from "./use-open-plan";
 
 /**
  * One plan on a library shelf: its artwork, title and series, its folio — its
@@ -13,7 +11,7 @@ import { describeFolio, describeIssue } from "../logic/plan-library";
  * own stack: a finished one at Plan complete, over its overview.
  */
 export function useLibraryPlan(plan: ApiPlanSummary) {
-  const router = useRouter();
+  const openPlan = useOpenPlan("plans");
   const detail = usePlanQuery(plan.id).data?.plan ?? null;
   const passage = detail ? describeIssue(detail).passage : null;
   return {
@@ -25,10 +23,7 @@ export function useLibraryPlan(plan: ApiPlanSummary) {
       plan.status === "completed"
         ? null
         : { total: plan.lengthDays, done: plan.progress.completedDays },
-    // A finished plan opens at its finish, its overview slipped in under it: closing it lands there.
-    open: () => {
-      for (const href of openPlanHrefs("plans", plan.id, plan.status === "completed"))
-        router.push(href);
-    },
+    // A finished plan opens at its finish, its overview put under it: closing it lands there.
+    open: () => openPlan(plan.id, plan.status === "completed"),
   };
 }

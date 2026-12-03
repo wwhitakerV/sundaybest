@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { fireEvent, render, screen, within } from "@tests/helpers/render";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
@@ -7,11 +8,19 @@ import { reflectionHref } from "@/entities/plan";
 import { API_URL } from "@tests/factories/api";
 import { aReflectionPrompt } from "@tests/factories/api-lists";
 import { uuid } from "@tests/factories/api-plans";
+import * as answers from "@tests/mocks/reflection-answers";
 import { clearSavedAnswers, saveReflectionAnswer } from "@tests/mocks/reflection-answers";
 import { clearSavedLines } from "@tests/mocks/reflection-lines";
+import { forgetShownSearches } from "@tests/mocks/searches-shown";
 import { server } from "@tests/mocks/server";
+import { getFootAboveTabBar } from "@/ui/organisms/frame-edges";
 import { YourWordsScreen } from "@/features/progress/screens/YourWordsScreen";
+import { useHideTabBar } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 
+jest.mock("@/ui/organisms/tab-bar/tab-bar-accessory", () => ({
+  ...jest.requireActual<object>("@/ui/organisms/tab-bar/tab-bar-accessory"),
+  useHideTabBar: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
@@ -54,16 +63,17 @@ async function serve(prompts = PROMPTS, written = [uuid(1), uuid(2), uuid(3)]) {
   for (const id of written) await saveReflectionAnswer("me", id, `Wrote for ${id}`);
 }
 
+afterEach(() => jest.restoreAllMocks());
+
 beforeEach(() => {
+  forgetShownSearches();
   clearSavedAnswers();
   clearSavedLines();
   mockBack.mockClear();
   mockPush.mockClear();
   jest
     .mocked(useRouter)
-    .mockReturnValue({ back: mockBack, push: mockPush } as unknown as ReturnType<
-      typeof useRouter
-    >);
+    .mockReturnValue({ back: mockBack, push: mockPush } as unknown as ReturnType<typeof useRouter>);
   jest.mocked(useLocalSearchParams).mockReturnValue({});
 });
 
@@ -73,9 +83,10 @@ describe("YourWordsScreen", () => {
     await render(<YourWordsScreen />);
 
     expect(await screen.findByTestId("your-words-caption", undefined, SLOW)).toHaveTextContent(
-      "3 REFLECTIONS · ON THIS PHONE",
+      "3 reflections · on this phone",
     );
     expect(screen.getByLabelText(/across the Bible/)).toBeOnTheScreen();
+    expect(screen.getByText("Your reflections, kept on this phone.")).toBeOnTheScreen();
   });
 
   it("lists what's written under each plan, by day, leaving out what isn't", async () => {
@@ -141,5 +152,83 @@ describe("YourWordsScreen", () => {
     expect(await screen.findByTestId("your-words-load-error", undefined, SLOW)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Back" }));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("says it couldn't read this phone's words, rather than that nothing's written", async () => {
+    await serve();
+    jest.spyOn(answers, "getAllReflectionEntries").mockRejectedValue(new Error("disk"));
+    await render(<YourWordsScreen />);
+
+    expect(await screen.findByTestId("your-words-load-error", undefined, SLOW)).toBeOnTheScreen();
+    expect(screen.queryByText("Nothing written yet")).toBeNull();
+  });
+
+  it("narrows the list to what's searched, and says when nothing matches", async () => {
+    await serve();
+    await render(<YourWordsScreen />);
+
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Search your reflections" }, SLOW),
+    );
+    await fireEvent.changeText(screen.getByTestId("your-words-search"), "Hope asked");
+    expect(await screen.findByTestId(`your-words-reflection-${uuid(3)}`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`your-words-reflection-${uuid(1)}`)).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId("your-words-search"), "zzzz");
+    expect(await screen.findByTestId("your-words-no-match")).toBeOnTheScreen();
+  });
+
+  it("offers no search with one reflection", async () => {
+    await serve(PROMPTS, [uuid(1)]);
+    await render(<YourWordsScreen />);
+
+    await screen.findByTestId(`your-words-reflection-${uuid(1)}`, undefined, SLOW);
+    expect(screen.queryByRole("button", { name: "Search your reflections" })).toBeNull();
+  });
+
+  it("ends its last row clear of the tab bar", async () => {
+    await serve();
+    await render(<YourWordsScreen />);
+    await screen.findByTestId("your-words-caption", undefined, SLOW);
+
+    const list = screen.getByTestId("your-words-screen-scroll");
+    const style = StyleSheet.flatten(list.props.contentContainerStyle as StyleProp<ViewStyle>);
+    expect(style.paddingBottom).toBeGreaterThanOrEqual(getFootAboveTabBar(0, 0));
+  });
+
+  it("shows each reflection's question, a glimpse of what was written, and its day", async () => {
+    await serve();
+    await render(<YourWordsScreen />);
+
+    const entry = await screen.findByTestId(`your-words-reflection-${uuid(1)}`, undefined, SLOW);
+    expect(entry).toHaveTextContent(/Day three asked\?/);
+    expect(entry).toHaveTextContent(new RegExp(`“Wrote for ${uuid(1)}`));
+    expect(entry).toHaveTextContent(/Day 3$/);
+  });
+
+  it("steps the tab bar away while a search is open, so its field is never under it", async () => {
+    await serve();
+    await render(<YourWordsScreen />);
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Search your reflections" }, SLOW),
+    );
+
+    expect(useHideTabBar).toHaveBeenLastCalledWith(true);
+  });
+
+  it("keeps the tab bar while no search is open", async () => {
+    await serve();
+    await render(<YourWordsScreen />);
+    await screen.findByTestId("your-words-caption", undefined, SLOW);
+
+    expect(useHideTabBar).toHaveBeenLastCalledWith(false);
+  });
+
+  it("always shows a reflection's whole question, never cut short", async () => {
+    await serve();
+    await render(<YourWordsScreen />);
+
+    const entry = await screen.findByTestId(`your-words-reflection-${uuid(1)}`, undefined, SLOW);
+    expect(within(entry).getByText("Day three asked?").props.numberOfLines).toBeUndefined();
   });
 });

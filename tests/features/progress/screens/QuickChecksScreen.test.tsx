@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { StyleSheet, type StyleProp, type ViewStyle } from "react-native";
 import { fireEvent, render, screen, within } from "@tests/helpers/render";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
@@ -10,12 +11,15 @@ import { aRecalledQuickCheck } from "@tests/factories/api-lists";
 import { aPlan, uuid } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
 import { server } from "@tests/mocks/server";
+import { getFootAboveTabBar } from "@/ui/organisms/frame-edges";
 import { QuickChecksScreen } from "@/features/progress/screens/QuickChecksScreen";
 
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
   useLocalSearchParams: jest.fn(),
+  // Shown as the page on top: its tab bar can step away for a search.
+  useIsFocused: () => true,
 }));
 
 jest.mock("@/core/storage/searches-shown", () =>
@@ -93,9 +97,10 @@ describe("QuickChecksScreen", () => {
     await render(<QuickChecksScreen />);
 
     expect(await screen.findByTestId("quick-checks-caption", undefined, SLOW)).toHaveTextContent(
-      "5 OF 6 CORRECT · 2 QUICK CHECKS",
+      "5 of 6 correct · 2 Quick Checks",
     );
     expect(screen.getByLabelText(/across the Bible/)).toBeOnTheScreen();
+    expect(screen.getByText("How you did on each day's questions.")).toBeOnTheScreen();
   });
 
   it("lists every day of each plan, in order, the plan with one ready first", async () => {
@@ -143,7 +148,7 @@ describe("QuickChecksScreen", () => {
 
     const hope = await screen.findByTestId(`quick-checks-plan-${HOPE.id}`, undefined, SLOW);
     const waiting = within(hope).getByTestId("quick-checks-day-2");
-    expect(waiting).toHaveTextContent(/After the day's study/);
+    expect(waiting).toHaveTextContent(/DAY 2 · AFTER THE DAY'S STUDY/);
     await fireEvent.press(waiting);
     expect(mockPush).not.toHaveBeenCalled();
     expect(within(hope).getByText(dayTitle(HOPE, 2))).toBeOnTheScreen();
@@ -208,5 +213,15 @@ describe("QuickChecksScreen", () => {
     expect(
       await screen.findByRole("button", { name: "Search your Quick Checks" }, SLOW),
     ).toBeOnTheScreen();
+  });
+
+  it("ends its last row clear of the tab bar", async () => {
+    serve();
+    await render(<QuickChecksScreen />);
+    await screen.findByTestId("quick-checks-caption", undefined, SLOW);
+
+    const list = screen.getByTestId("quick-checks-screen-scroll");
+    const style = StyleSheet.flatten(list.props.contentContainerStyle as StyleProp<ViewStyle>);
+    expect(style.paddingBottom).toBeGreaterThanOrEqual(getFootAboveTabBar(0, 0));
   });
 });

@@ -18,3 +18,8 @@ in that feature's `hooks/` folder.
 
 `@/hooks`, `@/utils`, `@/theme`, `@/types`. Never `@/features`, `@/core`, or
 `@/app`.
+
+## Held headings
+
+- `usePinAnchors(lines)` — one section's heading and the lines that join it, for Day complete and the detail pages.
+- `usePinSections()` — every section of a page, each heading held in turn as the page scrolls (Progress's lists, The Word's book page). Each section must report its layout from right inside the measured container.

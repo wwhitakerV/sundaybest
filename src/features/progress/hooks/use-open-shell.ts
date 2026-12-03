@@ -34,7 +34,8 @@ export type OpenShell = {
 
 /**
  * A planet's broken shell: once it's `opened`, how far the planet had turned
- * (read once from its clock, `elapsed`, which stops turning it — and for a
+ * (read once from its clock, `elapsed`, as its `burst` begins, which stops
+ * turning it — and for a
  * plan broken before while on screen, as it broke then), its pieces pushed
  * aside so the cross shows, and — for a planet drawn large — each piece drawn
  * into an image to hover, a frame after it's drawn (never in a render, which
@@ -48,11 +49,12 @@ export function useOpenShell(input: {
   opened: number;
   openedFrom: number | undefined;
   elapsed: SharedValue<number>;
+  burst: SharedValue<number>;
   look: PlanetLook | null;
   size: number;
   small: boolean;
 }): OpenShell {
-  const { opened, openedFrom, elapsed, look, size, small } = input;
+  const { opened, openedFrom, elapsed, burst, look, size, small } = input;
   const breaking = opened > (openedFrom ?? opened);
   const around = look?.crackAround ?? 0;
   const mirror = look?.crackMirror ?? 1;
@@ -70,16 +72,17 @@ export function useOpenShell(input: {
     },
     [poses],
   );
-  // Read off the planet's clock, on its own thread, the moment it breaks — and again for
-  // another plan's planet; let go of when it holds again.
+  // Read off the planet's clock, on its own thread, the moment it breaks — as its burst begins,
+  // however long it was held before — and again for another plan's planet; let go of when it
+  // holds again.
   const pose = opened > 0 ? `${around}|${mirror}|${flip}` : null;
   useAnimatedReaction(
-    () => pose,
+    () => (breaking && burst.get() <= 0 ? null : pose),
     (now, before) => {
       // Only a closed shell breaks: another plan's open one, shown, is a switch.
       if (now !== before) runOnJS(onBreak)(now, elapsed.get(), breaking && before === null);
     },
-    [pose, onBreak, breaking],
+    [pose, onBreak, breaking, burst],
   );
   const current = broke !== null && broke.pose === pose ? broke : null;
   // One already open needs nothing off the clock, so it's known as it's shown, not a frame on.

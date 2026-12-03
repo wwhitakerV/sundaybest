@@ -2,7 +2,12 @@ import { Text } from "react-native";
 import { render, screen } from "@tests/helpers/render";
 
 import { lightTheme } from "@/theme/tokens";
-import { FORM_SHEET_GRABBER_TOP, HALF_SHEET_OPTIONS, SheetLayout } from "@/ui/SheetLayout";
+import {
+  FORM_SHEET_GRABBER_TOP,
+  HALF_SHEET_OPTIONS,
+  OVER_FULL_SCREEN_OPTIONS,
+  SheetLayout,
+} from "@/ui/SheetLayout";
 
 async function renderSheet() {
   await render(
@@ -55,6 +60,21 @@ describe("HALF_SHEET_OPTIONS", () => {
 
   it("is the page's white from its first frame, so iOS draws the grabber dark from the start", () => {
     expect(HALF_SHEET_OPTIONS.contentStyle).toEqual({
+      backgroundColor: lightTheme.colors.background,
+    });
+  });
+});
+
+describe("OVER_FULL_SCREEN_OPTIONS", () => {
+  it("slides up over full screen, leaving the page under it live", () => {
+    expect(OVER_FULL_SCREEN_OPTIONS).toMatchObject({
+      presentation: "transparentModal",
+      animation: "slide_from_bottom",
+    });
+  });
+
+  it("is the page's white, so nothing under it ever shows through", () => {
+    expect(OVER_FULL_SCREEN_OPTIONS.contentStyle).toEqual({
       backgroundColor: lightTheme.colors.background,
     });
   });

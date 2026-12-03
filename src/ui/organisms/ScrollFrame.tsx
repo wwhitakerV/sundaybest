@@ -40,8 +40,10 @@ export type ScrollFrameProps = {
   footer?: ReactNode;
   /** A verdict (`FeedbackPanel`) shown in the dock's place, pinned to the screen's bottom. */
   feedback?: ReactNode;
-  /** Over everything, drawn last: a sheet, a floating close, a held heading (it knows the clearance). */
+  /** Over everything, drawn last: a sheet, a floating close (it knows the clearance). */
   overlay?: ReactNode;
+  /** Under the header, over the content: a heading held as it scrolls (`PinnedHead`). */
+  held?: ReactNode;
   /**
    * The page opens with a hero of its own colour that reaches the top of the
    * screen, under the status bar and header (Privacy policy's pages): the
@@ -49,17 +51,9 @@ export type ScrollFrameProps = {
    * header itself (`useFrameClearance`).
    */
   heroUnderHeader?: boolean;
-  /**
-   * The top edge with no header: the status bar's fade (the default), or
-   * nothing at all — for a page whose own content never scrolls under the
-   * status bar (`ListScreen`'s pinned list).
-   */
+  /** With no header: the status bar's fade (the default), or none (`ListScreen`'s pinned list). */
   topEdge?: "fade" | "none";
-  /**
-   * Whether the header's backdrop is drawn. A page with a hero under its
-   * header hides it while the hero's there, and brings it back once the page
-   * has scrolled under the header.
-   */
+  /** Whether the header's backdrop is drawn: hidden while a hero's under the header. */
   headerBackdrop?: boolean;
   /** The foot's fade faded away: the page's own colour has reached the screen's foot. */
   bottomFadeHidden?: boolean;
@@ -112,6 +106,7 @@ export function ScrollFrame({
   footer,
   feedback,
   overlay,
+  held,
   heroUnderHeader = false,
   headerBackdrop = true,
   topEdge = "fade",
@@ -147,6 +142,7 @@ export function ScrollFrame({
         }}
       >
         {children}
+        {held}
 
         {header || topEdge === "none" ? null : (
           // No header: the status bar still gets its fade.

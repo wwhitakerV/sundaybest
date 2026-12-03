@@ -15,3 +15,6 @@ export type DayBlock = {
   /** Each question: correct, missed, or never answered. */
   dots: { id: string; correct: boolean; answered: boolean }[];
 };
+
+/** What the Quick Check list is, for the page, in plain words: one line, short enough for the narrowest iPhone. */
+export const QUICK_CHECKS_DESCRIPTION = "How you did on each day's questions.";

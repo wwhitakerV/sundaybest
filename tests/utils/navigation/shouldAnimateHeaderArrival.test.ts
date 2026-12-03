@@ -34,4 +34,15 @@ describe("shouldAnimateHeaderArrival", () => {
       true,
     );
   });
+
+  it("never animates a screen that arrives already settled, revealed as a sheet over it closes", () => {
+    expect(
+      shouldAnimateHeaderArrival({
+        from: SETTINGS,
+        to: PLAN_DETAIL,
+        tabRoots: TAB_ROOTS,
+        settled: true,
+      }),
+    ).toBe(false);
+  });
 });

@@ -13,6 +13,7 @@ import { SerifBody } from "@/ui/typography/SerifBody";
 import { Span } from "@/ui/typography/Span";
 import { TextBox } from "@/ui/molecules/TextBox";
 import { PartLabel } from "./PartLabel";
+import { progressSpacing } from "./progress-spacing";
 
 /** Nearly the whole screen: room to read it back and write beneath it. */
 const SHEET_HEIGHT = 0.95;
@@ -83,7 +84,7 @@ export function ReflectionSheet({
 
   return (
     <BottomSheet
-      testID="your-words-sheet"
+      testID="reflection-sheet"
       accessibilityLabel="Add to your reflection"
       visible={visible}
       onClose={onClose}
@@ -99,34 +100,36 @@ export function ReflectionSheet({
         ref={scroll}
         style={styles.fill}
         // Its end clears the Done bar on the keyboard.
-        contentContainerStyle={{ gap: space[24], paddingBottom: BAR_ROOM + keyboard }}
+        contentContainerStyle={{ gap: progressSpacing.part, paddingBottom: BAR_ROOM + keyboard }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ gap: space[6] }}>
+        <View style={{ gap: progressSpacing.label }}>
           <PartLabel>You were asked</PartLabel>
           <SFProBody variant="reading">{question}</SFProBody>
         </View>
-        <View style={{ gap: space[6] }}>
+        <View style={{ gap: progressSpacing.label }}>
           <PartLabel>{`You wrote · ${date}`}</PartLabel>
           <SerifBody variant="standfirst">
             <Span italic>{answer}</Span>
           </SerifBody>
         </View>
         {lines.map((line) => (
-          <View key={line.writtenOn} style={{ gap: space[6] }}>
-            <MonoLabel variant="labelTracked" tone="textMuted" style={styles.caps}>
+          <View key={line.writtenOn} style={{ gap: progressSpacing.label }}>
+            <MonoLabel variant="labelTracked" tone="textSupporting" style={styles.caps}>
               {line.date}
             </MonoLabel>
-            <SerifBody variant="line">{line.text}</SerifBody>
+            <SFProBody variant="reading">{line.text}</SFProBody>
           </View>
         ))}
-        <View style={{ gap: space[6] }}>
-          <PartLabel>Today</PartLabel>
+        <View style={{ gap: progressSpacing.label }}>
+          <PartLabel>Today&apos;s note</PartLabel>
           {/* The app's text box, as the Study's answer is. */}
           <TextBox
-            testID="your-words-line"
+            testID="reflection-sheet-line"
+            // The sheet's own Done rides the keyboard.
+            done={false}
             accessibilityLabel="An update today"
             value={draft}
             onChangeText={type}
@@ -137,9 +140,9 @@ export function ReflectionSheet({
         </View>
       </ScrollView>
       {/* On the keyboard, as a search's field rides it; at the sheet's foot once it's put away. */}
-      <KeyboardBar testID="your-words-sheet-bar">
+      <KeyboardBar testID="reflection-sheet-bar">
         <View style={styles.fill}>
-          <Button testID="your-words-sheet-done" label="Done" onPress={done} />
+          <Button testID="reflection-sheet-done" label="Done" onPress={done} />
         </View>
       </KeyboardBar>
     </BottomSheet>

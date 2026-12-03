@@ -11,7 +11,12 @@ import { aPlan, aQuizSession } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
 import { server } from "@tests/mocks/server";
 import { QuickCheckReviewScreen } from "@/features/progress/screens/QuickCheckReviewScreen";
+import { useHideTabBar } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 
+jest.mock("@/ui/organisms/tab-bar/tab-bar-accessory", () => ({
+  ...jest.requireActual<object>("@/ui/organisms/tab-bar/tab-bar-accessory"),
+  useHideTabBar: jest.fn(),
+}));
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useRouter: jest.fn(),
@@ -199,5 +204,13 @@ describe("QuickCheckReviewScreen", () => {
       await screen.findByTestId("quick-check-review-review-error", undefined, SLOW),
     ).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Try again" })).toBeOnTheScreen();
+  });
+
+  it("steps the tab bar away, so nothing sits under it", async () => {
+    serve();
+    await render(<QuickCheckReviewScreen />);
+
+    await screen.findByTestId("quick-check-review-day-score", undefined, SLOW);
+    expect(useHideTabBar).toHaveBeenCalledWith(true);
   });
 });

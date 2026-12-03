@@ -63,4 +63,13 @@ describe("BibleLines", () => {
 
     expect(screen.getByLabelText("Your Quick Checks across the Bible")).toBeOnTheScreen();
   });
+
+  it("names where to find yourself under it: Genesis, Matthew, Revelation", async () => {
+    await renderLines();
+
+    for (const book of ["Genesis", "Matthew", "Revelation"]) {
+      // Genesis twice: the row's invisible spacer, then the name itself.
+      expect(screen.getAllByText(book, { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    }
+  });
 });

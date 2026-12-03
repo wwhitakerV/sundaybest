@@ -570,6 +570,20 @@ shipped behavior:
   code and config each item depends on being ready is not the same thing
   as the account action itself having happened. Do not mark an item done
   because the repo-side work for it is finished.
+- **Nothing can be changed under a `fullScreenModal` while it's up.** iOS
+  takes the page under a full-screen modal out of the window, and
+  react-native-screens skips every update to a stack that isn't in the
+  window (`RNSScreenStack.mm`, `setPushViewControllers`), applying it only
+  once the modal starts closing — so a page "laid underneath" appears late,
+  pushing in after the close. To change what's under a modal while it's up,
+  present it over full screen (`transparentModal`) and give its pages their
+  own background: the study always is (`OVER_FULL_SCREEN_OPTIONS`), so a
+  reopened Plan complete can lay its overview (`useLayOverviewUnder`). Don't
+  choose the modal's kind from its route's params: when it's presented, the
+  top stack's route carries only its path's dynamic params (`planId`), never
+  the query its first page was given, so the choice comes out wrong. And lay the page with a full-state `reset` of
+  that stack, never a `push`: a push brings its stack forward and closes the
+  modal.
 
 ## Architecture
 
@@ -725,8 +739,8 @@ installed package when the dev server runs with `EXPO_UNSTABLE_MCP_SERVER=1`
 
 ## Lists and search
 
-- **Long lists run on FlashList** (`@shopify/flash-list` 2.3.2, the version Expo SDK 58 pins; JavaScript only, MIT, one dependency, `tslib`). `ListScreen` draws Plans, All reflections, Weeks and All Quick Checks on it: only the rows near view are drawn, and reused as the list scrolls. Plans' search results stay on Reanimated's `Animated.FlatList`, because reuse would break their rows' fades and glides.
-- **Search earns its place.** Plans offers search from 10 plans, All reflections from 2, Weeks from 8 and All Quick Checks from 10; once a list has offered it, it always does, recorded on the phone (`searches_shown`). The rules are in `.claude/rules/ui.md` (Search).
+- **Long lists run on FlashList** (`@shopify/flash-list` 2.3.2, the version Expo SDK 58 pins; JavaScript only, MIT, one dependency, `tslib`). `ListScreen` draws Plans, Weeks, and Progress's Your words, The Word and Quick Check lists on it: only the rows near view are drawn, and reused as the list scrolls. Plans' search results stay on Reanimated's `Animated.FlatList`, because reuse would break their rows' fades and glides.
+- **Search earns its place.** Plans offers search from 10 plans, Your words from 2 reflections, Weeks from 8 and Quick Check from 10; once a list has offered it, it always does, recorded on the phone (`searches_shown`). The rules are in `.claude/rules/ui.md` (Search).
 
 ## Gestures and worklets
 

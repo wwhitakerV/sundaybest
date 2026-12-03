@@ -216,6 +216,7 @@ jest.mock("@shopify/react-native-skia", () => {
     // A font or image that never loads: none, as before it's read.
     useFont: () => null,
     useImage: () => null,
+    loadData: () => new Promise(() => undefined),
     createPicture: () => noop,
     Skia: noop,
     TileMode: noop,

@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import { render, screen, fireEvent } from "@tests/helpers/render";
 import { gradientStopOpacities, type HostElement } from "@tests/helpers/host-elements";
 import { useIsFocused, useNavigation, useNavigationContainerRef, useRouter } from "expo-router";
@@ -13,6 +14,7 @@ import {
   TabBarAccessoryProvider,
   useHideTabBarFab,
   useHideTabBar,
+  useTabBarHidden,
   useTabBarAccessory,
 } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { TabBarBannerProvider, useTabBarBanner } from "@/ui/organisms/tab-bar/tab-bar-banner";
@@ -542,6 +544,39 @@ describe("TabBar", () => {
       );
 
       expect(screen.getByTestId("tab-bar")).toHaveStyle({ pointerEvents: "none" });
+    });
+
+    /** What the tab bar reads: whether a page has asked it away. */
+    function HiddenProbe() {
+      return <View testID="bar-asked-away" accessibilityLabel={String(useTabBarHidden())} />;
+    }
+
+    it("isn't asked away by a screen not yet in view", async () => {
+      jest.mocked(useIsFocused).mockReturnValue(false);
+      await render(
+        <TabBarAccessoryProvider>
+          <BarlessScreen />
+          <HiddenProbe />
+        </TabBarAccessoryProvider>,
+      );
+
+      expect(screen.getByTestId("bar-asked-away")).toHaveAccessibleName("false");
+    });
+
+    it("is asked away already by a screen laid under a sheet, so it's gone when that's revealed", async () => {
+      jest.mocked(useIsFocused).mockReturnValue(false);
+      function LaidUnderScreen() {
+        useHideTabBar(true, { evenUnseen: true });
+        return null;
+      }
+      await render(
+        <TabBarAccessoryProvider>
+          <LaidUnderScreen />
+          <HiddenProbe />
+        </TabBarAccessoryProvider>,
+      );
+
+      expect(screen.getByTestId("bar-asked-away")).toHaveAccessibleName("true");
     });
   });
 });

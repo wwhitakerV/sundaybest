@@ -8,7 +8,7 @@ export type PinAnchors = {
   headHeight: number;
   /** The lines that join the heading in turn as each reaches the bar, top to bottom. */
   joins: readonly PinLine[];
-  /** Where the section ends. */
+  /** Where its heading is pushed off: the next heading's top, or the section's end. */
   endY: number;
 };
 
@@ -21,8 +21,8 @@ export type PinRange = { pinAt: number; joinAts: number[]; releaseAt: number };
 /**
  * A section heading held at the screen's top as iOS's are: held from the
  * moment it reaches the bar's first line; joined by each line under it as
- * that line reaches its own slot in the bar, stacking; and pushed off by the
- * section's end as that reaches the bar's foot — each never before the one
+ * that line reaches its own slot in the bar, stacking; and pushed off as
+ * `endY` (the next heading, or the section's end) reaches the bar's foot — each never before the one
  * before it.
  */
 export function getPinRange({

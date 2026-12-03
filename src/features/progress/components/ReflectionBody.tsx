@@ -1,14 +1,14 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
 
-import { iconSize, pillHitSlop, space, useTheme } from "@/theme";
+import { progressSpacing } from "./progress-spacing";
 import { RuledSection } from "@/ui/molecules/RuledSection";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
 import { SerifBody } from "@/ui/typography/SerifBody";
-import { SerifTitle } from "@/ui/typography/SerifTitle";
 import { SFProBody } from "@/ui/typography/SFProBody";
+import { SerifTitle } from "@/ui/typography/SerifTitle";
 import { Span } from "@/ui/typography/Span";
 import type { PinHandlers } from "@/hooks/use-pin-anchors";
+import { OpenDayLink } from "./OpenDayLink";
 
 export type ReflectionBodyProps = {
   head: string;
@@ -17,8 +17,7 @@ export type ReflectionBodyProps = {
   /** "You wrote · Thursday, September 24". */
   wrote: string;
   lines: readonly { writtenOn: string; label: string; text: string }[];
-  /** "Open Day 3". */
-  dayLabel: string;
+  dayNumber: number;
   onOpenDay: () => void;
   pin: PinHandlers;
 };
@@ -35,11 +34,10 @@ export function ReflectionBody({
   answer,
   wrote,
   lines,
-  dayLabel,
+  dayNumber,
   onOpenDay,
   pin,
 }: ReflectionBodyProps) {
-  const theme = useTheme();
   return (
     <RuledSection
       testID="reflection-day"
@@ -60,24 +58,10 @@ export function ReflectionBody({
       {lines.map((line) => (
         <View key={line.writtenOn} style={styles.part}>
           <Label>{line.label}</Label>
-          <SerifBody variant="line">{line.text}</SerifBody>
+          <SFProBody variant="reading">{line.text}</SFProBody>
         </View>
       ))}
-      <Pressable
-        testID="reflection-open-day"
-        accessibilityRole="button"
-        accessibilityLabel={dayLabel}
-        hitSlop={pillHitSlop}
-        onPress={onOpenDay}
-        style={styles.link}
-      >
-        <SFProBody variant="rowDetailStrong">{dayLabel}</SFProBody>
-        <ChevronRight
-          size={iconSize.pillChevron}
-          color={theme.colors.text}
-          strokeWidth={theme.icon.strokeWidthStrong}
-        />
-      </Pressable>
+      <OpenDayLink testID="reflection-open-day" dayNumber={dayNumber} onPress={onOpenDay} />
     </RuledSection>
   );
 }
@@ -91,7 +75,6 @@ function Label({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
-  part: { gap: space[8] },
+  part: { gap: progressSpacing.label },
   caps: { textTransform: "uppercase" },
-  link: { flexDirection: "row", alignItems: "center", gap: space[4], alignSelf: "flex-start" },
 });

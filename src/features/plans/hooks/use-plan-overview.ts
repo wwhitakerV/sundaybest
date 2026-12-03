@@ -24,7 +24,9 @@ export function usePlanOverview() {
   const detail = usePlanDetail(planId);
   const [aboutOpen, setAboutOpen] = useState(false);
   useRecordPlanOpened(planId);
-  useDropFinishWhenShown(opensAtItsFinish(params));
+  // Laid under its reopened Plan complete: settled before it's revealed (`laidUnder`).
+  const laidUnder = opensAtItsFinish(params);
+  useDropFinishWhenShown(laidUnder);
 
   const continueLook = detail.found ? (detail.selected?.continue ?? null) : null;
   const closeAbout = () => setAboutOpen(false);
@@ -43,6 +45,7 @@ export function usePlanOverview() {
 
   return {
     ...detail,
+    laidUnder,
     goBack: () => router.back(),
     /** About this plan's sheet, from the sermon's artwork in the header. */
     aboutSheet: {

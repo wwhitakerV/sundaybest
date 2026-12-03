@@ -1,11 +1,13 @@
+import { Alert } from "react-native";
 import { render, screen, fireEvent } from "@tests/helpers/render";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
 import { aPlan } from "@tests/factories/api-plans";
+import { holdRequests } from "@tests/mocks/hold-requests";
+import * as planetsSeen from "@/core/storage/planet-seen-queries";
 import { servePlans } from "@tests/mocks/plans-api";
 import { countReflectionAnswers } from "@/core/storage/reflection-answers";
-import { NEW_PLAN_HREF } from "@/entities/plan";
 import { PlanCompleteScreen } from "@/features/plans/screens/PlanCompleteScreen";
 
 // Notes live on the device only; the count is all Plan Complete reads.
@@ -37,23 +39,36 @@ const FINISHED = (() => {
   };
 })();
 
+/** Plan Complete for this plan, once the plan itself has arrived (its planet may not have). */
+async function renderPlanCompleteFound() {
+  servePlans([FINISHED]);
+  jest.mocked(useLocalSearchParams).mockReturnValue({ planId: FINISHED.id });
+  await render(<PlanCompleteScreen />);
+  await screen.findByTestId("plan-complete-feature");
+}
+
 /** Plan Complete for this plan, once its summary has arrived. */
 async function renderPlanComplete(planId = FINISHED.id) {
   servePlans([FINISHED]);
   jest.mocked(useLocalSearchParams).mockReturnValue({ planId });
   await render(<PlanCompleteScreen />);
-  await screen.findByTestId("plan-complete-add-sermon-button");
+  await screen.findByTestId("plan-complete-reset-button");
 }
+
+afterEach(() => jest.restoreAllMocks());
 
 beforeEach(() => {
   mockNavigate.mockClear();
   mockPush.mockClear();
   mockExitSession.mockClear();
   jest.mocked(countReflectionAnswers).mockResolvedValue(5);
+  // Neither the page nor its sheet says it's come in: it's checked as it first draws.
   jest.mocked(useNavigation).mockReturnValue({
+    addListener: () => () => undefined,
     getParent: () => ({
       getState: () => ({ index: 1, routes: [{ name: "(tabs)" }, { name: "study" }] }),
       dispatch: mockExitSession,
+      addListener: () => () => undefined,
     }),
   });
   jest
@@ -71,14 +86,29 @@ describe("PlanCompleteScreen", () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ planId: FINISHED.id });
     await render(<PlanCompleteScreen />);
 
-    expect(screen.getByRole("header", { name: "Plan complete." })).not.toBeVisible();
     expect(screen.getByTestId("plan-complete-content-pending")).toBeOnTheScreen();
   });
 
-  it("offers a replay of its whole opening while developing", async () => {
+  it("draws no close while its plan is here but its planet isn't yet, so the close comes in once", async () => {
+    jest.spyOn(planetsSeen, "usePlanetsSeen").mockReturnValue(null);
+    await renderPlanCompleteFound();
+
+    expect(screen.queryByTestId("plan-complete-close-button")).toBeNull();
+  });
+
+  it("draws no close while the plan is still on its way, so it isn't taken away as the plan comes", async () => {
+    servePlans([FINISHED]);
+    holdRequests();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ planId: FINISHED.id });
+    await render(<PlanCompleteScreen />);
+
+    expect(screen.queryByTestId("plan-complete-close-button")).toBeNull();
+  });
+
+  it("draws its close once its planet is known", async () => {
     await renderPlanComplete();
 
-    expect(await screen.findByRole("button", { name: "Replay the opening" })).toBeOnTheScreen();
+    expect(screen.getByTestId("plan-complete-close-button")).toBeOnTheScreen();
   });
 
   it("is addressable as plan-complete-screen", async () => {
@@ -138,13 +168,14 @@ describe("PlanCompleteScreen", () => {
     expect(screen.queryByText("Add next week's sermon and keep your streak going.")).toBeNull();
   });
 
-  it("opens New Plan over Plan complete from Add sermon, in one movement", async () => {
+  it("offers Reset plan, asking first", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     await renderPlanComplete();
 
-    expect(screen.getByText("Add sermon")).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId("plan-complete-add-sermon-button"));
+    expect(screen.getByText("Reset plan")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("plan-complete-reset-button"));
 
-    expect(mockPush).toHaveBeenCalledWith(NEW_PLAN_HREF);
+    expect(alert).toHaveBeenCalledWith("Reset this plan?", expect.any(String), expect.any(Array));
     expect(mockExitSession).not.toHaveBeenCalled();
   });
 

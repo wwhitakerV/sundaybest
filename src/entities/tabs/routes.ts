@@ -1,4 +1,4 @@
-import { OPEN_FINISH_PARAM, planCompleteHref } from "@/entities/plan";
+import type { ReopenedFrom } from "@/entities/plan";
 import type { AppTab } from "./logic/app-tab";
 import type { Place } from "./logic/place";
 
@@ -50,22 +50,14 @@ export function placePlanHref(place: Place, planId: string) {
 }
 
 /**
- * The way into a plan, where the reader is, pushed in order in one tap: its
- * overview. A finished plan's overview is slipped in without its push
- * (`OPEN_FINISH_PARAM`) and Plan complete fades in over it (the same ask, on
- * its link, picks the study's fade), so that's the only movement seen and its
- * close lands on the overview. iOS
- * holds the covered overview's push back until Plan complete leaves; without
- * its animation, it's already in place underneath.
+ * A plan's overview screen in each stack a done plan is reopened from, by its route's file path
+ * in its folder (as `Stack.Screen` names it): Plans' is a folder's
+ * `index.tsx`, the search's a file of its own.
  */
-export function openPlanHrefs(place: Place, planId: string, finished: boolean) {
-  const overview = placePlanHref(place, planId);
-  if (!finished) return [overview] as const;
-  return [
-    { ...overview, params: { ...overview.params, ...OPEN_FINISH_PARAM } },
-    { ...planCompleteHref(planId), params: { planId, ...OPEN_FINISH_PARAM } },
-  ] as const;
-}
+export const OVERVIEW_SCREEN_IN: Readonly<Record<ReopenedFrom, string>> = {
+  plans: "[planId]/index",
+  "plan-search": "[planId]",
+};
 
 /** One of Settings' shared pages, where the reader is. */
 export function placePageHref(place: Place, page: TabPage) {

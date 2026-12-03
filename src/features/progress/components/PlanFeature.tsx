@@ -76,7 +76,8 @@ export function PlanFeature({
         style={styles.room}
         {...(intro && { intro })}
       />
-      <Arrive from="below" order={1}>
+      {/* Below comes after above: the foot a beat after the words. */}
+      <Arrive from="below" order={2}>
         {foot}
       </Arrive>
     </View>

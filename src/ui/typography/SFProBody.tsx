@@ -4,6 +4,7 @@ import { ThemedText, type TypographyProps } from "./ThemedText";
 export type SFProBodyVariant =
   | "body"
   | "bodyLoose"
+  | "bodyStrong"
   | "listItem"
   | "label"
   | "reading"
@@ -21,6 +22,8 @@ function typeFor(typography: Theme["typography"], variant: SFProBodyVariant) {
       return typography.body;
     case "bodyLoose":
       return typography.bodyLoose;
+    case "bodyStrong":
+      return typography.bodyStrong;
     case "listItem":
       return typography.listItem;
     case "label":

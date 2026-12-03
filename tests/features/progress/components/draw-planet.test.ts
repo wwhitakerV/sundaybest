@@ -5,6 +5,7 @@ import type { PieceSprite } from "@/features/progress/components/draw-hovering";
 import { drawCross } from "@/features/progress/components/draw-cross";
 import { drawPlanet, type PlanetMoment } from "@/features/progress/components/draw-planet";
 import { planetShader } from "@/features/progress/components/planet-shader";
+import { pieceDrift } from "@/features/progress/logic/piece-hover";
 import { buildPlanetLook } from "@tests/factories/planet-look";
 
 // Skia stands in as nothing, as everywhere under Jest — but for its rectangles, which say where
@@ -88,6 +89,25 @@ describe("drawPlanet, broken open", () => {
     drawPlanet(canvas, 0, 0, 200, 1, look, moment({ now: 7300 }));
     const [[x = 0, y = 0] = []] = drawn;
     expect(Math.hypot(x - (100 + sprite.left), y - (100 + sprite.top))).toBeGreaterThan(0.1);
+  });
+});
+
+describe("drawPlanet, its pieces drawn live", () => {
+  it("drifts them just as their resting images drift, so handing over to those can't move them", () => {
+    const [now, restsAt] = [9000, 5000];
+    drawPlanet(canvas, 0, 0, 200, 1, { ...OPEN, restsAt }, moment({ now }));
+    // Where each piece's light is centred: the planet's middle, moved by that piece's drift.
+    const at = shade.mock.calls.map(([, , cx, cy]) => [cx - 100, cy - 100]);
+    const drifts = CRACK_PLATES.map((_, index) => pieceDrift(index, now, restsAt));
+    const sorted = (points: number[][]) =>
+      // Rounded to a millionth of a point, a negative zero read as zero.
+      points
+        .map(([x = 0, y = 0]) =>
+          [x, y].map((v) => (v + 0).toFixed(6).replace("-0.000000", "0.000000")).join(),
+        )
+        .sort();
+    expect(sorted(at)).toEqual(sorted(drifts));
+    expect(drifts.some(([x = 0, y = 0]) => Math.hypot(x, y) > 0.1)).toBe(true);
   });
 });
 

@@ -1,18 +1,21 @@
-import { Children, Fragment, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
 
 import { space } from "@/theme";
 import { Divider } from "@/ui/atoms/Divider";
+import { DividedRows } from "./DividedRows";
 import { PlanFolio } from "./PlanFolio";
-
-/** A section head's artwork: small beside its name. */
-const ARTWORK_WIDTH = 56;
 
 export type PlanSectionProps = {
   title: string;
   thumbnailUrl: string | null;
+  /** No artwork, for a plan that's no longer the reader's. */
+  bare?: boolean;
   /** Its rows, in order: a divider is drawn between each. */
   children: ReactNode;
+  /** Where the section, and its heading in it, are laid out — for its heading held as the page scrolls. */
+  onLayout?: (event: LayoutChangeEvent) => void;
+  onHeadLayout?: (event: LayoutChangeEvent) => void;
   testID: string;
 };
 
@@ -21,25 +24,27 @@ export type PlanSectionProps = {
  * the plan's folio, then its rows straight on the page, a divider between
  * each — no card.
  */
-export function PlanSection({ title, thumbnailUrl, children, testID }: PlanSectionProps) {
+export function PlanSection({
+  title,
+  thumbnailUrl,
+  bare = false,
+  children,
+  onLayout,
+  onHeadLayout,
+  testID,
+}: PlanSectionProps) {
   return (
-    <View testID={testID} style={styles.section}>
+    <View testID={testID} style={styles.section} {...(onLayout && { onLayout })}>
       <Divider />
-      <PlanFolio
-        testID={`${testID}-folio`}
-        title={title}
-        thumbnailUrl={thumbnailUrl}
-        width={ARTWORK_WIDTH}
-      />
-      <View>
-        {Children.toArray(children).map((row, index) => (
-          // The row's own key, as its caller gave it.
-          <Fragment key={(row as { key?: string | null }).key ?? index}>
-            {index > 0 && <Divider />}
-            {row}
-          </Fragment>
-        ))}
+      <View testID={`${testID}-head`} {...(onHeadLayout && { onLayout: onHeadLayout })}>
+        <PlanFolio
+          testID={`${testID}-folio`}
+          title={title}
+          thumbnailUrl={thumbnailUrl}
+          bare={bare}
+        />
       </View>
+      <DividedRows>{children}</DividedRows>
     </View>
   );
 }

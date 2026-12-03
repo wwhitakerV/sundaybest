@@ -36,6 +36,8 @@ export function ListSearchBar({
       <View style={styles.field}>
         <SearchField
           testID={`${testID}-search`}
+          // Its close beside it puts the keyboard away: no Done over the keys.
+          done={false}
           accessibilityLabel={label}
           placeholder="Search anything"
           value={words}

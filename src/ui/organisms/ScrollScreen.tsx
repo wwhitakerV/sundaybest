@@ -24,6 +24,8 @@ type ScrollOptions = {
   keyboardShouldPersistTaps?: "always" | "never" | "handled";
   /** The keyboard lifts what it would cover (answer boxes). */
   automaticallyAdjustKeyboardInsets?: boolean;
+  /** Dragging the page puts the keyboard away (`on-drag`), for a page with a field on the keyboard. */
+  keyboardDismissMode?: "none" | "on-drag" | "interactive";
   /** How far down it's scrolled, as it scrolls — for a page whose header changes with it. */
   onScroll?: (y: number) => void;
   /** Told as a finger starts and stops moving it, and as it coasts (`useScrolling`'s handlers). */
@@ -62,6 +64,7 @@ export function ScrollScreen({
   contentStyle,
   keyboardShouldPersistTaps,
   automaticallyAdjustKeyboardInsets,
+  keyboardDismissMode,
   onScroll,
   scrollMotion,
   locked,
@@ -76,6 +79,7 @@ export function ScrollScreen({
         {...(contentStyle && { contentStyle })}
         {...(keyboardShouldPersistTaps && { keyboardShouldPersistTaps })}
         {...(automaticallyAdjustKeyboardInsets && { automaticallyAdjustKeyboardInsets })}
+        {...(keyboardDismissMode && { keyboardDismissMode })}
         {...(onScroll && { onScroll })}
         {...(scrollMotion && { scrollMotion })}
         {...(locked && { locked })}
@@ -99,6 +103,7 @@ function ClearedScroll({
   contentStyle,
   keyboardShouldPersistTaps,
   automaticallyAdjustKeyboardInsets,
+  keyboardDismissMode,
   onScroll,
   scrollMotion,
   locked = false,
@@ -136,6 +141,7 @@ function ClearedScroll({
       {...scrollMotion}
       {...(keyboardShouldPersistTaps && { keyboardShouldPersistTaps })}
       {...(automaticallyAdjustKeyboardInsets && { automaticallyAdjustKeyboardInsets })}
+      {...(keyboardDismissMode && { keyboardDismissMode })}
       {...(onScroll && {
         scrollEventThrottle: SCROLL_THROTTLE_MS,
         onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) =>

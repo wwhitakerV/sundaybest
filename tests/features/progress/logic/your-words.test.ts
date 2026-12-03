@@ -6,8 +6,6 @@ import {
   reflectionMarks,
 } from "@/features/progress/logic/your-words";
 
-const TODAY = "2026-09-30";
-
 function reflection(changes: Partial<Reflection> = {}): Reflection {
   return {
     id: "r1",
@@ -43,8 +41,8 @@ describe("reflectionMarks", () => {
 
 describe("describeWordsCaption", () => {
   it("counts what's written, and where it's kept", () => {
-    expect(describeWordsCaption(14)).toBe("14 REFLECTIONS · ON THIS PHONE");
-    expect(describeWordsCaption(1)).toBe("1 REFLECTION · ON THIS PHONE");
+    expect(describeWordsCaption(14)).toBe("14 reflections · on this phone");
+    expect(describeWordsCaption(1)).toBe("1 reflection · on this phone");
   });
 
   it("says nothing before anything's written", () => {
@@ -53,20 +51,17 @@ describe("describeWordsCaption", () => {
 });
 
 describe("buildReflectionSections", () => {
-  const sections = buildReflectionSections(
-    [
-      reflection({ id: "p3", dayNumber: 3, writtenOn: "2026-09-10" }),
-      reflection({ id: "p1", dayNumber: 1, writtenOn: "2026-09-08" }),
-      reflection({
-        id: "h2",
-        planId: "hope",
-        planTitle: "Living Hope",
-        dayNumber: 2,
-        writtenOn: "2026-09-20",
-      }),
-    ],
-    TODAY,
-  );
+  const sections = buildReflectionSections([
+    reflection({ id: "p3", dayNumber: 3, writtenOn: "2026-09-10" }),
+    reflection({ id: "p1", dayNumber: 1, writtenOn: "2026-09-08" }),
+    reflection({
+      id: "h2",
+      planId: "hope",
+      planTitle: "Living Hope",
+      dayNumber: 2,
+      writtenOn: "2026-09-20",
+    }),
+  ]);
 
   it("puts the plan written in most lately first", () => {
     expect(sections.map((section) => section.planId)).toEqual(["hope", "peace"]);
@@ -76,12 +71,26 @@ describe("buildReflectionSections", () => {
     expect(sections[1]?.rows.map((row) => row.id)).toEqual(["p1", "p3"]);
   });
 
-  it("gives each its question, and its day and date", () => {
+  it("gives each its question, what was written, and its day — no date", () => {
     expect(sections[1]?.rows[0]).toEqual({
       id: "p1",
       question: "Where did you see grace this week?",
-      detail: "Day 1 · Sep 8",
+      answer: "In my sister's patience.",
+      meta: "Day 1",
     });
+  });
+
+  it("counts the notes added to one beside its day", () => {
+    const [section] = buildReflectionSections([
+      reflection({
+        lines: [
+          { writtenOn: "2026-09-25", text: "Again." },
+          { writtenOn: "2026-09-26", text: "And again." },
+        ],
+      }),
+      reflection({ id: "r2", dayNumber: 4, lines: [{ writtenOn: "2026-09-25", text: "Once." }] }),
+    ]);
+    expect(section?.rows.map((row) => row.meta)).toEqual(["Day 3 · 2 notes", "Day 4 · 1 note"]);
   });
 });
 

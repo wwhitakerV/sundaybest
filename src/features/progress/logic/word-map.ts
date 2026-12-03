@@ -7,14 +7,11 @@ export type MapLine = { book: string; share: number; studied: boolean; newTestam
 /** A book studied, and how many of its passages. */
 export type StudiedBook = { book: string; count: number };
 
-/** What the page says with its chart: how to read it. */
-export const WORD_WITH_CHART =
-  "Each line is a book of the Bible. The dark ones are where you've been. The chart is interactive. You can tap, drag, and zoom.";
-/** What it says with the chart put away: what the list below is. */
-export const WORD_WITHOUT_CHART = "Every passage you've finished, book by book.";
-
 /** What the page says before the first passage is finished. */
-export const WORD_EMPTY = "Your first passage will appear here.";
+export const WORD_EMPTY = {
+  title: "Nothing read yet",
+  message: "Your first passage will appear here.",
+} as const;
 
 /**
  * The Bible as 66 lines, Genesis to Revelation: each as tall as its book is
@@ -48,12 +45,6 @@ export function getBookPassages(
     .sort((a, b) => a.chapter - b.chapter || a.verseStart - b.verseStart);
 }
 
-/** The book studied most recently: the one the page opens on. */
-export function getLatestBook(passages: readonly ApiWordPassage[]): string | null {
-  const latest = [...passages].sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
-  return latest?.book ?? null;
-}
-
 /** The studied book nearest a line on the map — where a tap there lands — or null with none studied. */
 export function getNearestStudied(lines: readonly MapLine[], index: number): string | null {
   const studied = lines.flatMap((line, at) =>
@@ -61,3 +52,6 @@ export function getNearestStudied(lines: readonly MapLine[], index: number): str
   );
   return studied.sort((a, b) => a.distance - b.distance)[0]?.book ?? null;
 }
+
+/** What The Word is, for the page, in plain words: one line, short enough for the narrowest iPhone. */
+export const WORD_DESCRIPTION = "The Bible passages you've studied.";

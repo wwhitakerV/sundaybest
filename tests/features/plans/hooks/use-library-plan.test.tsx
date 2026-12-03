@@ -34,14 +34,11 @@ describe("useLibraryPlan", () => {
     expect(mockPush.mock.calls).toEqual([[placePlanHref("plans", GOING.id)]]);
   });
 
-  it("opens a finished plan at Plan complete, in the same tap, its overview slipped in under it", async () => {
+  it("opens a finished plan at Plan complete alone, its overview put under it once it's up", async () => {
     const { result } = await renderHook(() => useLibraryPlan(summaryOf(FINISHED)));
 
     await act(() => result.current.open());
 
-    expect(mockPush.mock.calls).toEqual([
-      [{ pathname: "/(tabs)/plans/[planId]", params: { planId: FINISHED.id, finish: "1" } }],
-      [{ ...planCompleteHref(FINISHED.id), params: { planId: FINISHED.id, finish: "1" } }],
-    ]);
+    expect(mockPush.mock.calls).toEqual([[planCompleteHref(FINISHED.id, "plans")]]);
   });
 });

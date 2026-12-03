@@ -19,11 +19,7 @@ export function Divider({ testID, style, hidden = false }: DividerProps) {
   return (
     <View
       testID={testID}
-      style={[
-        styles.line,
-        !hidden && { backgroundColor: theme.colors.divider },
-        style,
-      ]}
+      style={[styles.line, !hidden && { backgroundColor: theme.colors.divider }, style]}
     />
   );
 }

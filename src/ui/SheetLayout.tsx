@@ -27,6 +27,19 @@ export const HALF_SHEET_OPTIONS = {
   contentStyle: { backgroundColor: lightTheme.colors.background },
 };
 
+/**
+ * A full-screen modal that leaves the page under it live (iOS's
+ * over-full-screen): it slides up as a full-screen modal does, but iOS keeps
+ * what it covers in the window, so a change made under it shows at once —
+ * under a plain full-screen modal it waits for the close. Opaque white from
+ * its first frame, so nothing under it ever shows through.
+ */
+export const OVER_FULL_SCREEN_OPTIONS = {
+  presentation: "transparentModal" as const,
+  animation: "slide_from_bottom" as const,
+  contentStyle: { backgroundColor: lightTheme.colors.background },
+};
+
 export type SheetLayoutProps = {
   title: string;
   children: ReactNode;

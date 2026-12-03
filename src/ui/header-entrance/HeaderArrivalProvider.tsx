@@ -9,6 +9,8 @@ import { HeaderArrivalContext, type HeaderArrival } from "./header-entrance";
 export type HeaderArrivalProviderProps = {
   /** The tab bar's root screens, by route path ("(tabs)/home/index"). */
   tabRoots: readonly string[];
+  /** Whether a screen, by its route's params, arrives already settled: its buttons are simply there. */
+  arrivesSettled?: (params: object | undefined) => boolean;
   children: ReactNode;
 };
 
@@ -20,7 +22,11 @@ type Tracked = { at: FocusedRoute | undefined; arrival: HeaderArrival };
  * (`shouldAnimateHeaderArrival`). Each screen's `HeaderEntranceScope` acts on
  * arrivals at itself. Mount once, in the root layout.
  */
-export function HeaderArrivalProvider({ tabRoots, children }: HeaderArrivalProviderProps) {
+export function HeaderArrivalProvider({
+  tabRoots,
+  arrivesSettled,
+  children,
+}: HeaderArrivalProviderProps) {
   const container = useNavigationContainerRef();
   // Re-renders on every navigation change, before the screen is drawn. The
   // state it hands over can lag inside nested navigators, so the screen in
@@ -43,7 +49,12 @@ export function HeaderArrivalProvider({ tabRoots, children }: HeaderArrivalProvi
       arrival: {
         routeKey: focused.key,
         count: tracked.arrival.count + 1,
-        animate: shouldAnimateHeaderArrival({ from: tracked.at, to: focused, tabRoots }),
+        animate: shouldAnimateHeaderArrival({
+          from: tracked.at,
+          to: focused,
+          tabRoots,
+          settled: arrivesSettled?.(focused.params) ?? false,
+        }),
       },
     });
   }

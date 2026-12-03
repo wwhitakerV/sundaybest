@@ -1,6 +1,7 @@
 import { Skia, type SkCanvas } from "@shopify/react-native-skia";
 
 import { CROSS_HEIGHT } from "../logic/cross-view";
+import { pieceDrift } from "../logic/piece-hover";
 import { openedScale, pieceTransform } from "../logic/plate-layout";
 import type { PlanetLook, PlanetMoment } from "./draw-planet";
 import { MIST_REACH } from "./mist";
@@ -19,7 +20,8 @@ const MARGIN = 0.08;
  * farthest first; and between the far pieces and the near ones, the light
  * within, a red mist, seen through the gaps. The whole planet drawn that much
  * smaller first (`openedScale`), so opened it rests only a little wider
- * than the ball — its reach only ever growing as it opens.
+ * than the ball — its reach only ever growing as it opens. Once they've come
+ * to rest, each piece drifts as its resting image does (`pieceDrift`).
  */
 export function drawOpened(
   canvas: SkCanvas,
@@ -47,7 +49,9 @@ export function drawOpened(
       );
       const [px = 0, py = 0, pz = 0] = piece.pivot;
       const [sx = 0, sy = 0, sz = 0] = piece.shift;
-      return { plate, piece, x: px + sx, y: py + sy, z: pz + sz };
+      // Drifting as its resting image does, once the pieces have come to rest.
+      const [dx, dy] = pieceDrift(index, moment.now, look.restsAt);
+      return { plate, piece, x: px + sx, y: py + sy, z: pz + sz, dx, dy };
     })
     .sort((a, b) => a.z - b.z);
 
@@ -57,12 +61,13 @@ export function drawOpened(
   // The cross stands at the middle: the pieces behind it drawn first, then it, then those before it.
   let crossed = false;
   const cross = () => drawCross(canvas, cx, cy, r * CROSS_HEIGHT, look, moment.bin, moment.cross);
-  for (const { plate, piece, x, y, z } of pieces) {
+  for (const { plate, piece, x, y, z, dx, dy } of pieces) {
     if (!crossed && z >= 0) {
       cross();
       crossed = true;
     }
-    const shader = planetShader(look, moment, cx, cy, r, plate.grey / 255, opened, piece);
+    const [px, py] = [cx + dx, cy + dy];
+    const shader = planetShader(look, moment, px, py, r, plate.grey / 255, opened, piece);
     if (!shader) continue;
     const paint = Skia.Paint();
     moment.bin.push(shader, paint);
@@ -70,7 +75,7 @@ export function drawOpened(
     // Every point of a piece stays within this much of its middle, however it's turned.
     const reach = (2 * Math.sin(Math.min(Math.PI, plate.spread) / 2) + MARGIN) * r;
     canvas.drawRect(
-      Skia.XYWHRect(cx + x * r - reach, cy + y * r - reach, reach * 2, reach * 2),
+      Skia.XYWHRect(px + x * r - reach, py + y * r - reach, reach * 2, reach * 2),
       paint,
     );
   }

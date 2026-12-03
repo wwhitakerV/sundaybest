@@ -7,12 +7,11 @@ import { useReduceMotionSetting } from "@/core/accessibility/use-reduce-motion";
 import { logger } from "@/core/monitoring/logger";
 import { SCULPTURE_MARKS } from "@/entities/sculpture";
 import { motion, useTheme } from "@/theme";
-import CROSS_ART_IMAGE from "../../../../assets/images/progress/cross.png";
 import CRACK_MAP from "../../../../assets/images/progress/crack-map.png";
 import PLANET_MAP from "../../../../assets/images/progress/planet-map.jpg";
 import { useBurst } from "../hooks/use-burst";
 import { useFreedPictures } from "../hooks/use-freed-pictures";
-import { useKeptImage } from "../hooks/use-kept-image";
+import { useCrossArt } from "../hooks/use-cross-art";
 import { useOpenEntrance } from "../hooks/use-open-entrance";
 import { useOpenShell } from "../hooks/use-open-shell";
 import { usePlanetBase } from "../hooks/use-planet-base";
@@ -108,8 +107,9 @@ export function PlanObject({
     strength: reliefStrength(marks),
   });
   const text = useSculptureInscription({ bands: inscription, inscribedFrom, small });
-  // The cross's art: loaded with the first planet built (Progress, at launch), then shared.
-  const crossArt = useKeptImage("cross", crossStyle === "ornate" ? CROSS_ART_IMAGE : null);
+  // The cross's art: loaded once, by the first planet that draws it (Progress, at launch).
+  const cross = useCrossArt(crossStyle === "ornate");
+  const crossArt = crossStyle === "ornate" ? cross.image : null;
   const ornate = opened > 0 && crossStyle === "ornate";
   const mist = useMist(crackTurn.around, Skia.Color(colors.accent));
   const cracks = useSharedImage("crack-map", CRACK_MAP, false, (error) =>
@@ -148,7 +148,15 @@ export function PlanObject({
   // so a planet left open on screen costs next to nothing a frame.
   const moving = focused && reduceMotion === false && !small && !paused;
   const elapsed = usePlanetClock(moving, finale?.speed);
-  const shell = useOpenShell({ opened, openedFrom, elapsed, look: base, size, small });
+  const shell = useOpenShell({
+    opened,
+    openedFrom,
+    elapsed,
+    burst: burst.progress,
+    look: base,
+    size,
+    small,
+  });
   const look = useMemo(
     () =>
       base && {
@@ -160,11 +168,18 @@ export function PlanObject({
       },
     [base, shell.brokeAt, shell.restsAt, shell.pushes, shell.sprites],
   );
-  // Already open when shown (drawn large), it comes in once its pieces, mist and cross are ready.
+  // Already open when shown (drawn large), it's there once its look is ready — its pieces drawn
+  // live until their images come — or, if that never comes, a moment later anyway; but never
+  // without its cross, unless the cross couldn't be loaded at all (said where it's loaded).
+  const onLate = useCallback(() => report("It came in before its look was ready"), [report]);
   const entrance = useOpenEntrance({
     open: opened >= 1 && opened <= (openedFrom ?? opened) && !small,
-    ready: look !== null && shell.sprites !== null && (!ornate || crossArt !== null),
+    ready: look !== null,
     known: reduceMotion !== null,
+    held: ornate && crossArt === null && !cross.failed,
+    onLate,
+    // Told apart as its shell is (`useOpenShell`): by the way its cracks turn.
+    waitFor: `${crackTurn.around}|${crackTurn.mirror}|${crackTurn.flip}`,
   });
   const enterStill = reduceMotion === true;
 

@@ -3,7 +3,6 @@ import {
   NEW_PLAN_HREF,
   dayCompleteHref,
   opensAtItsFinish,
-  studyOpensAtItsFinish,
   parsePlanParams,
   parseStudyParams,
   planOverviewHref,
@@ -15,6 +14,8 @@ import {
   parseReflectionParams,
   studyHref,
   planPageHref,
+  planCompleteHref,
+  parseReopenedFrom,
 } from "@/entities/plan/routes";
 
 describe("plan routes", () => {
@@ -148,34 +149,29 @@ describe("a finished plan's pages, over Plan complete", () => {
   });
 });
 
-describe("studyOpensAtItsFinish", () => {
-  const PLAN_COMPLETE = "[planId]/plan-complete";
-
-  it("finds the ask on the study's first page", () => {
-    const study = {
-      params: { planId: "plan-a" },
-      state: { routes: [{ name: PLAN_COMPLETE, params: { planId: "plan-a", finish: "1" } }] },
-    };
-    expect(studyOpensAtItsFinish(study)).toBe(true);
+describe("Plan complete, reopened from a list", () => {
+  it("opens a plan finished in its study as it always has", () => {
+    expect(planCompleteHref("plan-1")).toEqual({
+      pathname: "/study/[planId]/plan-complete",
+      params: { planId: "plan-1" },
+    });
   });
 
-  it("finds the ask in the study's params, before its own stack is made", () => {
-    const study = { params: { screen: PLAN_COMPLETE, params: { planId: "plan-a", finish: "1" } } };
-    expect(studyOpensAtItsFinish(study)).toBe(true);
+  it("says where a done plan was reopened from", () => {
+    expect(planCompleteHref("plan-1", "plan-search").params).toEqual({
+      planId: "plan-1",
+      reopenedFrom: "plan-search",
+    });
   });
 
-  it("finds no ask in a study opened as usual", () => {
-    const study = {
-      params: { planId: "plan-a" },
-      state: { routes: [{ name: "[planId]/index", params: { planId: "plan-a", day: "1" } }] },
-    };
-    expect(studyOpensAtItsFinish(study)).toBe(false);
+  it.each(["plans", "plan-search"] as const)("reads back being reopened from %s", (place) => {
+    expect(parseReopenedFrom({ planId: "plan-1", reopenedFrom: place })).toBe(place);
   });
 
-  it.each([null, undefined, "study", { state: { routes: [] } }])(
-    "finds no ask in anything that isn't a study's route: %p",
-    (route) => {
-      expect(studyOpensAtItsFinish(route)).toBe(false);
+  it.each([{ planId: "plan-1" }, { reopenedFrom: "home" }, null, "plans"])(
+    "reads anything else as not reopened: %p",
+    (params) => {
+      expect(parseReopenedFrom(params)).toBeNull();
     },
   );
 });

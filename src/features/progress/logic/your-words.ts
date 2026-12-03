@@ -1,11 +1,17 @@
 import { bookOfReference, type BibleMark } from "@/entities/scripture";
-import { describeListDate, type Reflection } from "./reflections";
+import type { Reflection } from "./reflections";
 
-/** A reflection on Your words' list: its question, its day and when it was written. */
-export type ReflectionRow = { id: string; question: string; detail: string };
+/** A reflection on Your words' list: its question, what was written, and its day and notes. */
+type ReflectionRow = {
+  id: string;
+  question: string;
+  answer: string;
+  /** "Day 3 · 2 notes" — or "Day 3", with none. */
+  meta: string;
+};
 
 /** A plan's part of Your words' list: its name and artwork over its reflections. */
-export type ReflectionSection = {
+export type ReflectionPlanGroup = {
   planId: string;
   title: string;
   thumbnailUrl: string | null;
@@ -29,20 +35,17 @@ export function reflectionMarks(
 /** The facts under its picture: how many, and where they're kept — none before any. */
 export function describeWordsCaption(count: number): string | null {
   if (count === 0) return null;
-  return `${count} ${count === 1 ? "REFLECTION" : "REFLECTIONS"} · ON THIS PHONE`;
+  return `${count} ${count === 1 ? "reflection" : "reflections"} · on this phone`;
 }
 
 /**
  * The list: each plan written in, the one written in most lately first, its
  * reflections by day — 1, 2, 3 — each its question, day and date.
  */
-export function buildReflectionSections(
-  reflections: readonly Reflection[],
-  today: string,
-): ReflectionSection[] {
+export function buildReflectionSections(reflections: readonly Reflection[]): ReflectionPlanGroup[] {
   const plans = new Map<
     string,
-    { section: ReflectionSection; latest: string; all: Reflection[] }
+    { section: ReflectionPlanGroup; latest: string; all: Reflection[] }
   >();
   for (const reflection of reflections) {
     const plan = plans.get(reflection.planId) ?? {
@@ -68,9 +71,18 @@ export function buildReflectionSections(
         .map((reflection) => ({
           id: reflection.id,
           question: reflection.question,
-          detail: `Day ${reflection.dayNumber} · ${describeListDate(reflection.writtenOn, today)}`,
+          answer: reflection.answer,
+          meta: [`Day ${reflection.dayNumber}`, describeNotes(reflection.lines.length)]
+            .filter((part) => part !== null)
+            .join(" · "),
         })),
     }));
+}
+
+/** How many notes have been added to a reflection: "2 notes" — none, nothing said. */
+function describeNotes(count: number): string | null {
+  if (count === 0) return null;
+  return count === 1 ? "1 note" : `${count} notes`;
 }
 
 /** A reflection's label on its page: "DAY 3 · ROMANS 5:1–5". */
