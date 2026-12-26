@@ -82,6 +82,8 @@ export function PlanObject({
   held = false,
   finale,
   onTrouble,
+  speed,
+  smoke,
   testID = "plan-object",
 }: PlanObjectProps) {
   const { colors } = useTheme();
@@ -147,7 +149,7 @@ export function PlanObject({
   // Broken open, it stops turning where it broke (`brokeAt`) and its pieces hover — as images,
   // so a planet left open on screen costs next to nothing a frame.
   const moving = focused && reduceMotion === false && !small && !paused;
-  const elapsed = usePlanetClock(moving, finale?.speed);
+  const elapsed = usePlanetClock(moving, finale?.speed ?? speed);
   const shell = useOpenShell({
     opened,
     openedFrom,
@@ -184,7 +186,7 @@ export function PlanObject({
   const enterStill = reduceMotion === true;
 
   const { breatheMs, driftMs } = motion.planObject;
-  const room = roomFor(size, spread);
+  const room = roomFor(size, spread, smoke !== undefined);
   const picture = useDerivedValue(() =>
     recordFrame(size + room * 2, (canvas, bin) => {
       if (!look || size <= 0) return;
@@ -201,6 +203,7 @@ export function PlanObject({
             burst: burst.progress.get(),
             now: t,
             cross: { rise: burst.crossRise.get(), fade: burst.crossFade.get() },
+            ...(smoke && { smoke: smoke.get() }),
           }),
         );
       } catch (error) {

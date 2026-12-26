@@ -169,26 +169,6 @@ export function describeDayLabel(date: string, today: string): string {
   return date === today ? "Today" : weekdayName(date);
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-/** The Word's line: "23 passages across 9 books". */
-export function describeWord(passages: number, books: number): string {
-  return `${plural(passages, "passage", "passages")} across ${plural(books, "book", "books")}`;
-}
-
-/** Your words' line: "17 reflections, kept on this phone" — or, before the first, where they'll stay. */
-export function describeWords(count: number): string {
-  if (count === 0) return "Your reflections stay on this phone";
-  return `${plural(count, "reflection", "reflections")}, kept on this phone`;
-}
-
-/** Quick Check's line, as its page says it: "14 correct · 4 to revisit". */
-export function describeQuickCheck(right: number, missed: number): string {
-  return `${right} correct · ${missed} to revisit`;
-}
-
 /**
  * Where a week opens on one of its plans, picked from the weeks: that plan's
  * latest day read that week — or, with none read, its first day there — on

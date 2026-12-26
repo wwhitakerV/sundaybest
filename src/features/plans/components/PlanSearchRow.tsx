@@ -5,8 +5,8 @@ import { motion, radius, space } from "@/theme";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
 import { SFProBody } from "@/ui/typography/SFProBody";
-import { Span } from "@/ui/typography/Span";
-import type { MatchPart } from "../logic/plan-search";
+import { Marked } from "@/ui/typography/Marked";
+import type { MatchPart } from "@/utils/search/splitMatches";
 
 /** The artwork, small: enough to know the sermon by, leaving the title room. */
 const THUMBNAIL_WIDTH = 96;
@@ -71,15 +71,6 @@ export function PlanSearchRow({
       </Pressable>
     </Animated.View>
   );
-}
-
-/** A line's runs: the words searched in the text's own black and medium, the rest as the line is. */
-function Marked({ parts }: { parts: readonly MatchPart[] }) {
-  return parts.map((part, at) => (
-    <Span key={`${at}:${part.text}`} {...(part.match && { match: true, tone: "text" as const })}>
-      {part.text}
-    </Span>
-  ));
 }
 
 const styles = StyleSheet.create({

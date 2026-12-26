@@ -1,7 +1,7 @@
 import { Skia, type SkCanvas, type SkPicture } from "@shopify/react-native-skia";
 
 /** Something made for one frame that holds memory outside JavaScript: a shader, a paint. */
-type Disposable = { dispose: () => void };
+export type Disposable = { dispose: () => void };
 
 /**
  * One frame recorded as a picture, `across` square: drawn by `draw`, which

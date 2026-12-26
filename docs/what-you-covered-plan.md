@@ -1,8 +1,15 @@
 # What you covered — the plan, told back as a short film
 
-**Status:** saved 2026-12-03, not started. Build only when the user says go.
-Then plan it in plan mode, screen by screen. It can all be built and tested in
-Expo Go.
+**Status:** stage 1, the film, built 2026-12-03 (ADR 0059): it plays on a
+sample story in development builds, and on what every plan already has in
+builds for readers. Stage 2, each plan's own story, built 2026-12-03:
+written by the API once a plan is ready, read by the film, and
+`npm run stories:backfill` for existing plans. Round 3, built 2026-12-04:
+the story told in a warm voice of its own, one screen a day; a question at
+the end with things to carry, picked and kept on the phone and listed on
+the end card; and the colour changes run on the film's clock (ADR 0059).
+Next: the reflection starters, planned screen by screen when the user says
+go.
 
 ## What it is
 
@@ -116,3 +123,7 @@ Controls:
 - the Reflect step's new screen;
 - the API contract for the story fields, which touches `src/core/api/**`
   (plan mode).
+
+Round 8 (2026-12-07): the story is told a statement to a screen, each day's lines reteaching it under "DAY n · title" (ADR 0059).
+
+Round 9 (2026-12-07): stories take as many short screens as an idea needs, subjects named, Scripture in its own words, no church filler; a finished plan's own mist comes alive at the tap, drifting like smoke from where it is (ADR 0059).

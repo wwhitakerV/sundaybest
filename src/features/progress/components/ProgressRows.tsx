@@ -6,7 +6,9 @@ import { controlHeight, iconSize, radius, space, useTheme } from "@/theme";
 import { Arrive } from "@/ui/arrival/Arrive";
 import { Divider } from "@/ui/atoms/Divider";
 import { SerifTitle } from "@/ui/typography/SerifTitle";
+import { MonoLabel } from "@/ui/typography/MonoLabel";
 import { SFProBody } from "@/ui/typography/SFProBody";
+import type { TotalRow } from "../logic/totals";
 
 /**
  * Each row's picture sits in this slot: small and fixed, a symbol of what the
@@ -38,12 +40,12 @@ const LINES = [32, 25, 16] as const;
 const LINE_HEIGHT = 2;
 
 export type ProgressRowsProps = {
-  /** "23 passages across 9 books" — or null before the first. */
-  word: string | null;
-  /** "17 reflections, kept on this phone" — always there, even before the first. */
-  words: string;
-  /** Quick Check's line, as its results say it: "14 right · 4 missed" — or null before the first. */
-  quickCheck: string | null;
+  /** Each row's count as its title and the page it opens with a fact under it (`describeTotals`). */
+  word: TotalRow;
+  words: TotalRow;
+  quickCheck: TotalRow;
+  /** Over the rows, in tracked capitals: Progress's "PROGRESS TOTALS". None on Plan complete, which counts its plan. */
+  heading?: string;
   /** Opens The Word, from its row. */
   onOpenWord: () => void;
   /** Opens Your words, from its row. */
@@ -59,35 +61,28 @@ export type ProgressRowsProps = {
 
 /**
  * What the reader has gathered, in all, set as an editorial contents list —
- * no card, a hairline over each row, its name in the serif: each its name and one line — never two — and a small symbol of it in
- * a fixed slot: bars for the Word, lines of writing for their words, Quick
- * Check's right and missed as a grid of dots — and Settings' chevron. Your words is always there; the others once
- * there's something in them. Each row opens its page. On a page that
- * arrives, each comes in a beat after the one above (`arriveFrom`).
+ * no card, under its `heading` when it has one, a hairline between rows:
+ * each led by its count in the serif, even at zero, one line under it — never
+ * two — and a small symbol of it in a fixed slot: bars for the Word, lines of
+ * writing for their words, Quick Check's right and missed as a grid of dots —
+ * and Settings' chevron. Each row opens its page. On a page that arrives,
+ * each comes in a beat after the one above (`arriveFrom`).
  */
 export function ProgressRows({
   word,
   words,
   quickCheck,
+  heading,
   onOpenWord,
   onOpenWords,
   onOpenQuickCheck,
   arriveFrom,
 }: ProgressRowsProps) {
   const theme = useTheme();
-  const rows: {
-    key: string;
-    title: string;
-    line: string;
-    picture: ReactNode;
-    onPress?: () => void;
-  }[] = [];
-
-  if (word) {
-    rows.push({
+  const rows: (TotalRow & { key: string; picture: ReactNode; onPress?: () => void })[] = [
+    {
       key: "word",
-      title: "The Word",
-      line: word,
+      ...word,
       onPress: onOpenWord,
       picture: (
         <View style={styles.bars}>
@@ -104,35 +99,31 @@ export function ProgressRows({
           ))}
         </View>
       ),
-    });
-  }
-  rows.push({
-    key: "words",
-    title: "Your words",
-    line: words,
-    onPress: onOpenWords,
-    picture: (
-      <View style={[styles.lines, { gap: space[4] }]}>
-        {LINES.map((width, index) => (
-          <View
-            // A symbol's lines in a fixed order: a line's place is its identity.
-            key={`line-${index}`}
-            style={{
-              width,
-              height: LINE_HEIGHT,
-              borderRadius: radius.pill,
-              backgroundColor: theme.colors.text,
-            }}
-          />
-        ))}
-      </View>
-    ),
-  });
-  if (quickCheck) {
-    rows.push({
+    },
+    {
+      key: "words",
+      ...words,
+      onPress: onOpenWords,
+      picture: (
+        <View style={[styles.lines, { gap: space[4] }]}>
+          {LINES.map((width, index) => (
+            <View
+              // A symbol's lines in a fixed order: a line's place is its identity.
+              key={`line-${index}`}
+              style={{
+                width,
+                height: LINE_HEIGHT,
+                borderRadius: radius.pill,
+                backgroundColor: theme.colors.text,
+              }}
+            />
+          ))}
+        </View>
+      ),
+    },
+    {
       key: "quickCheck",
-      title: "Quick Check",
-      line: quickCheck,
+      ...quickCheck,
       onPress: onOpenQuickCheck,
       picture: (
         <View style={{ gap: space[2] }}>
@@ -159,11 +150,22 @@ export function ProgressRows({
           ))}
         </View>
       ),
-    });
-  }
+    },
+  ];
 
   return (
     <View testID="progress-rows">
+      {heading && (
+        <MonoLabel
+          testID="progress-rows-heading"
+          variant="labelTracked"
+          tone="text"
+          accessibilityRole="header"
+          style={styles.heading}
+        >
+          {heading}
+        </MonoLabel>
+      )}
       {rows.map((row, index) => (
         <RowArrival
           key={row.key}
@@ -176,7 +178,7 @@ export function ProgressRows({
             accessibilityRole={row.onPress ? "button" : undefined}
             disabled={!row.onPress}
             {...(row.onPress && { onPress: row.onPress })}
-            style={[styles.row, { gap: space[16], paddingVertical: space[14] }]}
+            style={[styles.row, { gap: space[16], paddingVertical: space[8] }]}
           >
             <View style={[styles.copy, { gap: space[2] }]}>
               <SerifTitle variant="stageCompact" numberOfLines={1}>
@@ -218,6 +220,7 @@ function RowArrival({
 }
 
 const styles = StyleSheet.create({
+  heading: { marginBottom: space[4] },
   row: { minHeight: controlHeight.row, flexDirection: "row", alignItems: "center" },
   copy: { flex: 1 },
   // Every symbol fills the slot's width, so their edges line up row to row.

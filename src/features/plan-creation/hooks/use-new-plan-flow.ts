@@ -1,4 +1,5 @@
-import { useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { Keyboard } from "react-native";
 
 import type { PlanLength } from "@/types/domain";
 import { useModalSession } from "@/hooks/use-modal-session";
@@ -6,6 +7,7 @@ import { readClipboardText } from "@/core/clipboard/read-clipboard-text";
 import { useCreatePlanMutation, useResolveSermonMutation } from "@/core/api/plan-queries";
 import { useUserSettingsQuery } from "@/core/api/reader-queries";
 import { isApiError } from "@/core/api/api-error";
+import { announce } from "@/core/accessibility/announce";
 import { errorFeedback, selectionFeedback, tapFeedback } from "@/core/haptics/haptics";
 import { lookUpSermon } from "../data/look-up-sermon";
 import type { SermonSearchResult } from "../data/search-sermons";
@@ -15,16 +17,22 @@ import {
   newPlanReducer,
   type CheckedLink,
 } from "../logic/new-plan-flow";
-import { checkSermonLink } from "../logic/sermon-link";
-import { getLinkFeedback } from "../logic/link-feedback";
+import {
+  checkSermonLink,
+  isLinkArrival,
+  looksLikeLink,
+  NO_LINK_TO_PASTE,
+} from "../logic/sermon-link";
+import { useNewPlanLanding } from "./use-new-plan-landing";
 import { useSermonSearch } from "./use-sermon-search";
 
 /** The app's own screens New Plan opens straight over, in one movement — and leaves with. */
 const OPENED_OVER = ["study", "generation"] as const;
 
 /**
- * New Plan backed by the real SundayBest API: live sermon search/resolve,
- * then one server-side generation job. Asking for the plan closes New Plan at
+ * New Plan backed by the real SundayBest API: one field that searches or
+ * takes a link, the gallery before anything's typed, the sermon's own page a
+ * tap away, then one server-side generation job. Asking for the plan closes New Plan at
  * once; the generation bar above the tabs follows the build from there.
  */
 export function useNewPlanFlow() {
@@ -45,10 +53,11 @@ export function useNewPlanFlow() {
     initialNewPlanState,
   );
 
-  const search = useSermonSearch(
-    state.searchQuery,
-    state.step === "paste" && state.inputMode === "search",
-  );
+  const landing = useNewPlanLanding();
+  // A link is checked, never searched.
+  const isLink = looksLikeLink(state.query);
+  // Still on behind the sermon's page, so what it found is there on the way out and back.
+  const search = useSermonSearch(state.query, !isLink);
 
   // The preview stays drawn while it fades out after Back; a fresh start clears it.
   const [shownChecked, setShownChecked] = useState<CheckedLink | null>(null);
@@ -57,106 +66,120 @@ export function useNewPlanFlow() {
   }
 
   const stepIndex = getNewPlanStepIndex(state);
-  const busy = resolveSermon.isPending;
-  const canContinue =
-    !busy &&
-    (state.step === "preview" ||
-      (state.inputMode === "search" ? state.searchSelection !== null : state.link.trim() !== ""));
 
-  function changeLink(link: string) {
-    dispatch({ type: "linkChanged", link });
-  }
+  // Counts what the reader does with the field: typing, checking, opening a sermon, leaving. A
+  // look-up or a paste that comes back to a later count has been moved on from, and is dropped.
+  const latest = useRef(0);
+  const moveOn = () => (latest.current += 1);
+  useEffect(() => () => void (latest.current += 1), []);
+  // New Plan closes on the first press; one more on its way down makes no second plan.
+  const asked = useRef(false);
 
-  async function next() {
-    if (busy) return;
-
-    if (state.step === "preview") {
-      // Nothing waits on the server: the request carries on in the query
-      // client after New Plan closes, and the generation bar shows it —
-      // building, or failed to start, with a retry.
-      tapFeedback();
-      createPlan.mutate({
-        sermonId: state.checked.sermonId,
-        lengthDays: state.days,
-        quickCheckEnabled: state.quickCheck,
-      });
-      session.exit();
-      return;
-    }
-
-    if (state.inputMode === "search") {
-      if (!state.searchSelection) return;
-      tapFeedback();
-      dispatch({ type: "linkAccepted", checked: state.searchSelection.checked });
-      return;
-    }
-
-    const result = checkSermonLink(state.link);
-    if (!result.valid) {
+  /** Looks a link up, then opens its sermon; an answer the field has moved on from is dropped. */
+  async function checkLink(query: string) {
+    const check = moveOn();
+    const reject = (why: { message: string; canRetry: boolean }) => {
+      if (check !== latest.current) return;
+      dispatch({ type: "linkRejected", check, ...why });
       errorFeedback();
-      dispatch({ type: "linkRejected", message: result.message });
+      announce(why.message);
+    };
+
+    dispatch({ type: "linkChecking", check });
+    const result = checkSermonLink(query);
+    if (!result.valid) {
+      reject({ message: result.message, canRetry: false });
       return;
     }
 
-    tapFeedback();
+    Keyboard.dismiss();
     try {
       const { sermon } = await resolveSermon.mutateAsync({ url: result.url });
       dispatch({
         type: "linkAccepted",
-        checked: {
-          sermonId: sermon.id,
-          url: sermon.canonicalUrl,
-          sermon: lookUpSermon(sermon),
-        },
+        check,
+        checked: { sermonId: sermon.id, sermon: lookUpSermon(sermon) },
       });
     } catch (cause) {
-      errorFeedback();
-      dispatch({ type: "linkRejected", message: resolveErrorMessage(cause) });
+      reject(explainResolveError(cause));
     }
   }
 
-  function selectSearchResult(result: SermonSearchResult) {
-    if (state.step !== "paste" || state.inputMode !== "search") return;
-    if (state.searchSelection?.id !== result.id) selectionFeedback();
-    dispatch({
-      type: "searchResultSelected",
-      selection: {
-        id: result.id,
-        checked: {
-          sermonId: result.id,
-          url: result.url,
-          sermon: result.sermon,
-        },
-      },
+  /** A link that lands whole is checked at once; one typed by hand waits for the Search key. */
+  function changeQuery(query: string) {
+    moveOn();
+    dispatch({ type: "queryChanged", query });
+    if (isLinkArrival(state.query, query)) void checkLink(query);
+  }
+
+  /** Opens a sermon's page, from the gallery or a search, the keyboard put away. */
+  function openSermon({ id, sermon }: SermonSearchResult) {
+    if (state.step !== "find") return;
+    moveOn();
+    Keyboard.dismiss();
+    tapFeedback();
+    // A sermon found by searching keeps its search among the recent ones.
+    landing.remember(state.query);
+    dispatch({ type: "sermonOpened", checked: { sermonId: id, sermon } });
+  }
+
+  /**
+   * Asks for the plan. Nothing waits on the server: the request carries on in
+   * the query client after New Plan closes, and the generation bar shows it —
+   * building, or failed to start, with a retry.
+   */
+  function createMyPlan() {
+    if (state.step !== "preview" || asked.current) return;
+    asked.current = true;
+    tapFeedback();
+    createPlan.mutate({
+      sermonId: state.checked.sermonId,
+      lengthDays: state.days,
+      quickCheckEnabled: state.quickCheck,
     });
+    session.exit();
   }
 
   return {
     state,
     stepIndex,
     shownChecked,
-    canContinue,
-    busy,
-    linkFeedback: getLinkFeedback(state),
+    link: state.step === "find" ? state.link : null,
+    isLink,
+    landing,
     searchResults: search.results,
     searchStatus: search.status,
-    submitSearch: search.submit,
-    changeLink,
-    showSearch: () => dispatch({ type: "inputModeChanged", inputMode: "search" }),
-    showPaste: () => dispatch({ type: "inputModeChanged", inputMode: "paste" }),
-    changeSearchQuery: (searchQuery: string) =>
-      dispatch({ type: "searchQueryChanged", searchQuery }),
-    clearSearch: () => dispatch({ type: "searchQueryChanged", searchQuery: "" }),
-    selectSearchResult,
-    paste: async () => {
-      const copied = await readClipboardText();
-      if (copied) changeLink(copied);
+    submitSearch: () => {
+      if (isLink) {
+        // Already being looked up: one request is enough.
+        if (state.step === "find" && state.link.status !== "checking") void checkLink(state.query);
+        return;
+      }
+      search.submit();
+      landing.remember(state.query);
     },
+    changeQuery,
+    retryLink: () => void checkLink(state.query),
+    openSermon,
+    paste: async () => {
+      const since = latest.current;
+      const copied = await readClipboardText();
+      if (since !== latest.current) return;
+      if (looksLikeLink(copied)) {
+        changeQuery(copied);
+        return;
+      }
+      // Nothing copied, or something that isn't a link: never searched for, just said.
+      dispatch({ type: "pasteFoundNoLink" });
+      errorFeedback();
+      announce(`${[NO_LINK_TO_PASTE.title, ...NO_LINK_TO_PASTE.steps].join(". ")}.`);
+    },
+    browse: () => dispatch({ type: "browsed" }),
     leading: () => {
-      if (state.step === "paste") session.exit();
+      if (state.step === "find") session.exit();
       else dispatch({ type: "back" });
     },
-    next,
+    createMyPlan,
     pickDays: (days: PlanLength) => {
       if (state.step === "preview" && days !== state.days) selectionFeedback();
       dispatch({ type: "daysPicked", days });
@@ -168,19 +191,28 @@ export function useNewPlanFlow() {
   };
 }
 
-function resolveErrorMessage(cause: unknown): string {
-  if (!isApiError(cause)) {
-    return "We couldn’t check that video. Try again in a moment.";
-  }
+/** Why a link couldn't be looked up, and whether asking again could work. */
+function explainResolveError(cause: unknown): { message: string; canRetry: boolean } {
+  const unsure = {
+    message: "We couldn’t check that video. Try again in a moment.",
+    canRetry: true,
+  };
+  if (!isApiError(cause)) return unsure;
 
   switch (cause.code) {
     case "SERMON_UNSUPPORTED":
-      return "For now, paste a YouTube sermon link.";
+      return { message: "For now, paste a YouTube sermon link.", canRetry: false };
     case "SERMON_UNAVAILABLE":
-      return "We couldn’t open that video. Make sure it’s public and try again.";
+      return {
+        message: "We couldn’t open that video. Make sure it’s public and try again.",
+        canRetry: true,
+      };
     default:
       return cause.kind === "network" || cause.kind === "timeout"
-        ? "We couldn’t reach the sermon right now. Check your connection and try again."
-        : "We couldn’t check that video. Try again in a moment.";
+        ? {
+            message: "We couldn’t reach the sermon right now. Check your connection and try again.",
+            canRetry: true,
+          }
+        : unsure;
   }
 }

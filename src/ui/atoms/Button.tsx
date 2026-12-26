@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react-native";
 
 import { controlHeight, radius, space, useTheme } from "@/theme";
 import { SFProLabel } from "@/ui/typography/SFProLabel";
+import { toneColor, type Tone } from "@/ui/typography/tone";
 
 type ButtonVariant = "primary" | "soft" | "secondary" | "waiting";
 
@@ -30,6 +31,9 @@ export type ButtonProps = {
  * `waiting`: the main action's place when its way on isn't open yet ("Day 3
  * tomorrow") — the pill in opaque `waitingFill` with `waitingInk`, no edge,
  * never translucent.
+ *
+ * `disabled`, it's a solid grey — its fill, or its words where it has none —
+ * never see-through: it floats over pages that scroll.
  */
 export function Button({
   label,
@@ -43,11 +47,14 @@ export function Button({
   const theme = useTheme();
   const isPrimary = variant === "primary";
   const isWaiting = variant === "waiting";
-  const ink = isPrimary
-    ? theme.colors.onControlPrimary
+  const tone: Tone = isPrimary
+    ? "onControlPrimary"
     : isWaiting
-      ? theme.colors.waitingInk
-      : theme.colors.text;
+      ? "waitingInk"
+      : disabled
+        ? "controlPrimaryOff"
+        : "text";
+  const fill = disabled ? theme.colors.controlPrimaryOff : theme.colors.controlPrimary;
 
   return (
     <Pressable
@@ -59,7 +66,7 @@ export function Button({
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={[
         styles.base,
-        isPrimary && [styles.pill, { backgroundColor: theme.colors.controlPrimary }],
+        isPrimary && [styles.pill, { backgroundColor: fill }],
         variant === "soft" && [
           styles.pill,
           styles.soft,
@@ -71,20 +78,17 @@ export function Button({
         ],
         variant === "secondary" && styles.secondary,
         isWaiting && [styles.pill, { backgroundColor: theme.colors.waitingFill }],
-        disabled && styles.disabled,
       ]}
     >
       {Icon && (
         <Icon
           {...(testID && { testID: `${testID}-icon` })}
           size={ICON_SIZE}
-          color={ink}
+          color={toneColor(theme.colors, tone)}
           strokeWidth={theme.icon.strokeWidth}
         />
       )}
-      <SFProLabel tone={isPrimary ? "onControlPrimary" : isWaiting ? "waitingInk" : "text"}>
-        {label}
-      </SFProLabel>
+      <SFProLabel tone={tone}>{label}</SFProLabel>
     </Pressable>
   );
 }
@@ -107,8 +111,5 @@ const styles = StyleSheet.create({
   secondary: {
     height: 39,
     backgroundColor: "transparent",
-  },
-  disabled: {
-    opacity: 0.5,
   },
 });

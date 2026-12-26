@@ -46,8 +46,12 @@ export function teachesFromScripture(evidence: ScriptureEvidence): boolean {
 
 /** A video that does not teach from the Bible: it fails the same way every time, so it is never retried. */
 export class NoScriptureError extends AppError {
-  constructor() {
+  /** It named no Bible chapter at all, so it isn't a thin sermon but something else entirely. */
+  readonly namesNoChapter: boolean;
+
+  constructor(evidence: ScriptureEvidence) {
     super("SERMON_UNSUPPORTED", "The video does not teach from Scripture", { permanent: true });
+    this.namesNoChapter = evidence.chapters.length === 0;
     // AppError pins its own prototype; restore this one so `instanceof` can tell the cases apart.
     Object.setPrototypeOf(this, NoScriptureError.prototype);
   }

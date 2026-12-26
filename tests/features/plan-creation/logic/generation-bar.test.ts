@@ -71,6 +71,25 @@ describe("getGenerationBar", () => {
     }
   });
 
+  it("offers only Dismiss while plan-making is paused, saying why and for how long", () => {
+    const failed = build({
+      status: "failed",
+      error: {
+        code: "paused",
+        message:
+          "Plan-making is paused on this device because several videos tried this week weren’t Christian sermons. You can make plans again in 3 days.",
+      },
+    });
+    expect(getGenerationBar([failed], [])).toEqual({
+      kind: "failed",
+      id: "generation-1",
+      startKey: null,
+      reason:
+        "Plan-making is paused on this device because several videos tried this week weren’t Christian sermons.\nYou can make plans again in 3 days.",
+      action: "dismissOnly",
+    });
+  });
+
   it("offers to retry a build that failed for any other reason, Please try again on its own line", () => {
     const failed = build({
       status: "failed",

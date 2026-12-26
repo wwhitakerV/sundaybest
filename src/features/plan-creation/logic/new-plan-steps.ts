@@ -1,22 +1,18 @@
 /**
  * The New Plan flow's two steps, in order: one screen whose body steps
- * through these while the header and action stay put. `key` doubles as the
- * testID prefix each step had as its own screen, so the header buttons and
- * actions keep their testIDs.
+ * through these while the header stays put. `key` is the testID prefix of each
+ * step's header buttons and body. Finding has no action of its own: tapping a
+ * sermon is the way on.
  */
 export const NEW_PLAN_STEPS = [
   {
-    key: "paste-sermon",
+    key: "find-sermon",
     counter: "1 of 2",
     leading: "close",
-    actionLabel: "Continue",
-    actionTestID: "paste-sermon-continue-button",
   },
   {
     key: "link-preview",
     counter: "2 of 2",
     leading: "back",
-    actionLabel: "Create my plan",
-    actionTestID: "link-preview-create-plan-button",
   },
 ] as const;

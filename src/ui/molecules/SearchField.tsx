@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { CircleX, Search } from "lucide-react-native";
 
@@ -22,10 +22,16 @@ export type SearchFieldProps = {
   onSubmit?: () => void;
   /** The field let go — the keyboard put away. */
   onBlur?: () => void;
-  /** Its clear, where clearing does more than empty the field (New Plan drops its results too). */
-  onClear?: () => void;
+  /** A button at its end while it's empty, its clear's place once something's typed (New Plan's Paste). */
+  emptyEnd?: ReactNode;
+  /** From its end to that button. */
+  emptyEndInset?: number;
+  /** What's in it can't be used: its edge goes amber. */
+  invalid?: boolean;
   /** Floating over the keyboard: white, lifted by a soft shadow — beside a `raised` close. */
   raised?: boolean;
+  /** As tall as what holds it (`KeyboardDock`). */
+  fills?: boolean;
   /** The keyboard's Done (`KeyboardDone`): off where the field's own bar on the keys closes it. */
   done?: boolean;
   /** The input's; its frame is `${testID}-field`, its clear `${testID}-clear`. */
@@ -45,21 +51,29 @@ export function SearchField({
   autoFocus = false,
   onSubmit,
   onBlur,
-  onClear,
+  emptyEnd,
+  emptyEndInset,
+  invalid = false,
   raised = false,
+  fills = false,
   done = true,
   testID,
 }: SearchFieldProps) {
   const theme = useTheme();
   const doneId = useId();
+  const holdingEnd = emptyEnd !== undefined && value.length === 0;
 
   return (
     <FieldFrame
       testID={`${testID}-field`}
       icon={Search}
       raised={raised}
+      fills={fills}
+      invalid={invalid}
       // Raised (the search on the keyboard), the clear sits closer to the end.
-      endInset={raised ? space[14] : space[16]}
+      endInset={
+        holdingEnd && emptyEndInset !== undefined ? emptyEndInset : raised ? space[14] : space[16]
+      }
     >
       <TextField
         testID={testID}
@@ -77,13 +91,14 @@ export function SearchField({
         style={styles.input}
       />
       {done && <KeyboardDone nativeID={doneId} />}
+      {holdingEnd && emptyEnd}
       {value.length > 0 && (
         <Pressable
           testID={`${testID}-clear`}
           accessibilityRole="button"
           accessibilityLabel="Clear search"
           hitSlop={(controlHeight.hitTarget - CLEAR) / 2}
-          onPress={onClear ?? (() => onChange(""))}
+          onPress={() => onChange("")}
         >
           {/* A grey disc with the X cut out of it in the field's own colour. */}
           <CircleX

@@ -1,80 +1,42 @@
 import { StyleSheet, View } from "react-native";
-import { Check, Link2 } from "lucide-react-native";
 
+import { FEATURE_ARTWORK_RADIUS } from "@/entities/plan";
+import { space } from "@/theme";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
-import { radius, space, useTheme } from "@/theme";
-import { Card } from "@/ui/atoms/Card";
-import { SFProBody } from "@/ui/typography/SFProBody";
-import { SFProTitle } from "@/ui/typography/SFProTitle";
+import { MonoLabel } from "@/ui/typography/MonoLabel";
+import { SerifTitle } from "@/ui/typography/SerifTitle";
+import type { SermonPreview as Sermon } from "../data/search-sermons";
+import { describeSermonFolio } from "../logic/sermon-folio";
 
-export type SermonPreviewProps = {
-  /** The link, shortened for display. */
-  link: string;
-  title: string;
-  church: string | null;
-  thumbnailUrl: string | null;
-  /** Shown on the thumbnail, `m:ss`. */
-  duration?: string;
-  testID: string;
-};
+export type SermonPreviewProps = { sermon: Sermon; testID: string };
 
-/** The checked link, and the sermon it points to: a thumbnail, its title, and its church. */
-export function SermonPreview({
-  link,
-  title,
-  church,
-  thumbnailUrl,
-  duration,
-  testID,
-}: SermonPreviewProps) {
-  const theme = useTheme();
+/**
+ * The sermon opened, set as Plans sets the plan it leads with — what it's
+ * about to become: its artwork across the page, its church and length in
+ * tracked capitals, and its title whole, in the serif.
+ */
+export function SermonPreview({ sermon, testID }: SermonPreviewProps) {
+  const folio = describeSermonFolio(sermon);
 
   return (
-    <View testID={testID} style={styles.wrap}>
-      <Card edge={false} kind="feature" inset={false} style={styles.link}>
-        <Link2 size={22} color={theme.colors.textMuted} strokeWidth={theme.icon.strokeWidth} />
-        <SFProBody style={styles.grow} numberOfLines={1}>
-          {link}
-        </SFProBody>
-        <View style={[styles.check, { backgroundColor: theme.colors.segmentBackground }]}>
-          <Check size={20} color={theme.colors.selected} strokeWidth={theme.icon.strokeWidth} />
-        </View>
-      </Card>
-
-      <Card edge={false} style={styles.card}>
-        <VideoThumbnail
-          uri={thumbnailUrl}
-          {...(duration !== undefined ? { duration } : {})}
-          style={styles.thumbnail}
-        />
-        <View style={styles.text}>
-          <SFProTitle variant="preview">{title}</SFProTitle>
-          {church && <SFProBody tone="textMuted">{church}</SFProBody>}
-        </View>
-      </Card>
+    <View testID={testID} style={styles.sermon}>
+      <VideoThumbnail uri={sermon.thumbnailUrl} style={styles.artwork} />
+      <View style={styles.words}>
+        {folio !== "" && (
+          <MonoLabel variant="labelTracked" tone="textSupporting" testID={`${testID}-folio`}>
+            {folio}
+          </MonoLabel>
+        )}
+        <SerifTitle variant="issue" accessibilityRole="header" testID={`${testID}-title`}>
+          {sermon.title}
+        </SerifTitle>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space[16] },
-  link: {
-    height: 64,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: space[20],
-    paddingRight: space[8],
-    gap: space[12],
-  },
-  grow: { flex: 1 },
-  check: {
-    width: 46,
-    height: 46,
-    borderRadius: radius[23],
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  card: { padding: space[12], gap: space[12] },
-  thumbnail: { borderRadius: radius[20] },
-  text: { paddingHorizontal: space[8], paddingBottom: space[6], gap: space[2] },
+  sermon: { gap: space[16] },
+  artwork: { width: "100%", borderRadius: FEATURE_ARTWORK_RADIUS },
+  words: { gap: space[8] },
 });

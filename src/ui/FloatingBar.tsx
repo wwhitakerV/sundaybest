@@ -32,7 +32,7 @@ export function FloatingBar({ children, testID }: FloatingBarProps) {
       pointerEvents="box-none"
       style={[styles.bar, { bottom: capsuleBottom - insetBottom }]}
     >
-      <DockTint testID={`${testID}-tint`} capsuleBottom={capsuleBottom} />
+      <DockTint testID={`${testID}-tint`} insetBottom={insetBottom} />
       <View testID={`${testID}-row`} style={[styles.row, { gap: space[8] }]}>
         {children}
       </View>

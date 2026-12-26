@@ -7,15 +7,16 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { typingFeedback } from "@/core/haptics/haptics";
 import { controlHeight, motion, space } from "@/theme";
 import { FLOATING_NAV_BAR } from "@/ui/organisms/floatingNavBar";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
+import { RibbonText } from "@/ui/ribbon/RibbonText";
+import { useRibbon } from "@/ui/ribbon/use-ribbon";
 import { SFProBody } from "@/ui/typography/SFProBody";
-import { useRibbon } from "../hooks/use-ribbon";
 import { OFFER_AT } from "../logic/welcome-timing";
 import { reached, type WelcomePhase } from "../hooks/use-welcome-entrance";
 import { BeginButton } from "./BeginButton";
-import { RibbonText } from "./RibbonText";
 import { SamplePlansSheet, type SamplePlan } from "./SamplePlansSheet";
 
 /** What SundayBest does, set a size under what a day of it holds — written out in that order. */
@@ -58,7 +59,14 @@ export function HomeOnboarding({
   // Already played when the page appeared: all simply there. Decided once, so the
   // welcome finishing never snaps a piece still assembling.
   const [instant] = useState(phase === "done");
-  const ribbon = useRibbon(WRITTEN, { start: reached(phase, "typing"), instant, onDone: onTyped });
+  const ribbon = useRibbon(WRITTEN, {
+    start: reached(phase, "typing"),
+    instant,
+    onDone: onTyped,
+    onLetter: typingFeedback,
+    letterMs: motion.welcome.letterMs,
+    pauseMs: motion.welcome.paragraphPauseMs,
+  });
   // Last of all: once the button's words have landed, the link fades in, gently.
   const offer = useOfferFade(reached(phase, "button"), instant);
   return (

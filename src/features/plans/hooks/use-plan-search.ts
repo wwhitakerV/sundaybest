@@ -10,10 +10,10 @@ import {
   describeNoMatch,
   describeResultDetail,
   keepStillMatching,
-  normalizePlanSearch,
-  splitMatches,
   type PlanSearchStatus,
 } from "../logic/plan-search";
+import { normalizeSearch } from "@/utils/search/normalizeSearch";
+import { splitMatches } from "@/utils/search/splitMatches";
 import { useDebouncedValue } from "./use-debounced-value";
 import { useOpenPlan } from "./use-open-plan";
 
@@ -32,7 +32,7 @@ export function usePlanSearch() {
   const openPlan = useOpenPlan("plan-search");
   const prefetch = usePrefetch();
   const [words, setWords] = useState("");
-  const typed = normalizePlanSearch(words);
+  const typed = normalizeSearch(words);
   const settled = useDebouncedValue(typed, PLAN_SEARCH_DEBOUNCE_MS);
   const query = usePlanSearchQuery(settled);
 

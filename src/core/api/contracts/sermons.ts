@@ -34,5 +34,15 @@ export const searchSermonsResponseSchema = z.object({
   sermons: z.array(sermonSummarySchema),
 });
 
+/**
+ * New Plan's landing (ADR 0061): what others are searching, the gallery of
+ * every sermon it can offer (newest first), and the ids of its most built.
+ */
+export const discoverSermonsResponseSchema = z.object({
+  trending: z.array(z.string().min(1).max(40)).max(6),
+  popular: z.array(apiIdSchema).max(12),
+  sermons: z.array(sermonSummarySchema).max(500),
+});
+
 export type ApiSermonSummary = z.infer<typeof sermonSummarySchema>;
 export type ResolveSermonRequest = z.infer<typeof resolveSermonRequestSchema>;

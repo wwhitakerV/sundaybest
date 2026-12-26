@@ -2,8 +2,9 @@ import { act, renderHook, waitFor } from "@tests/helpers/render";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { AppState, type AppStateStatus } from "react-native";
+import { Image } from "expo-image";
 
-import { API_URL } from "@tests/factories/api";
+import { API_URL, aSermon } from "@tests/factories/api";
 import { aPlan } from "@tests/factories/api-plans";
 import { aWeekOfStudy } from "@tests/factories/api-progress";
 import { servePlans } from "@tests/mocks/plans-api";
@@ -11,6 +12,7 @@ import { server } from "@tests/mocks/server";
 import { apiQueryKeys } from "@/core/api/query-keys";
 import { planPromptIds } from "@/core/api/plan-prompt-ids";
 import { useLaunchWarmup } from "@/core/providers/LaunchWarmup";
+import { planCarryQueryOptions } from "@/core/storage/plan-carry-queries";
 import { planetsSeenQueryOptions } from "@/core/storage/planet-seen-queries";
 import { plansOpenedQueryOptions } from "@/core/storage/plan-opened-queries";
 import {
@@ -20,6 +22,9 @@ import {
 
 jest.mock("@/core/storage/reflection-answers", () =>
   jest.requireActual<object>("@tests/mocks/reflection-answers"),
+);
+jest.mock("@/core/storage/plan-carries", () =>
+  jest.requireActual<object>("@tests/mocks/plan-carries"),
 );
 jest.mock("@/core/storage/planets-seen", () =>
   jest.requireActual<object>("@tests/mocks/planets-seen"),
@@ -34,7 +39,10 @@ const FINISHED = aPlan({ seed: 2, status: "completed", lengthDays: 2 });
 
 /** Progress's lists, each asked for once. */
 const asked = { week: 0, word: 0, reflections: 0, quickChecks: 0 };
-function serveProgressLists() {
+/** New Plan's landing as the server gives it: a little of each by default. */
+const LANDING = { trending: ["Grace"], popular: [aSermon().id], sermons: [aSermon()] };
+
+function serveProgressLists(landing: object) {
   server.use(
     http.get(`${API_URL}/v1/me/week`, ({ request }) => {
       asked.week += 1;
@@ -53,6 +61,7 @@ function serveProgressLists() {
       asked.quickChecks += 1;
       return HttpResponse.json({ quickChecks: [] });
     }),
+    http.get(`${API_URL}/v1/sermons/discover`, () => HttpResponse.json(landing)),
   );
 }
 
@@ -61,9 +70,9 @@ let client: QueryClient;
 const userId = () => client.getQueryData<{ user: { id: string } }>(apiQueryKeys.me)?.user.id ?? "";
 const has = (key: readonly unknown[]) => client.getQueryData(key) !== undefined;
 
-async function warmUp() {
+async function warmUp(landing: object = LANDING) {
   servePlans([STUDYING, FINISHED]);
-  serveProgressLists();
+  serveProgressLists(landing);
   const { result } = await renderHook(() => {
     useLaunchWarmup();
     return useQueryClient();
@@ -98,6 +107,30 @@ describe("LaunchWarmup", () => {
     expect(has(plansOpenedQueryOptions(userId()).queryKey)).toBe(true);
   });
 
+  it("has New Plan's trending searches and gallery ready, so Plus opens with them", async () => {
+    await warmUp();
+    await waitFor(() => expect(has(apiQueryKeys.sermonDiscover)).toBe(true));
+  });
+
+  it("fetches the artwork of New Plan's first shelves ahead, and not the rest", async () => {
+    const prefetch = jest.spyOn(Image, "prefetch").mockResolvedValue(true);
+    const gallery = Array.from({ length: 30 }, (_, n) =>
+      aSermon({
+        id: `00000000-0000-4000-8000-${String(n + 1).padStart(12, "0")}`,
+        thumbnailUrl: `https://i.ytimg.com/vi/s${n + 1}/hqdefault.jpg`,
+      }),
+    );
+    await warmUp({ trending: [], popular: [gallery[29]!.id], sermons: gallery });
+
+    const artwork = gallery.map((sermon) => sermon.thumbnailUrl);
+    await waitFor(() =>
+      expect(prefetch).toHaveBeenCalledWith([...artwork.slice(0, 24), artwork[29]], {
+        cachePolicy: "memory-disk",
+      }),
+    );
+    prefetch.mockRestore();
+  });
+
   it("has each plan's reflection answers and their count ready, as its pages ask for them", async () => {
     await warmUp();
     const ids = planPromptIds(FINISHED);
@@ -105,6 +138,14 @@ describe("LaunchWarmup", () => {
       expect(has(reflectionAnswersQueryOptions(userId(), ids).queryKey)).toBe(true),
     );
     expect(has(reflectionAnswerCountQueryOptions(userId(), ids).queryKey)).toBe(true);
+  });
+
+  it("has what was said to carry from each plan ready, so its story never waits on the phone", async () => {
+    await warmUp();
+    await waitFor(() =>
+      expect(has(planCarryQueryOptions(userId(), FINISHED.id).queryKey)).toBe(true),
+    );
+    expect(has(planCarryQueryOptions(userId(), STUDYING.id).queryKey)).toBe(true);
   });
 
   it("keeps what it warmed for the whole session, not ten minutes", async () => {

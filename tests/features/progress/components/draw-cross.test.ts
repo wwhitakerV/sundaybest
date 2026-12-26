@@ -42,7 +42,7 @@ describe("drawCross", () => {
   });
 
   it("stands at rest, whole, when no entrance is given", () => {
-    drawCross(canvas, 50, 60, 100, LATIN);
+    drawCross(canvas, 50, 60, 100, LATIN, []);
     expect(named("translate")[0]).toEqual([50, 60]);
     expect(named("drawPath")).toHaveLength(1);
   });

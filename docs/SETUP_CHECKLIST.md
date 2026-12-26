@@ -92,6 +92,12 @@ openssl s_client -connect api.sundaybest.com:443 -servername api.sundaybest.com 
   openssl enc -base64
 ```
 
+- [ ] *(Optional, later)* **Create a DeviceCheck key** in the Apple developer
+      account (Certificates, Identifiers & Profiles → Keys → DeviceCheck), so
+      a device paused for trying videos that aren't Christian sermons stays
+      paused after the app is deleted and reinstalled (ADR 0060). Until then
+      a reinstall starts fresh. The key is a server secret: it goes in the
+      API's environment, never in the app.
 - [ ] **Generate a backup key and pin it too.** Two pins per domain are
       required, and the backup must be a key that's generated, **held
       offline, and not yet in use** — a single pin means rotating the
@@ -449,3 +455,9 @@ shipping, not because they recur.
       device. Study progress — Reader steps and days finished — is kept on
       the server against the phone's anonymous account. Bring the whole file and
       the privacy policy's wording in line with what the app sends.
+- [ ] **Optional: rewrite older plans' stories in the line-at-a-time voice.**
+      Plans whose "What you covered" story was written before 2026-12-07 still
+      read in the old paragraph voice (the film parts them by sentence). In
+      `api/`, `npm run stories:backfill -- --plan "Title words" --write` (or
+      `--id <uuid>`) rewrites one: one AI call per plan, on the server's
+      OpenAI key. The three test plans were rewritten on 2026-12-07.

@@ -67,6 +67,17 @@ export function splashFeedback(): void {
   quietly(Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy));
 }
 
+/** How firmly a beat of "What you covered" lands: soft, a step firmer than typing. */
+const BEAT_INTENSITY = 0.25;
+
+/**
+ * A beat of "What you covered": each scene arriving. On a build without our
+ * haptics module, the selection tick stands in.
+ */
+export function beatFeedback(): void {
+  quietly(fine ? fine.tap(BEAT_INTENSITY) : Haptics.selectionAsync());
+}
+
 /** How firmly the brush lands on a RISE balloon: a soft press, felt not heard. */
 const PAINT_INTENSITY = 0.3;
 

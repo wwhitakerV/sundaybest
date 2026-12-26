@@ -147,8 +147,37 @@ export const planAboutSchema = z.object({
   keyTakeaways: z.array(z.string().min(1)).min(1),
 });
 
+/**
+ * A plan told back as a story ("What you covered"): what each day taught, the
+ * plan's big idea, the passage it rests on with its words, and words to end a
+ * finished plan on. A day's `line`, `bigIdea` and `closing` hold one short
+ * screen's words to a line, joined with "\n" — a sentence may carry on to the
+ * next (stories written before that are paragraphs).
+ */
+// Bounded exactly as the app's contract is, so a story the server sends can never fail the app's plan.
+export const planStorySchema = z.object({
+  days: z
+    .array(z.object({ day: z.number().int().min(1).max(7), line: z.string().min(1).max(1000) }))
+    .min(1)
+    .max(7),
+  bigIdea: z.string().min(1).max(450),
+  anchor: z.object({ reference: z.string().min(1).max(100), text: z.string().min(1).max(2000) }),
+  closing: z.string().min(1).max(360),
+  /** The question the film ends on, and what the reader may carry; absent from stories written before it. */
+  carry: z
+    .object({
+      question: z.string().min(1).max(200),
+      options: z
+        .array(z.object({ id: z.string().min(1).max(10), day: z.number().int().min(1).max(7), text: z.string().min(1).max(120) }))
+        .min(1)
+        .max(5),
+    })
+    .optional(),
+});
+
 export const planDetailSchema = planSummarySchema.extend({
   about: planAboutSchema.nullable(),
+  story: planStorySchema.nullable(),
   days: z.array(planDaySummarySchema).min(1).max(7),
 });
 
@@ -198,6 +227,7 @@ export const removeSavedPlanResponseSchema = z.object({ saved: z.literal(false) 
 export type ApiPlanSummary = z.infer<typeof planSummarySchema>;
 export type ApiPlanDetail = z.infer<typeof planDetailSchema>;
 export type ApiPlanAbout = z.infer<typeof planAboutSchema>;
+export type ApiPlanStory = z.infer<typeof planStorySchema>;
 export type ApiPlanDaySummary = z.infer<typeof planDaySummarySchema>;
 export type ApiQuickCheckStanding = z.infer<typeof quickCheckStandingSchema>;
 export type SearchPlansResponse = z.infer<typeof searchPlansResponseSchema>;

@@ -1,6 +1,6 @@
 import type { ApiPlanDetail, ApiPlanSummary } from "@/core/api/contracts/plans";
 
-/** What Progress's plan feature says: the plan's title and church, and how far in. */
+/** What Progress's plan feature says: the plan's title and church, and how far in ("3 OF 7 DAYS", "FINISHED"), opposite the church. */
 export type PlanFeatureView = {
   title: string;
   church: string | null;
@@ -44,7 +44,7 @@ export function describePlanFeature(plan: ApiPlanDetail): PlanFeatureView {
     church: plan.sermon.church ? plan.sermon.church.toUpperCase() : null,
     explored:
       plan.status === "completed"
-        ? `${days.length}/${days.length} • You're finished`
-        : `${explored} of ${days.length} ${days.length === 1 ? "day" : "days"} explored`,
+        ? "FINISHED"
+        : `${explored} OF ${days.length} ${days.length === 1 ? "DAY" : "DAYS"}`,
   };
 }

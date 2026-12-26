@@ -1,17 +1,16 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { parsePlanParams, parseReopenedFrom, planPageHref, type PlanPage } from "@/entities/plan";
+import {
+  parsePlanParams,
+  parseReopenedFrom,
+  planGathered,
+  planPageHref,
+  type PlanPage,
+} from "@/entities/plan";
 import { usePlanQuery } from "@/core/api/plan-queries";
 import { useModalSession } from "@/hooks/use-modal-session";
 import { useReflectionAnswerCount } from "@/core/storage/reflection-answer-queries";
-import {
-  describePlanFeature,
-  describeQuickCheck,
-  describeWord,
-  describeWords,
-  usePlanPlanet,
-} from "@/features/progress";
-import { planGathered } from "../logic/plan-complete-rows";
+import { describePlanFeature, describeTotals, usePlanPlanet } from "@/features/progress";
 import { useConfirmResetPlan } from "./use-confirm-reset-plan";
 import { useLayOverviewUnder } from "./use-lay-overview-under";
 import { usePageUp } from "./use-page-up";
@@ -79,11 +78,14 @@ export function usePlanComplete() {
     planet,
     /** What the plan gathered, on Progress's rows, each opening its page for this plan over Plan complete. */
     rows: {
-      word: describeWord(gathered.passages, gathered.books),
-      words: describeWords(gathered.notes),
-      quickCheck: gathered.quickCheck
-        ? describeQuickCheck(gathered.quickCheck.right, gathered.quickCheck.missed)
-        : null,
+      ...describeTotals({
+        passages: gathered.passages,
+        books: gathered.books,
+        reflections: gathered.notes,
+        quickChecks: gathered.quickChecks,
+        right: gathered.quickCheck?.right ?? 0,
+        missed: gathered.quickCheck?.missed ?? 0,
+      }),
       onOpenWord: open("word"),
       onOpenWords: open("words"),
       onOpenQuickCheck: open("recall"),

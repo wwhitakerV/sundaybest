@@ -17,6 +17,7 @@ import { FloatingDock } from "./FloatingDock";
 import { HeaderBackdrop } from "./HeaderBackdrop";
 import { GRADUAL_FADE, getFrameEdges, type FrameFoot, type HeaderFade } from "./frame-edges";
 import { PAGE_INSET, PAGE_TOP } from "./Screen";
+import { useUnderTabBar } from "./tab-bar/tab-bar-accessory";
 
 export type ScrollFrameProps = {
   testID: string;
@@ -114,6 +115,7 @@ export function ScrollFrame({
 }: ScrollFrameProps) {
   const theme = useTheme();
   const insets = useContext(SafeAreaInsetsContext);
+  const underTabBar = useUnderTabBar();
   const insetTop = insets?.top ?? 0;
   const [headerRef, headerHeight, setHeaderHeight] = useHeaderHeight();
   const [panelHeight, setPanelHeight] = useState(0);
@@ -180,7 +182,8 @@ export function ScrollFrame({
         {foot.kind === "dock" ? null : (
           <FadeAway
             testID={`${testID}-bottom-edge`}
-            hidden={bottomFadeHidden}
+            // Under the tab bar, the bar's fade is the only one: two would stack.
+            hidden={bottomFadeHidden || underTabBar}
             style={[styles.bottomEdge, { height: edges.bottom.height }]}
           >
             <BottomFade

@@ -4,6 +4,7 @@ import { usePlanQuery, usePlansQuery } from "@/core/api/plan-queries";
 import { selectionFeedback } from "@/core/haptics/haptics";
 import { usePlansOpened } from "@/core/storage/plan-opened-queries";
 import { describePlanFeature, shelfPlans, toShelfPlan } from "../logic/plan-feature";
+import { useFilmOverProgress } from "./use-film-over-progress";
 import { usePlanPlanet } from "./use-plan-planet";
 import { useWeekView } from "./use-week-view";
 
@@ -11,7 +12,9 @@ import { useWeekView } from "./use-week-view";
  * Progress's view model: the reader's plans as a shelf (`shelfPlans`), one
  * featured — the one picked, else the one opened last — with how far it's
  * done (`describePlanFeature`) and its own planet (`usePlanPlanet`); and the
- * reader's all-time rows under it.
+ * reader's all-time rows under it. "What you covered" opens over it, round
+ * its own planet (`film`, `stage`), the tab bar stepping away while it's
+ * open.
  */
 export function useProgressView() {
   const week = useWeekView();
@@ -36,6 +39,8 @@ export function useProgressView() {
   const [planetShown, setPlanetShown] = useState(planetNow);
   if (planetNow && planetNow !== planetShown) setPlanetShown(planetNow);
   const planet = planetNow ?? planetShown;
+  // The film opens only on the plan shown's own planet: never the last one's, kept while it's read.
+  const film = useFilmOverProgress(featured?.id ?? null, planetNow);
   const shelf = useMemo(() => plans.map(toShelfPlan), [plans]);
 
   return {
@@ -52,8 +57,7 @@ export function useProgressView() {
       selectionFeedback();
       setPicked(id);
     },
-    // Week in Review is to come: until it's built, the way into the week goes nowhere.
-    explore: () => undefined,
+    ...film,
     rows: week.rows,
   } as const;
 }

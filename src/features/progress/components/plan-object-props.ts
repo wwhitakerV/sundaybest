@@ -3,6 +3,7 @@ import type { SharedValue } from "react-native-reanimated";
 import type { SculpturePart } from "@/entities/sculpture";
 import type { Vector } from "../logic/band-frame";
 import type { CrossStyle } from "./draw-cross";
+import type { MistSmoke } from "../logic/mist-smoke";
 
 /**
  * A finish page's change, made as it says: how far (`grow`, 0–1), how fast it
@@ -70,5 +71,9 @@ export type PlanObjectProps = {
    * and when its shell may burst (after its markings, on Plan complete).
    */
   finale?: PlanetFinale;
+  /** How many times its own speed it turns, outside a finish page (Progress's spin as its film opens). */
+  speed?: SharedValue<number>;
+  /** Its mist come alive, moving like smoke (Progress's finished plan as its film opens). */
+  smoke?: SharedValue<MistSmoke>;
   testID?: string;
 };

@@ -34,6 +34,11 @@ const palette = {
   // above, these read the same in light and dark. More colours land here as
   // they're specified; this is not yet the full set.
   black: "#08090A",
+  // A control that's off: `black` at half and at 40% on white, worked out solid, so nothing
+  // behind it shows through. The half is the same for white on black.
+  controlOff: "#848485",
+  controlFaintOff: "#9C9D9D",
+  controlFaintOffOnDark: "#6B6B6C",
   red: "#D62626",
   green: "#00A378",
   darkgrey: "#55555D",
@@ -146,6 +151,10 @@ const palette = {
   butter: "#FDF6E5",
   lilac: "#F5ECFA",
   sky: "#EFF6FD",
+  // "What you covered"'s colour fields: SundayBest red a step lighter, so two red scenes in a
+  // row never read as one long wall, and a deep evening blue for the plan's big idea.
+  filmRedLight: "#E24A4A",
+  vesper: "#1B2A4A",
 } as const;
 
 /**
@@ -203,6 +212,13 @@ type ColorTokens = {
   sequenceLine: string;
   /** Filled primary controls — the button fill, not the page background. */
   controlPrimary: string;
+  /**
+   * A button that's off: its solid fill, or its words when it has none. Solid
+   * so the page never shows through it.
+   */
+  controlPrimaryOff: string;
+  /** The same for the floating capsules, which step back further. */
+  controlFloatingOff: string;
   /** Text and icons sitting on `controlPrimary`. */
   onControlPrimary: string;
   /** Secondary text on `controlPrimary` — a build's step under its title. */
@@ -380,6 +396,8 @@ const lightColors: ColorTokens = {
   onAccent: palette.white,
   sequenceLine: palette.greyLight,
   controlPrimary: palette.black,
+  controlPrimaryOff: palette.controlOff,
+  controlFloatingOff: palette.controlFaintOff,
   onControlPrimary: palette.white,
   onControlPrimaryMuted: palette.whiteMuted,
   onControlPrimaryFaint: palette.whiteFaint,
@@ -480,6 +498,8 @@ const darkColors: ColorTokens = {
   onAccent: palette.white,
   sequenceLine: palette.ink600,
   controlPrimary: palette.white,
+  controlPrimaryOff: palette.controlOff,
+  controlFloatingOff: palette.controlFaintOffOnDark,
   onControlPrimary: palette.black,
   onControlPrimaryMuted: palette.blackMuted,
   onControlPrimaryFaint: palette.blackFaint,
@@ -837,6 +857,59 @@ export const motion = {
     wordsAfterBurstMs: 300,
     spin: { leadMs: 150, quickenMs: 200, growMs: 1800, turnMs: 1600, beatMs: 300, easeMs: 600 },
   },
+  /**
+   * "What you covered", the plan told back as a film. Its words type in a
+   * letter every `letterMs` — a reader's own words slower, every
+   * `wordsLetterMs` — a scene's lines `lineGapMs` apart; once it's all
+   * written, every scene (the opening too) is held `holdMs` before the next
+   * comes. The next scene's colour washes out of the planet over `washMs`,
+   * its words starting `wordsAfterWashMs` into it. It opens out of
+   * Progress's own planet the moment it's tapped: a whole planet spins
+   * (`spin`) as its colour pours out of it, over the screen by the spin's
+   * halfway (`flood`), the planet growing slowly to `planetGrow` by the
+   * spin's end; then the plan's name types in at the foot, the bars and
+   * close in by `enterMs`. The end card comes in over `endMs`. It closes
+   * back into the planet over `leaveMs`, the planet shrinking back and the
+   * flood drawn back into it.
+   */
+  film: {
+    letterMs: 32,
+    wordsLetterMs: 60,
+    lineGapMs: 380,
+    holdMs: 2500,
+    washMs: 900,
+    wordsAfterWashMs: 500,
+    /** The next line of a day, on the same colour: the line before fading away under it, no wash. */
+    beatFadeMs: 300,
+    enterMs: 1600,
+    /** Tapped whole, Progress's planet spins at once as Day complete's does: quickening, one fast turn, slowing. */
+    spin: { quickenMs: 350, fastMs: 1250, easeMs: 600 },
+    /** From the tap, the opening's colour pouring out of the planet, over the screen by the spin's halfway, its edge wavering a little. */
+    flood: { ms: 1100, waver: 0.035, lobes: 5, driftMs: 5000 },
+    /**
+     * A finished plan's mist come alive at the tap, as a whole planet spins:
+     * the very mist in its shell starting to act like smoke where it is,
+     * like a lid lifted off it: stirring over `rampMs`, its edge letting go
+     * quickly then slowing, out by `loosen` of its reach over `loosenMs`;
+     * drifting and billowing through the film, each part carried up to
+     * `drift` of its reach, its current running `pace` times its own speed.
+     */
+    mist: { rampMs: 450, loosenMs: 2800, loosen: 0.45, drift: 0.9, pace: 2.4 },
+    /** Tapped, Progress's planet grows slowly to this, from the tap to the spin's end, and holds it through the film. */
+    planetGrow: 1.2,
+    leaveMs: 700,
+    endMs: 600,
+    /** A line's label fading in as its words begin; a reader's day fading in under their words. */
+    labelFadeMs: 240,
+    footFadeMs: 400,
+    /** The question's options coming in one after another once it's asked, each fading in. */
+    optionStaggerMs: 120,
+    optionFadeMs: 400,
+    /** Once the question's answered, the beat before the end card's white washes in. */
+    carryLeaveMs: 400,
+    /** The close and the bars changing to a new colour, once it's washed out to the top corners. */
+    chromeTintMs: 180,
+  },
 } as const;
 
 /**
@@ -881,8 +954,8 @@ export const cardStyle = {
 
 export type CardRole = keyof typeof cardStyle;
 
-/** The sizes a row's icons are drawn at: its quiet leading icon, the chevron it ends in, and a pill's small chevron. */
-export const iconSize = { row: 20, chevron: 18, pillChevron: 14 } as const;
+/** The sizes icons are drawn at: a row's quiet leading icon, the chevron it ends in, a pill's small chevron, and a button inside a field (New Plan's Paste). */
+export const iconSize = { row: 20, chevron: 18, pillChevron: 14, fieldAction: 18 } as const;
 
 /** The margin round an inline pill that makes its tap 44pt, as Apple's guidelines ask. */
 export const pillHitSlop = (controlHeight.hitTarget - controlHeight.pill) / 2;
@@ -971,6 +1044,37 @@ const typography = {
     fontWeight: "500",
     lineHeight: 65,
     letterSpacing: -1.6,
+  },
+  /**
+   * "What you covered"'s largest words: a plan's big idea, a number. Canela,
+   * leaded 1.25× so iOS never trims its tops.
+   */
+  filmHero: {
+    fontFamily: fonts.display,
+    fontSize: 46,
+    fontWeight: "500",
+    lineHeight: 58,
+    letterSpacing: -1.2,
+  },
+  /**
+   * "What you covered"'s story, a short screen's words at a time: a day's lines, the
+   * big idea's, the closing's, the question at the end. Canela Deck, sized so
+   * a line (79 characters at most) sits easily on an SE under its label.
+   */
+  filmStory: {
+    fontFamily: fonts.editorialHeading,
+    fontSize: 23,
+    fontWeight: "500",
+    lineHeight: 31,
+    letterSpacing: -0.3,
+  },
+  /** "What you covered"'s short lines: a book's name, the close of a plan part-way. Canela Deck, a size under the hero. */
+  filmLine: {
+    fontFamily: fonts.editorialHeading,
+    fontSize: 28,
+    fontWeight: "500",
+    lineHeight: 36,
+    letterSpacing: -0.4,
   },
   /** A subject's name on its book's cover: set close, never so close it clips (1.25×). */
   folioTitle: {

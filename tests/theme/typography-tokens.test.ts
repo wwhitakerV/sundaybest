@@ -34,3 +34,25 @@ describe("typography tokens added for the typography family", () => {
     expect(new Map(Object.entries(typography)).get(token)).toEqual(expected);
   });
 });
+
+describe("the film's type", () => {
+  it("sets its largest words in Canela, leaded so iOS never trims their tops", () => {
+    const { filmHero } = typography;
+    expect(filmHero.fontFamily).toBe(fonts.display);
+    expect(filmHero.lineHeight).toBeGreaterThanOrEqual(filmHero.fontSize * 1.25);
+  });
+
+  it("sets its lines in Canela Deck, a size under its largest", () => {
+    const { filmLine, filmHero } = typography;
+    expect(filmLine.fontFamily).toBe(fonts.editorialHeading);
+    expect(filmLine.fontSize).toBeLessThan(filmHero.fontSize);
+    expect(filmLine.lineHeight).toBeGreaterThanOrEqual(filmLine.fontSize * 1.25);
+  });
+
+  it("sets the film's story a size under its short lines, leaded for a few sentences", () => {
+    const { filmStory, filmLine } = typography;
+    expect(filmStory.fontFamily).toBe(fonts.editorialHeading);
+    expect(filmStory.fontSize).toBeLessThan(filmLine.fontSize);
+    expect(filmStory.lineHeight).toBeGreaterThanOrEqual(filmStory.fontSize * 1.3);
+  });
+});

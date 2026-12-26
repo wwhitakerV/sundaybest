@@ -54,6 +54,22 @@ describe("PlanetRoom", () => {
     expect(drawn().size).toBe(Math.floor(pageWidth() * 0.92));
   });
 
+  it("draws a whole planet 6 larger where the page asks it to (Progress)", async () => {
+    await show({ growUnbroken: true });
+    expect(drawn().size).toBe(Math.floor(pageWidth() * 0.92) + 6);
+  });
+
+  it("sets a whole planet 6 lower where it's drawn larger", async () => {
+    await show({ growUnbroken: true });
+    expect(screen.getByTestId("room-drop")).toHaveStyle({ top: 6 });
+  });
+
+  it("keeps a planet broken open its own size, however the page asks", async () => {
+    await show({ growUnbroken: true, planet: { ...PLANET, opened: 1 } });
+    expect(drawn().size).toBe(Math.floor(pageWidth() * 0.92));
+    expect(screen.getByTestId("room-drop")).toHaveStyle({ top: 0 });
+  });
+
   it("settles to the share of the page's width it's given", async () => {
     await show({ most: 0.75 });
     expect(drawn().size).toBe(Math.floor(pageWidth() * 0.75));

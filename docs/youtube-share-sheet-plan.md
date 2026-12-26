@@ -35,22 +35,22 @@ video, without leaving YouTube.
   1. **Saved for the app (option A).** The sheet checks the link
      (`checkSermonLink`) and saves the request (link, days, Quick Check) in an
      App Group both share. The app starts the plan the next time it's opened.
-     The sheet says so honestly: *"Saved. It'll start the next time you open
-     SundayBest."* There are no security changes.
+     The sheet says so honestly: _"Saved. It'll start the next time you open
+     SundayBest."_ There are no security changes.
   2. **Starts at once (option B)**, as its own security project. Create plan
      starts the plan from the sheet using the same identity. If it can't right
      then (no signal, say), it falls back to saving it for the app, and says
      which happened.
 - **How people find it:**
-  - a quiet line on New Plan's paste step: *"Or, in YouTube: Share → More →
-    SundayBest."*
+  - a quiet line where New Plan says how to copy a link (`NO_LINK_TO_PASTE`): _"Or, in YouTube: Share → More →
+    SundayBest."_
   - a one-time tip, after the first use, on adding SundayBest to the share
     sheet's Favorites (More → Edit), the only way to put it first;
   - an App Store screenshot of the sheet.
   - No app can put itself first in the share sheet.
 - **Only for links.** Its activation rule accepts one web URL, nothing else. It
   can't be limited to YouTube links alone, so other links get New Plan's own
-  message: *"For now, paste a YouTube sermon link."*
+  message: _"For now, paste a YouTube sermon link."_
 
 ## The sheet
 
@@ -62,7 +62,7 @@ video, without leaving YouTube.
 │  New plan.                              │
 │  ┌───────────────────────────────────┐  │
 │  │ ▶  Walking Through the Valley     │  │  ← the video's title, if YouTube sends it
-│  │    …/watch?v=Qm81xRz4             │  │  ← shortenLink
+│  │    …/watch?v=Qm81xRz4             │  │  ← the link, shortened (New Plan no longer does this)
 │  └───────────────────────────────────┘  │
 │  ─────────────────────────────────────  │
 │  Days                    ◂  7 days  ▸   │

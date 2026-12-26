@@ -63,8 +63,11 @@ scroller (`<Screen padded>` around a `ScrollView` is wrong).
   takes `headerFade="gradual"`: a thicker, eased fade inside the header's own
   block, ending exactly at its bottom edge.
 - **The foot** is the dock (`FloatingDock`): the tab bar's own container — same
-  place, height, side margins, and tint (`DockTint`, solid below the pill, fading
-  16pt above it). Pass `footer` one `Button`, or a bar's pill (Study's pager);
+  place, height, side margins, and fade (`BarFade`, its curve `getBarFade`: nearly
+  solid below the pill, thinning quickly behind it, gone 16pt above it). It's
+  the one fade behind every bar at the foot — the tab bar, the dock, New Plan's
+  search — and a page under the tab bar draws none of its own (`useUnderTabBar`):
+  two would stack and look different from the next page. Pass `footer` one `Button`, or a bar's pill (Study's pager);
   a verdict goes in `feedback` (`FeedbackPanel`) and takes the dock's place.
 - Content rests clear of both (`useFrameClearance`, from `getFrameEdges`); never
   hand-tune room for a header, footer, or fade, and never hand-roll a fade.
@@ -377,8 +380,8 @@ Every one-line field is the same pill (`FieldFrame`): at least
 it; a 1pt `containerBorder` edge; a 20pt leading icon and the placeholder both
 in `textSupporting`. On the page it takes the soft fill (`surface`); floating
 over the keyboard it's white on a soft shadow (`raised`). A search is
-`SearchField`, any other line `InputField` (a button at its end, as New Plan's
-Paste, sits inside, drawn smaller but tapped at 44). A value that can't be used
+`SearchField` (a button at its end while it's empty, as New Plan's Paste, sits
+inside, drawn smaller but tapped at 44), any other line `InputField`. A value that can't be used
 turns its edge amber (`incorrect`), never red. Never hand-build a field.
 
 **Every keyboard can be put away.** A field carries a small Done on top of
@@ -413,6 +416,35 @@ again (`useEarnedSearch`, recorded on the phone; the rule is
 `isSearchEarned`). Plans is the exception: its search shows whenever there are two plans or
 more, and goes with only one left — there's nothing to find. A new list with a search names its threshold beside its
 logic (`REFLECTIONS_SEARCH_AT`) and takes this rule.
+
+**New Plan is a gallery with its search at the foot** (ADR 0061): "Find a
+sermon", then the landing (`NewPlanLanding`), each section only when it has
+something, under a group title: Recent (the last five, on the phone only,
+with Clear), Trending (others' searches, as iOS suggests them:
+`SuggestionRow`), then the gallery: For you, Popular and New as shelves of
+thumbnails swiped across (`SermonShelf`), and every other sermon two across in
+More sermons (`SermonGrid`) — thumbnails alone (`SermonThumbnailCard`), each
+sermon once on the screen, a skeleton in their shape while they come. **One tap opens a sermon's page** (`SermonPage`) — no
+selecting, outline, panel or Continue; nothing is made before "Create my
+plan". That page is set as the plan it's about to become, as Plans' lead is
+(`SermonPreview`): artwork, church and length in tracked capitals, the title
+whole in the serif, straight on the page; then each choice under a rule
+(`PlanChoice`): LENGTH, plain numbers with one black ring that slides, and
+QUICK CHECK with its switch. What a search finds is a library entry, never a
+card: small artwork, the same capitals line, the title with the words searched
+in ink, a rule between. The gallery stays mounted behind it, so Back finds everything where it
+was. The field, "Search or paste a YouTube link", rests in `KeyboardDock`
+(`FindSermonBar`): the tab bar's twin at rest, the searches' slimmer bar on
+the keys, always in view, never opening the keyboard by itself; with
+the keyboard up, an X beside it puts it away and keeps the words, as dragging
+the page does. Paste, a soft grey pill that takes links only (with none copied it says so, and
+how to copy one), sits at its end while it's empty, its clear once
+something's typed (`SearchField`'s `emptyEnd`). Words are searched; a web
+address is checked as a link (`looksLikeLink`), never searched: pasted, at
+once; typed, on the Search key. What a link has to say floats just above the
+field (`KeyboardDock`'s `notice`, `LinkNotice`): a skeleton while it's checked,
+then why it can't be used, with Try again when that can help. White on black, the
+first line semibold, steps on lines of their own.
 
 **Which kind.** A search that narrows the list in place when the list is on
 the phone and the results are its own rows (Your words, Weeks, Quick
@@ -521,7 +553,7 @@ week's dates) is `iconSize.pillChevron` (14).
 ## Showing what's picked
 
 What the reader has picked is shown in black, everywhere: a chip or tile
-(filters, the paper swatches, the day count, the week's days, sermon results)
+(filters, the paper swatches, the day count, the week's days)
 gets the black outline (2pt, `text`), sliding to each new pick; a row in a
 grouped list (Bible translation, Text size) ends in a black check, as iOS
 Settings does; several picked at once (Daily reminder's days) are filled black
@@ -544,8 +576,7 @@ Every card is a `Card`, and its `kind` sets its corners and the room inside it
   the sermon clip): 32 corners, 24 inside.
 
 A picture running to the card's edges turns the inset off (`inset={false}`)
-and pads only its words. A shell `Card` can't draw — art-led or
-showing its selection (a sermon result) — takes its corners from `cardStyle`.
+and pads only its words. A shell `Card` can't draw — art-led (a sermon result) — takes its corners from `cardStyle`.
 Never a corner or inset of a card's own. Edges: `containerBorder` round
 anything on the page; `hairline` only on chrome floating over content (the tab
 bar, header buttons, Study's nav); `divider` only between rows; `text` is the
@@ -571,7 +602,10 @@ depends on `pressed`.
 ## Buttons and pills
 
 Every tap is at least 44×44pt (Apple's minimum), however small the control is
-drawn. A standalone button is drawn at 44 (`CompactButton`, `PillButton`,
+drawn. **A button that's off is solid, never see-through** (`Button`,
+`FloatingButton`): the faded black made into a colour of its own
+(`controlPrimaryOff`, `controlFloatingOff`), never opacity, so the page never
+shows through it. A standalone button is drawn at 44 (`CompactButton`, `PillButton`,
 `IconSquareButton`, a card's hung pills). An inline pill — a chip, a value, a
 label that opens something (`FilterPills`, Daily reminder's time, the week's
 dates, the Bible translation pill) — is drawn at `controlHeight.pill` (36) and
@@ -640,13 +674,59 @@ plans as a shelf of small artworks to pick from (`PlanShelf`, its room kept
 empty with one plan), then the plan shown, straight on the page
 (`PlanFeature`): its title and church (room always kept for two lines and
 one, so nothing below moves), SundayBest's plan object centred and as large
-as the screen allows (`PlanetRoom`) — the same size for every plan — then
-its foot: "1 of 7 days explored" ("3/3 • You're finished" once it's done)
-and a black "What you covered →", its arrow drifting right and back without
-end, as Day complete's chevron does (`ExploreFoot`, `useArrowDrift`; Week
-in Review, not built yet). The shelf's plan shown is ringed in black
+as the screen allows (`PlanetRoom`) — the same size for every plan, whole or broken open — then
+its foot: "Your story" (into What you covered), plain words in ink led
+by lucide's `Play`, set at the words' weight, so it says it's something
+to watch, with no fill: it captions the planet, which opens the film too
+(`CompactButton` `plain` `typeset`, `ExploreFoot`), centred under the
+planet. A whole planet is drawn 6pt larger and 6pt lower than one broken
+open (`PlanetRoom`'s `growUnbroken`), into the air the pill needed. How far in is on the church's line, opposite it
+in the same tracked capitals ("3 OF 7 DAYS", "FINISHED"; `PlanFeature`'s
+`facts`), the church shortening first. The foot keeps the room of one
+unseen line of text, so Your story floats centred on it, reaching evenly
+above and below, taking none of the page's room, and is tapped there too.
+It and a tap on the planet itself (kept from VoiceOver) both open the
+film, over Progress, never a route and never iOS's zoom (ADR 0059, round
+6). Progress draws its one planet over its own page (`ProgressPlanet`) and
+the film under it, so it's the very same planet throughout. Tapped, a
+whole planet spins at once, as Day complete's does, while the film's first
+colour pours out of the planet, covering the screen by the spin's halfway
+(`FilmFlood`), the tab bar stepping away. A broken-open planet doesn't
+spin: its own mist comes alive instead, every part of it drifting and
+billowing like smoke from exactly where it is, letting go quickly like a lid
+lifted off it;
+only the mist moves (`drawSmokingMist`, `mistSmoke`, round 9). Any planet grows slowly a fifth
+larger from the tap to the spin's end (never a bounce), and shrinks back as
+the film closes. The plan's name then types in at the foot of the screen as
+the story does, centred, in ink. Closing draws it back into the planet.
+The planet's top is pinned: it grows downward. The film is tapped through as
+a story (right on, always replayed; left third back, simply there,
+written); a held touch lets the writing finish but nothing move on; each
+scene is held 2.5s once it's all written. Its bars on white are black over faint black; its close is just
+the X (`HeaderIconButton`'s `bare`).
+The foot sits 2pt up into the air under the planet's room, and the totals
+12pt further than the page's gap below it (the planet's size is settled:
+any change of room under it comes from that air, never from the planet),
+so this plan and every plan's totals read as apart. The
+shelf's thumbnails are 80 wide and the three rows set tight (8pt above and
+below, at the row's 64), so the page fits every iPhone.
+It opens **What you covered** (ADR 0059): the plan told back as a short
+film over Progress, playing by itself — colour fields, the words typing in
+(`src/ui/ribbon`), each colour blooming out of the planet, the planet only
+where it starts and on its end card — Progress's own planet, never moving — a finger held to hold it, dragged down
+or the X to leave. Its story is told warmly, one screen a day, and it ends
+waiting on a question — what they'll carry, picked as several are anywhere
+(a black filled mark, a selection haptic), "Keep these" waiting until one's
+picked, or "Not now" — before the end card lists what they kept. Every
+motion in it reads the film's clock on the UI thread: a scene is mounted
+ahead and never rebuilt, so a colour never pops in late. The shelf's plan shown is ringed in black
 (`FramedThumbnail` `picked`). The three rows sit at the
-foot, on no card.
+foot, on no card, under "PROGRESS TOTALS" in ink tracked capitals (never
+the paint: it's the calmest thing on the page), since they count every
+plan, not the one shown. Each is led by its number in the serif, even at
+zero, the page it opens named under it (`describeTotals`): "61 passages"
+over "The Word · 23 books"; "14 reflections" over "Your words · on this
+phone"; "4 Quick Checks" over "31 of 40 remembered" ("None taken yet").
 
 **The plan object is the plan's own** (ADR 0057; `usePlanPlanet`,
 `planSculpture` in `@/entities/sculpture`): a white plaster planet turning
@@ -886,7 +966,8 @@ rises in, the whole last day plays as it turns quickly, it slows, breaks
 open and the cross rises; after that the page is simply there, the planet
 open; Reset plan (white: asked first, then the plan's taken back to its
 start and Plan complete closes onto where it was opened) and Share (black,
-its icon; sharing is to come, so it does nothing yet) under it; and Progress's three rows counting this plan only, each opening its page
+its icon; sharing is to come, so it does nothing yet) under it; and Progress's three rows counting this plan only, numbers first and with no
+heading (they're this plan's, not totals), each opening its page
 for this plan over Plan complete (`planPageHref`: `/study/[planId]/word`,
 `/words`, `/recall`), with no list of them all. It fits the screen. No
 streak, no stat cards.
@@ -927,6 +1008,7 @@ feature component that owns the intent (never from `src/ui`, which can't reach
   at the line. Home's game card is silent.
 - `dropFeedback()` and `splashFeedback()` — the launch intro only: the letters
   reaching the pool (medium), and the pool erupting (heavy).
+- `beatFeedback()` — "What you covered" only: each scene arriving, soft.
 
 Navigation — back, close, rows, settings — gets none, as in iOS. One press, one
 haptic: if an outcome buzzes, the press that caused it doesn't also tap.

@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet } from "react-native";
-import { act, fireEvent, render, screen } from "@tests/helpers/render";
+import type * as ExpoRouter from "expo-router";
+import { act, fireEvent, render, screen, waitFor } from "@tests/helpers/render";
 import { gradientStopOpacities, type HostElement } from "@tests/helpers/host-elements";
 
 import { SFProBody } from "@/ui/typography/SFProBody";
@@ -12,7 +13,13 @@ import { PAGE_INSET, PAGE_TOP } from "@/ui/organisms/Screen";
 import { edgeFade } from "@/theme";
 import { useFrameClearance } from "@/ui/organisms/ScrollFrame";
 import { ScrollScreen } from "@/ui/organisms/ScrollScreen";
+import { TabBarAccessoryProvider, useHideTabBar } from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { ScrollToTopProvider, useScrollToTop } from "@/ui/organisms/status-bar/scroll-to-top";
+
+jest.mock("expo-router", () => ({
+  ...jest.requireActual<typeof ExpoRouter>("expo-router"),
+  useIsFocused: () => true,
+}));
 
 async function renderPage(extra: { feedback?: boolean } = {}) {
   return render(
@@ -133,6 +140,65 @@ describe("ScrollScreen", () => {
     expect(screen.queryByTestId("a-page-dock")).toBeNull();
     expect(screen.getByTestId("a-page-panel")).toHaveStyle({ position: "absolute", bottom: 0 });
     expect(screen.getByText("The verdict")).toBeVisible();
+  });
+
+  describe("under the tab bar", () => {
+    const edge = () => screen.getByTestId("a-page-bottom-edge", { includeHiddenElements: true });
+
+    function Page({ barAway = false }: { barAway?: boolean }) {
+      useHideTabBar(barAway);
+      return (
+        <ScrollScreen testID="a-page">
+          <SFProBody>The content</SFProBody>
+        </ScrollScreen>
+      );
+    }
+
+    it("leaves the foot's fade to the bar, so there's only ever one", async () => {
+      await render(
+        <TabBarAccessoryProvider>
+          <Page />
+        </TabBarAccessoryProvider>,
+      );
+
+      expect(edge()).toHaveStyle({ opacity: 0 });
+    });
+
+    it("draws its own once the bar's stepped away", async () => {
+      await render(
+        <TabBarAccessoryProvider>
+          <Page barAway />
+        </TabBarAccessoryProvider>,
+      );
+
+      await waitFor(() => expect(edge()).toHaveStyle({ opacity: 1 }));
+    });
+  });
+
+  it("scrolls all the way down once a verdict's measured, and never without one", async () => {
+    const scrollToEnd = jest.fn();
+    const scrollRef = { current: null as ScrollView | null };
+    const page = (verdict: boolean) => (
+      <ScrollScreen
+        testID="a-page"
+        scrollRef={scrollRef}
+        {...(verdict && { feedback: <SFProBody>The verdict</SFProBody> })}
+      >
+        <SFProBody>The content</SFProBody>
+      </ScrollScreen>
+    );
+    const aFrame = () =>
+      act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+    const { rerender } = await render(page(false));
+    scrollRef.current = { scrollToEnd } as unknown as ScrollView;
+    await aFrame();
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    await rerender(page(true));
+    await layOut("a-page-panel", 220);
+    await aFrame();
+
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
   });
 
   it("fades the bottom edge above the home indicator when nothing is at the foot", async () => {

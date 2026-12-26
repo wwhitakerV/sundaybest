@@ -121,12 +121,17 @@ describe("usePlanComplete", () => {
       FINISHED.days.flatMap((day) => day.scriptureReferences.map(({ reference }) => reference)),
     ).size;
 
+    const taken = FINISHED.days.filter((day) => (day.quickCheck?.correctCount ?? null) !== null);
+
     expect(result.current).toMatchObject({
       found: true,
       rows: {
-        word: expect.stringMatching(new RegExp(`^${passages} passages? across`)) as unknown,
-        words: "5 reflections, kept on this phone",
-        quickCheck: "19 correct · 2 to revisit",
+        word: { title: `${passages} passages` },
+        words: { title: "5 reflections", line: "Your words · on this phone" },
+        quickCheck: {
+          title: `${taken.length} Quick Check${taken.length === 1 ? "" : "s"}`,
+          line: "19 of 21 remembered",
+        },
       },
     });
   });

@@ -31,6 +31,12 @@ export type HeaderIconButtonProps = {
    * fits that screen — still the app's round, edged button.
    */
   clear?: { edge: string };
+  /**
+   * Just its icon, in the colour's own ink (`chromeIcon`): no fill and no
+   * edge, over a colour that changes under it (a film's scenes). Its tap
+   * area is still the button's.
+   */
+  bare?: boolean;
   testID?: string;
 };
 
@@ -53,6 +59,7 @@ export function HeaderIconButton({
   overlay,
   raised = false,
   clear,
+  bare = false,
   testID,
 }: HeaderIconButtonProps) {
   const theme = useTheme();
@@ -74,20 +81,23 @@ export function HeaderIconButton({
         style={[
           styles.button,
           {
-            backgroundColor: clear
+            backgroundColor:
+              clear || bare
+                ? "transparent"
+                : overlay === "dark"
+                  ? theme.colors.overlayButtonDark
+                  : overlay === "light"
+                    ? theme.colors.overlayButtonLight
+                    : theme.colors.background,
+            borderColor: bare
               ? "transparent"
-              : overlay === "dark"
-                ? theme.colors.overlayButtonDark
-                : overlay === "light"
-                  ? theme.colors.overlayButtonLight
-                  : theme.colors.background,
-            borderColor: clear
-              ? clear.edge
-              : raised
-                ? theme.colors.containerBorder
-                : !overlay
-                  ? theme.colors.hairline
-                  : "transparent",
+              : clear
+                ? clear.edge
+                : raised
+                  ? theme.colors.containerBorder
+                  : !overlay
+                    ? theme.colors.hairline
+                    : "transparent",
           },
           raised && { shadowColor: theme.colors.shadow, ...theme.elevation.floating },
         ]}

@@ -57,7 +57,8 @@ export function drawOpened(
 
   // The light within, behind every piece: each adds the mist in front of it itself, as it
   // moves through it, so none ever snaps from behind the light to before it.
-  drawMist(canvas, cx, cy, r * MIST_REACH, look.mistImage, opened);
+  const live = moment.smoke && { smoke: moment.smoke, shader: look.mist };
+  drawMist(canvas, cx, cy, r * MIST_REACH, look.mistImage, opened, moment.bin, live);
   // The cross stands at the middle: the pieces behind it drawn first, then it, then those before it.
   let crossed = false;
   const cross = () => drawCross(canvas, cx, cy, r * CROSS_HEIGHT, look, moment.bin, moment.cross);

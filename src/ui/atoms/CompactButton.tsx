@@ -24,7 +24,8 @@ export type CompactButtonProps = {
    * a black one.
    */
   /** `waiting`: a way on that isn't open yet — opaque grey, grey words, no edge. */
-  tone: "light" | "dark" | "accent" | "soft" | "waiting";
+  /** `plain`: its words alone in ink, no fill — captioning something above it that's tapped too (Progress's planet). */
+  tone: "light" | "dark" | "accent" | "soft" | "waiting" | "plain";
   /** Its icon set as one of its words: drawn at the words' own weight, a little closer to them. */
   typeset?: boolean;
   /** The least it's drawn across, so a short label never looks stubby; it grows with its words. */
@@ -54,21 +55,25 @@ export function CompactButton({
 }: CompactButtonProps) {
   const theme = useTheme();
   const fill =
-    tone === "waiting"
-      ? theme.colors.waitingFill
-      : tone === "accent"
-        ? theme.colors.accent
-        : tone === "soft"
-          ? theme.colors.segmentBackground
-          : tone === "light"
-            ? theme.colors.inkOnDark
-            : theme.colors.inkOnLight;
+    tone === "plain"
+      ? "transparent"
+      : tone === "waiting"
+        ? theme.colors.waitingFill
+        : tone === "accent"
+          ? theme.colors.accent
+          : tone === "soft"
+            ? theme.colors.segmentBackground
+            : tone === "light"
+              ? theme.colors.inkOnDark
+              : theme.colors.inkOnLight;
   const inkTone: Tone =
-    tone === "waiting"
-      ? "waitingInk"
-      : tone === "light" || tone === "soft"
-        ? "inkOnLight"
-        : "inkOnDark";
+    tone === "plain"
+      ? "text"
+      : tone === "waiting"
+        ? "waitingInk"
+        : tone === "light" || tone === "soft"
+          ? "inkOnLight"
+          : "inkOnDark";
   const ink = toneColor(theme.colors, inkTone);
   const icon = Icon && (
     <Icon

@@ -26,7 +26,7 @@ export function FloatingDock({ children, testID }: FloatingDockProps) {
 
   return (
     <View testID={testID} pointerEvents="box-none" style={[styles.dock, { bottom: capsuleBottom }]}>
-      <DockTint testID={`${testID}-tint`} capsuleBottom={capsuleBottom} />
+      <DockTint testID={`${testID}-tint`} insetBottom={insetBottom} />
       <View testID={`${testID}-row`} style={styles.row}>
         {children}
       </View>

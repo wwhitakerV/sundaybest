@@ -14,6 +14,7 @@ import {
 } from "../db/schema.js";
 import { GENERATOR_VERSION, PROMPT_VERSION } from "../generation/prompts/version.js";
 import { generatedPlanSchema, type GeneratedPlan } from "../generation/schema.js";
+import { planStorySchema } from "../contracts/plans.js";
 
 export interface ReuseRequest {
   sermonId: string;
@@ -23,6 +24,9 @@ export interface ReuseRequest {
   /** Who it's for: a reader's own plans are never copied — asking again is asking for a fresh one. */
   userId: string;
 }
+
+/** A finished plan to copy, with its story as kept (checked as it's found), so the copy needs no model call for one. */
+type ReusablePlan = GeneratedPlan & { story: unknown };
 
 /**
  * The content of a finished plan for the same sermon and length, written by
@@ -34,7 +38,7 @@ export interface ReuseRequest {
  * when there is no match, or when the stored content no longer passes the plan
  * schema.
  */
-export async function findReusablePlan(db: Database, request: ReuseRequest): Promise<GeneratedPlan | null> {
+export async function findReusablePlan(db: Database, request: ReuseRequest): Promise<ReusablePlan | null> {
   const [source] = await db
     .select({ planId: planGenerations.planId, provider: planGenerations.modelProvider, model: planGenerations.modelName })
     .from(planGenerations)
@@ -52,7 +56,7 @@ export async function findReusablePlan(db: Database, request: ReuseRequest): Pro
     .limit(1);
   if (!source?.provider) return null;
 
-  const [plan] = await db.select({ about: plans.about, speakerName: plans.speakerName, formation: plans.formation })
+  const [plan] = await db.select({ about: plans.about, speakerName: plans.speakerName, formation: plans.formation, story: plans.story })
     .from(plans).where(eq(plans.id, source.planId));
   if (!plan) return null;
   const days = await db
@@ -95,7 +99,9 @@ export async function findReusablePlan(db: Database, request: ReuseRequest): Pro
       };
     }),
   });
-  return parsed.success ? parsed.data : null;
+  // Only a story that reads as one is copied: a bad row never spreads to the plans copied from it.
+  const story = planStorySchema.safeParse(plan.story);
+  return parsed.success ? { ...parsed.data, story: story.success ? plan.story : null } : null;
 }
 
 async function loadQuestions(db: Database, quizIds: string[]): Promise<Map<string, unknown[]>> {

@@ -58,6 +58,19 @@ export function weekQueryOptions(api: SundayBestApi, weekStart: string) {
   };
 }
 
+/** Others' searches and the sermons built most lately change slowly: fresh for ten minutes. */
+const DISCOVER_FRESH_MS = 10 * 60 * 1000;
+
+/** New Plan's landing (ADR 0061), read there and warmed at launch so Plus opens with it. */
+export function discoverQueryOptions(api: SundayBestApi) {
+  return {
+    queryKey: apiQueryKeys.sermonDiscover,
+    queryFn: () => api.sermons.discover(),
+    staleTime: DISCOVER_FRESH_MS,
+    gcTime: SESSION_GC_TIME,
+  };
+}
+
 export function wordQueryOptions(api: SundayBestApi) {
   return { queryKey: apiQueryKeys.word, queryFn: () => api.word.get(), gcTime: SESSION_GC_TIME };
 }

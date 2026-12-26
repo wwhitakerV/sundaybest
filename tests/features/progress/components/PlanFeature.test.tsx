@@ -57,4 +57,34 @@ describe("PlanFeature", () => {
     await show(PLANET);
     expect(screen.getByTestId("feature-foot")).toBeOnTheScreen();
   });
+
+  it("sets how far in opposite the church, on its line", async () => {
+    await render(
+      <PlanFeature
+        title="The Weight of Waiting Well"
+        church="GRACE CHURCH"
+        facts="3 OF 7 DAYS"
+        planet={PLANET}
+        foot={null}
+      />,
+    );
+
+    expect(screen.getByTestId("progress-plan-feature-byline")).toHaveTextContent(
+      "GRACE CHURCH3 OF 7 DAYS",
+    );
+  });
+
+  it("still says how far in when the sermon names no church", async () => {
+    await render(
+      <PlanFeature
+        title="The Weight of Waiting Well"
+        church={null}
+        facts="FINISHED"
+        planet={PLANET}
+        foot={null}
+      />,
+    );
+
+    expect(screen.getByTestId("progress-plan-feature-byline")).toHaveTextContent("FINISHED");
+  });
 });

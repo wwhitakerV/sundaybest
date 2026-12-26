@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { planStorySchema } from "./plan-story";
+
 import {
   apiIdSchema,
   completedStudyStepsSchema,
@@ -162,10 +164,22 @@ const planAboutSchema = z.object({
   keyTakeaways: z.array(z.string().min(1)).min(1),
 });
 
-export const planDetailSchema = planSummarySchema.extend({
-  about: planAboutSchema.nullable(),
-  days: z.array(planDaySummarySchema).min(1).max(7),
-});
+/**
+ * A plan told back as a story ("What you covered"): a line for each day saying
+ * what it added, the plan's big idea, the passage it rests on with its words,
+ * and a line to end a finished plan on. Written once the plan is ready.
+ */
+export const planDetailSchema = planSummarySchema
+  .extend({
+    about: planAboutSchema.nullable(),
+    /**
+     * None for a plan whose story isn't written, for one cached before stories
+     * existed, and for one that can't be trusted: a story never stops a plan opening.
+     */
+    story: planStorySchema.nullable().optional().catch(null),
+    days: z.array(planDaySummarySchema).min(1).max(7),
+  })
+  .transform((plan) => ({ ...plan, story: plan.story ?? null }));
 
 export const listPlansResponseSchema = z.object({ plans: z.array(planSummarySchema) });
 export const getPlanResponseSchema = z.object({ plan: planDetailSchema });

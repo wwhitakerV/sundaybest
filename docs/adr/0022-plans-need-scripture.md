@@ -50,3 +50,10 @@ there, and the app never downloads a transcript.
   process.
 - The app shows the reason followed by its usual "try again" line; retrying
   fails the same way, cheaply. Hiding retry for this case needs a client change.
+
+## Later
+
+ADR 0060 adds a second check after this one: a small model call that refuses
+a video that clearly isn't Christian preaching. A video refused here that
+names no Bible chapter at all also counts as a strike toward pausing
+plan-making on that device.

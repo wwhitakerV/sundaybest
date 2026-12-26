@@ -24,7 +24,7 @@ export type FloatingButtonProps = {
   quiet?: boolean;
   /** A way on that isn't open yet (a day tomorrow): opaque grey, grey words, edged as lightly as the bar. */
   waiting?: boolean;
-  /** Nowhere to go: it can't be pressed, and steps back. */
+  /** Nowhere to go: it can't be pressed, and steps back in a solid grey, never see-through. */
   disabled?: boolean;
   onPress: () => void;
   testID: string;
@@ -51,8 +51,15 @@ export function FloatingButton({
 }: FloatingButtonProps) {
   const theme = useTheme();
   const edge = quiet || waiting ? theme.colors.hairline : theme.colors.borderStrong;
-  const tone: Tone = primary ? "onControlPrimary" : waiting ? "waitingInk" : "text";
+  const tone: Tone = primary
+    ? "onControlPrimary"
+    : waiting
+      ? "waitingInk"
+      : disabled
+        ? "controlFloatingOff"
+        : "text";
   const ink = toneColor(theme.colors, tone);
+  const fill = disabled ? theme.colors.controlFloatingOff : theme.colors.controlPrimary;
 
   return (
     <Pressable
@@ -66,14 +73,13 @@ export function FloatingButton({
         styles.button,
         {
           backgroundColor: primary
-            ? theme.colors.controlPrimary
+            ? fill
             : waiting
               ? theme.colors.waitingFill
               : theme.colors.background,
-          borderColor: primary ? theme.colors.controlPrimary : edge,
+          borderColor: primary ? fill : edge,
           gap: space[8],
         },
-        disabled && styles.disabled,
       ]}
     >
       {artwork ? (
@@ -90,7 +96,7 @@ export function FloatingButton({
           <View testID={`${testID}-icon`}>
             <Icon
               size={ICON_SIZE}
-              color={primary || waiting ? ink : theme.colors.chromeIcon}
+              color={primary || waiting || disabled ? ink : theme.colors.chromeIcon}
               strokeWidth={theme.icon.strokeWidth}
             />
           </View>
@@ -103,11 +109,7 @@ export function FloatingButton({
   );
 }
 
-/** How a button with nowhere to go steps back. */
-const DISABLED_OPACITY = 0.4;
-
 const styles = StyleSheet.create({
-  disabled: { opacity: DISABLED_OPACITY },
   artwork: { width: ARTWORK.width, height: ARTWORK.height, borderRadius: ARTWORK.radius },
   button: {
     flex: 1,

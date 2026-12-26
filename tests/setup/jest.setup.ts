@@ -211,6 +211,8 @@ jest.mock("@shopify/react-native-skia", () => {
     Picture: () => null,
     // A canvas's drawing children draw nothing, as its pictures don't.
     Rect: () => null,
+    Path: () => null,
+    Image: () => null,
     LinearGradient: () => null,
     vec: (x = 0, y = 0) => ({ x, y }),
     // A font or image that never loads: none, as before it's read.
@@ -227,6 +229,7 @@ jest.mock("@shopify/react-native-skia", () => {
     StrokeJoin: noop,
     ColorChannel: noop,
     BlurStyle: noop,
+    FillType: noop,
     FilterMode: noop,
     MipmapMode: noop,
     ImageFormat: { JPEG: 3, PNG: 4, WEBP: 6 },

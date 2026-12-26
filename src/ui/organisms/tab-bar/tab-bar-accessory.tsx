@@ -91,6 +91,16 @@ export function useHideTabBarFab(hide: boolean) {
   }, [channel, active, owner]);
 }
 
+/**
+ * For a page: whether the tab bar is over its foot — it's in the tabs, and
+ * nothing's asked the bar away — so the bar's fade is there, and the page
+ * draws none (`ScrollFrame`).
+ */
+export function useUnderTabBar(): boolean {
+  const inTabs = useContext(AccessoryChannelContext) !== null;
+  return !useContext(BarHiddenContext) && inTabs;
+}
+
 /** For the tab bar: whether the screen shown has asked it away. */
 export function useTabBarHidden(): boolean {
   return useContext(BarHiddenContext);

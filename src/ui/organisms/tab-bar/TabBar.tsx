@@ -4,9 +4,9 @@ import Animated from "react-native-reanimated";
 import { useNavigation, useNavigationContainerRef } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 
-import { edgeFade } from "@/theme";
-import { BottomFade } from "@/ui/atoms/BottomFade";
-import { getFloatingNavBarBottom, getFloatingNavBarTintHeight } from "../floatingNavBar";
+import { BarFade } from "../BarFade";
+import { getBarFade } from "../bar-fade";
+import { getFloatingNavBarBottom } from "../floatingNavBar";
 import { GatheredTab } from "./GatheredTab";
 import { OpenTabs } from "./OpenTabs";
 import { TabCapsule } from "./TabCapsule";
@@ -129,7 +129,7 @@ export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
   );
   const capsuleBottom = getFloatingNavBarBottom(insets.bottom);
   // Tall enough for the raised button; held down by the lift until it rises.
-  const tintHeight = getFloatingNavBarTintHeight(capsuleBottom) + RAISE_LIFT;
+  const tintHeight = getBarFade(insets.bottom, RAISE_LIFT).height;
   const activeRoute = state.routes[state.index];
   const activeOptions = activeRoute ? descriptors[activeRoute.key]?.options : undefined;
   function pressTab(routeKey: string, isActive: boolean) {
@@ -160,15 +160,10 @@ export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
       ]}
     >
       {/* Behind it all, edge to edge: hides what scrolls under the bar —
-      solid below the capsule, fading out a little above it (or above the
-      raised button). */}
+      nearly solid below the capsule, fading out a little above it (or above
+      the raised button). The page under it draws none of its own. */}
       <Animated.View pointerEvents="none" style={[styles.tint, { height: tintHeight }, tintStyle]}>
-        <BottomFade
-          testID="tab-bar-tint"
-          height={tintHeight}
-          solidHeight={capsuleBottom + RAISE_LIFT}
-          peak={edgeFade.peak}
-        />
+        <BarFade testID="tab-bar-tint" insetBottom={insets.bottom} lift={RAISE_LIFT} />
       </Animated.View>
       {/* Beneath the tabs, so it slides up out from behind them and back. */}
       {lastBanner != null && (

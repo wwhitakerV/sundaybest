@@ -74,7 +74,7 @@ export function ScrollScreen({
 }: ScrollScreenProps) {
   return (
     <ScrollFrame {...frame}>
-      <ClearedScroll
+      <FrameScroll
         testID={frame.testID}
         {...(contentStyle && { contentStyle })}
         {...(keyboardShouldPersistTaps && { keyboardShouldPersistTaps })}
@@ -87,7 +87,7 @@ export function ScrollScreen({
         {...(fixed && { fixed })}
       >
         {children}
-      </ClearedScroll>
+      </FrameScroll>
     </ScrollFrame>
   );
 }
@@ -96,8 +96,11 @@ export function ScrollScreen({
  * The scroll itself, its content resting clear of the frame's header, dock,
  * and fades. When a verdict comes up (`feedback`), it scrolls all the way
  * down, so the answer it's about is never left behind the panel.
+ *
+ * `ScrollScreen` is the way to a page. On its own, inside a `ScrollFrame`,
+ * it's for two pages kept in one frame, each holding its own place (New Plan).
  */
-function ClearedScroll({
+export function FrameScroll({
   testID,
   children,
   contentStyle,

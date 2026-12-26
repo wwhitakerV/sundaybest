@@ -13,6 +13,7 @@ import { openedScale } from "../logic/plate-layout";
 import type { PlanetSurface } from "../logic/planet-surface";
 import type { CrossStyle } from "./draw-cross";
 import { drawEdgeLight } from "./draw-edge-light";
+import type { MistSmoke } from "../logic/mist-smoke";
 import { drawHovering, type PieceSprite } from "./draw-hovering";
 import { drawOpened } from "./draw-opened";
 import { RAY_REACH } from "./planet-rays";
@@ -110,6 +111,8 @@ export type PlanetMoment = {
   burst: number;
   now: number;
   cross: CrossEntrance;
+  /** Its mist come alive (`mistSmoke`, a finished plan's film); absent, the mist is still. */
+  smoke?: MistSmoke;
 };
 
 /** How much the shell gathers in on itself as it strains, just before it bursts, against its radius. */
@@ -190,6 +193,6 @@ export function drawPlanet(
       planet,
     );
   }
-  drawEdgeLight(canvas, cx, cy, radius, look.red, lit, moment.breath, strain, ring);
+  drawEdgeLight(canvas, cx, cy, radius, look.red, lit, moment.breath, strain, ring, moment.bin);
   canvas.restore();
 }

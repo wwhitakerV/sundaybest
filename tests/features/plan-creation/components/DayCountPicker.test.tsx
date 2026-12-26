@@ -4,7 +4,7 @@ import type { PlanLength } from "@/types/domain";
 import { DayCountPicker } from "@/features/plan-creation/components/DayCountPicker";
 import { lightTheme } from "@/theme/tokens";
 
-const CHIP = { width: 44, height: 57 };
+const CHIP = { width: 44, height: 44 };
 
 async function renderPicker(
   value: PlanLength = 3,
@@ -32,19 +32,18 @@ describe("DayCountPicker", () => {
     expect(onChange).toHaveBeenCalledWith(5);
   });
 
-  it("gives every chip the same thin card edge, picked or not", async () => {
+  it("sets its lengths as plain numbers, under its name and when the plan ends", async () => {
     await renderPicker(3);
 
+    expect(screen.getByText("LENGTH")).toBeVisible();
+    expect(screen.getByText("3 DAYS · ENDS WEDNESDAY")).toBeVisible();
     for (const days of [1, 3, 7]) {
-      expect(screen.getByTestId(`days-${days}`)).toHaveStyle({
-        borderWidth: 1,
-        borderColor: lightTheme.colors.containerBorder,
-      });
+      expect(screen.getByTestId(`days-${days}`)).not.toHaveStyle({ borderWidth: 1 });
     }
   });
 
-  describe("the outline", () => {
-    it("isn't drawn until the chips are measured", async () => {
+  describe("the ring", () => {
+    it("isn't drawn until the numbers are measured", async () => {
       await renderPicker(3);
 
       expect(screen.queryByTestId("days-outline")).toBeNull();
@@ -57,6 +56,7 @@ describe("DayCountPicker", () => {
 
       const outline = screen.getByTestId("days-outline");
       expect(outline).toHaveStyle({
+        borderRadius: 22,
         borderColor: lightTheme.colors.text,
         transform: [{ translateX: 100 }],
       });

@@ -1,4 +1,6 @@
 import type { ApiPlanSearchResult, ApiPlanSummary } from "@/core/api/contracts";
+import { normalizeSearch } from "@/utils/search/normalizeSearch";
+import { splitMatches, type MatchPart } from "@/utils/search/splitMatches";
 import { describeApiLibraryPlan } from "./api-plan-wording";
 
 /** How long the words must hold still before they're searched. */
@@ -10,14 +12,6 @@ export const PLANS_SEARCH_AT = 2;
 /** Where a search stands: nothing typed, out, answered (with rows or none), or failed. */
 export type PlanSearchStatus = "idle" | "searching" | "ready" | "empty" | "error";
 
-/** A run of a title, and whether it's the words searched. */
-export type MatchPart = { text: string; match: boolean };
-
-/** Lower case, spaces collapsed: the words as the server compares them. */
-export function normalizePlanSearch(words: string): string {
-  return words.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
 /**
  * The rows of an earlier answer that still match the words typed since — by
  * their title or where they matched — so they stay put while the new search
@@ -27,36 +21,11 @@ export function keepStillMatching(
   results: readonly ApiPlanSearchResult[],
   words: string,
 ): readonly ApiPlanSearchResult[] {
-  const needle = normalizePlanSearch(words);
+  const needle = normalizeSearch(words);
   return results.filter(
     ({ plan, matched }) =>
-      normalizePlanSearch(plan.title).includes(needle) ||
-      normalizePlanSearch(matched).includes(needle),
+      normalizeSearch(plan.title).includes(needle) || normalizeSearch(matched).includes(needle),
   );
-}
-
-/** A title cut into runs, each marked whether it's the words searched — every place they appear, in any case. */
-export function splitMatches(title: string, words: string): MatchPart[] {
-  const needle = normalizePlanSearch(words);
-  const haystack = title.toLowerCase();
-  // A letter whose lower case is longer would shift every run after it: leave the title whole.
-  if (needle.length === 0 || haystack.length !== title.length) {
-    return [{ text: title, match: false }];
-  }
-
-  const parts: MatchPart[] = [];
-  let from = 0;
-  for (
-    let at = haystack.indexOf(needle);
-    at !== -1;
-    at = haystack.indexOf(needle, at + needle.length)
-  ) {
-    if (at > from) parts.push({ text: title.slice(from, at), match: false });
-    parts.push({ text: title.slice(at, at + needle.length), match: true });
-    from = at + needle.length;
-  }
-  if (from < title.length) parts.push({ text: title.slice(from), match: false });
-  return parts;
 }
 
 /**
@@ -72,7 +41,7 @@ export function describeResultDetail(
 ): MatchPart[] {
   const look = describeApiLibraryPlan(plan);
   const standing = plan.status === "active" ? look.detail : look.status;
-  const titleMatched = normalizePlanSearch(plan.title).includes(normalizePlanSearch(words));
+  const titleMatched = normalizeSearch(plan.title).includes(normalizeSearch(words));
   const source = titleMatched ? plan.sermon.church : matched;
   return source
     ? [...splitMatches(source, words), { text: ` · ${standing}`, match: false }]

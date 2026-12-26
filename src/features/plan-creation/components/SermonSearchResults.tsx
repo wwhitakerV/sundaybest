@@ -10,8 +10,7 @@ export type SermonSearchResultsProps = {
   query: string;
   results: readonly SermonSearchResultData[];
   status: SermonSearchStatus;
-  selectedId: string | null;
-  onSelect: (result: SermonSearchResultData) => void;
+  onOpen: (result: SermonSearchResultData) => void;
   testID: string;
 };
 
@@ -26,8 +25,7 @@ export function SermonSearchResults({
   query,
   results,
   status,
-  selectedId,
-  onSelect,
+  onOpen,
   testID,
 }: SermonSearchResultsProps) {
   const trimmed = query.trim();
@@ -36,7 +34,7 @@ export function SermonSearchResults({
 
   if (trimmed.length < SERMON_SEARCH_MIN_CHARACTERS) {
     return (
-      <SFProBody testID={`${testID}-hint`} tone="textMuted" style={styles.message}>
+      <SFProBody testID={`${testID}-hint`} tone="textSupporting" style={styles.message}>
         Keep typing to search.
       </SFProBody>
     );
@@ -48,14 +46,15 @@ export function SermonSearchResults({
    */
   if (results.length > 0) {
     return (
-      <View testID={testID} accessibilityRole="radiogroup" style={styles.results}>
-        {results.map((result) => (
+      <View testID={testID}>
+        {results.map((result, index) => (
           <SermonSearchResult
             key={result.id}
             testID={`${testID}-${result.id}`}
             result={result}
-            selected={selectedId === result.id}
-            onPress={() => onSelect(result)}
+            query={query}
+            last={index === results.length - 1}
+            onPress={() => onOpen(result)}
           />
         ))}
       </View>
@@ -73,8 +72,8 @@ export function SermonSearchResults({
   if (status === "error") {
     return (
       <View testID={`${testID}-error`} style={styles.empty}>
-        <SFProBody variant="listItem">Search unavailable</SFProBody>
-        <SFProBody tone="textMuted">Try again in a moment.</SFProBody>
+        <SFProBody variant="bodyStrong">Search unavailable</SFProBody>
+        <SFProBody tone="textSupporting">Try again in a moment.</SFProBody>
       </View>
     );
   }
@@ -82,8 +81,8 @@ export function SermonSearchResults({
   if (status === "ready") {
     return (
       <View testID={`${testID}-empty`} style={styles.empty}>
-        <SFProBody variant="listItem">No sermons found</SFProBody>
-        <SFProBody tone="textMuted">Try a different pastor, church, or title.</SFProBody>
+        <SFProBody variant="bodyStrong">No sermons found</SFProBody>
+        <SFProBody tone="textSupporting">Try a different pastor, church, or title.</SFProBody>
       </View>
     );
   }
@@ -94,15 +93,9 @@ export function SermonSearchResults({
 const styles = StyleSheet.create({
   message: {
     marginTop: space[4],
-    marginLeft: space[6],
   },
   empty: {
     gap: space[4],
     paddingTop: space[8],
-    paddingHorizontal: space[6],
-  },
-  results: {
-    marginTop: space[4],
-    gap: space[10],
   },
 });

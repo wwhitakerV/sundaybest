@@ -193,6 +193,22 @@ describe("navigation", () => {
   );
 
   it(
+    "opens the featured plan's story over Progress from Your story, never leaving Progress",
+    async () => {
+      const view = await openApp();
+
+      await fireEvent.press(screen.getByTestId("tab-progress"));
+      await fireEvent.press(await screen.findByTestId("progress-plan-explore"));
+      expect(await screen.findByTestId("what-you-covered")).toBeOnTheScreen();
+      expect(view.getPathname()).toBe("/progress");
+
+      await fireEvent.press(await screen.findByTestId("film-close-button"));
+      expect(view.getPathname()).toBe("/progress");
+    },
+    LONG_FLOW_TIMEOUT_MS,
+  );
+
+  it(
     "round-trips a Settings subpage back to Settings, from its tab",
     async () => {
       const view = await openApp();

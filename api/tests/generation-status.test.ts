@@ -17,8 +17,9 @@ test("each step runs under its own status, and progress only moves forward to 10
   try {
     const seen: Array<{ step: string; status: string; progress: number }> = [];
     harness.flags.onOpenAiCall = async (step) => {
-      // The sermon's title is found alongside the build, under no status of its own.
-      if (step === "sundaybest_title") return;
+      // The sermon's title is found alongside the build, its faith checked while Scripture is found,
+      // and its story told once it's ready: none has a status of its own.
+      if (step === "sundaybest_title" || step === "sundaybest_story" || step === "sundaybest_faith") return;
       const [row] = (await harness.pg.query<{ status: string; progress: number }>("select status, progress from plan_generations order by created_at desc limit 1")).rows;
       seen.push({ step, status: row!.status, progress: row!.progress });
     };

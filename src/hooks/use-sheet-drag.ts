@@ -18,7 +18,13 @@ const START = 8;
  * (`onClose`, as a tap above it is); otherwise it springs back. `drag` is how far down it's been pulled, in points; reset
  * each time it's shown again.
  */
-export function useSheetDrag(visible: boolean, height: number, onClose: () => void) {
+export function useSheetDrag(
+  visible: boolean,
+  height: number,
+  onClose: () => void,
+  /** As a finger comes down on it, and lifts: for what holds while it's touched (a film). Worklets. */
+  hold?: { onHold: () => void; onRelease: () => void },
+) {
   const drag = useSharedValue(0);
 
   useEffect(() => {
@@ -27,6 +33,12 @@ export function useSheetDrag(visible: boolean, height: number, onClose: () => vo
 
   const gesture = Gesture.Pan()
     .activeOffsetY([-START, START])
+    .onBegin(() => {
+      hold?.onHold();
+    })
+    .onFinalize(() => {
+      hold?.onRelease();
+    })
     .onUpdate((event) => {
       drag.set(event.translationY > 0 ? event.translationY : event.translationY * RESIST);
     })

@@ -49,8 +49,10 @@ export function drawHovering(
   "worklet";
   const { now, bin } = moment;
   const cross = () => drawCross(canvas, cx, cy, r * CROSS_HEIGHT, look, bin, moment.cross);
-  drawMist(canvas, cx, cy, r * MIST_REACH, look.mistImage, 1);
+  const live = moment.smoke && { smoke: moment.smoke, shader: look.mist };
+  drawMist(canvas, cx, cy, r * MIST_REACH, look.mistImage, 1, bin, live);
   const paint = Skia.Paint();
+  bin.push(paint);
   let crossed = false;
   for (const sprite of sprites) {
     if (!crossed && sprite.z >= 0) {

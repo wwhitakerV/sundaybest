@@ -20,6 +20,8 @@ export const apiQueryKeys = {
   /** A search of the reader's plans, by its words — beside the plans, not under them. */
   planSearch: (query: string) => ["api", "plan-search", query] as const,
   sermonSearch: (query: string) => ["api", "sermons", "search", query] as const,
+  /** New Plan's landing: what others search, and the sermons built most lately. */
+  sermonDiscover: ["api", "sermons", "discover"] as const,
   plan: (planId: string) => ["api", "plans", planId] as const,
   /** The reader's builds not yet dismissed: what the generation bar shows. */
   currentGenerations: ["api", "plan-generations", "current"] as const,
@@ -60,6 +62,7 @@ const IN_READER_TRANSLATION: Record<keyof typeof apiQueryKeys, KeyShape | false>
   quickChecks: false,
   planSearch: false,
   sermonSearch: false,
+  sermonDiscover: false,
   plan: false,
   currentGenerations: false,
   /** The day's passage, verse by verse. */

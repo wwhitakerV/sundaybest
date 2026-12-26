@@ -66,7 +66,7 @@ or flight; the bar simply fades in. The previous hero is in
 face's italic and its reference — no card, no actions); at the foot, under the
 thumb, "Turn a sermon into daily study.", how ("Search for it by name, or paste
 its link."), a field that's a button (`SermonFieldButton`, the app's search
-pill) opening New Plan with its keyboard up, and "Try a sample instead" as a
+pill) opening New Plan on its gallery, and "Try a sample instead" as a
 quiet link when there's a sample. No hero, no verse card. The tab bar leaves
 out its plus meanwhile (`useHideTabBarFab`), and the tabs take its room —
 the plus arrives with the first plan. It never guesses when the sermon was

@@ -10,8 +10,7 @@ describe("SermonSearchResults", () => {
         query={query}
         results={[]}
         status="idle"
-        selectedId={null}
-        onSelect={jest.fn()}
+        onOpen={jest.fn()}
       />,
     );
 
@@ -26,8 +25,7 @@ describe("SermonSearchResults", () => {
         query="zzz"
         results={[]}
         status="ready"
-        selectedId={null}
-        onSelect={jest.fn()}
+        onOpen={jest.fn()}
       />,
     );
 

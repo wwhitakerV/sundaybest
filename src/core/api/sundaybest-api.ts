@@ -15,6 +15,7 @@ import {
   resolveSermonRequestSchema,
   resolveSermonResponseSchema,
   searchSermonsResponseSchema,
+  discoverSermonsResponseSchema,
   progressResponseSchema,
   weekResponseSchema,
   weeksResponseSchema,
@@ -100,6 +101,9 @@ export function createSundayBestApi(client: ApiClient) {
     },
 
     sermons: {
+      /** New Plan's landing: trending searches and popular sermons (ADR 0061). */
+      discover: () =>
+        client.request({ path: "/v1/sermons/discover", schema: discoverSermonsResponseSchema }),
       search: (query: string, limit = 10) =>
         client.request({
           path: `/v1/sermons/search?q=${encodeURIComponent(query)}&limit=${limit}`,

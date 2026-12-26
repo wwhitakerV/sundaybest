@@ -6,7 +6,7 @@ import { PAGE_INSET } from "@/ui/organisms/Screen";
 import type { ShelfPlan } from "../logic/plan-feature";
 
 /** A plan's thumbnail on the shelf: small, 16:9 — its artwork alone. */
-const THUMB_WIDTH = 92;
+const THUMB_WIDTH = 80;
 /** How far the outline round the plan shown reaches past its artwork. */
 const REACH = frameReach("picked");
 /** The shelf's height: its thumbnails and their outline. Kept even when it isn't shown, so the plan below never moves. */

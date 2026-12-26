@@ -109,6 +109,32 @@ describe("Button", () => {
   });
 });
 
+describe("Button off", () => {
+  it("is a solid grey, its words white, so nothing behind shows through", async () => {
+    await render(<Button testID="a-button" label="Send" disabled onPress={() => undefined} />);
+
+    const button = screen.getByTestId("a-button");
+    expect(button).toHaveStyle({ backgroundColor: lightTheme.colors.controlPrimaryOff });
+    expect(button).not.toHaveStyle({ opacity: 0.5 });
+    expect(screen.getByText("Send")).toHaveStyle({ color: lightTheme.colors.onControlPrimary });
+  });
+
+  it.each(["soft", "secondary"] as const)("greys a %s button's words", async (variant) => {
+    await render(
+      <Button
+        testID="a-button"
+        label="Send"
+        variant={variant}
+        disabled
+        onPress={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("a-button")).not.toHaveStyle({ opacity: 0.5 });
+    expect(screen.getByText("Send")).toHaveStyle({ color: lightTheme.colors.controlPrimaryOff });
+  });
+});
+
 describe("Button loading", () => {
   async function loadingButton(onPress = () => undefined) {
     return render(<Button testID="a-button" label="Get started" loading onPress={onPress} />);

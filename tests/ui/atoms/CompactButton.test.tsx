@@ -71,6 +71,15 @@ describe("CompactButton", () => {
     expect(screen.getByText("Go")).toHaveStyle({ color: "#FFFFFF" });
   });
 
+  it("is plain words in ink, with no fill, under something it captions", async () => {
+    await render(
+      <CompactButton testID="a-compact" label="Go" tone="plain" onPress={() => undefined} />,
+    );
+
+    expect(screen.getByTestId("a-compact")).toHaveStyle({ backgroundColor: "transparent" });
+    expect(screen.getByText("Go")).toHaveStyle({ color: lightTheme.colors.text });
+  });
+
   it("calls onPress when pressed", async () => {
     const onPress = jest.fn();
     await render(<CompactButton testID="a-compact" label="Go" tone="light" onPress={onPress} />);

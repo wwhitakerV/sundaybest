@@ -10,17 +10,29 @@ import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reani
 
 import { space } from "@/theme";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
+import type { PlanetPlace } from "../hooks/planet-place";
 import type { PlanPlanet } from "../hooks/use-plan-planet";
 import { openingPose } from "../logic/opening-pose";
 import { PLANET_WHITENESS } from "../logic/planet-surface";
 import { spreadFor } from "../logic/plate-layout";
+import { measurePlace } from "./measure-place";
 import { PlanObject } from "./PlanObject";
+import { PlanetPress } from "./PlanetPress";
 import type { PlanetFinale } from "./plan-object-props";
+import type { MistSmoke } from "../logic/mist-smoke";
 
 /** The planet at its widest, of the page's width: room left at its sides for its shadow. */
 const OBJECT_MOST = 0.92;
 /** The room above and below the disc. */
 const OBJECT_AIR = space[16];
+/**
+ * A whole planet on Progress, drawn this much larger and set this much lower:
+ * Your story under it is plain words now, needing less clear air than the
+ * pill did, so the disc takes some of it. One broken open keeps its size, its
+ * pieces needing the page's spare width.
+ */
+const UNBROKEN_GROW = 6;
+const UNBROKEN_DROP = 6;
 
 /**
  * A finish page's opening (`useFinishIntro`): `rise` (0–1), the planet
@@ -48,8 +60,20 @@ export type PlanetRoomProps = {
   most?: number;
   /** Out of view: its turn stops where it is, so nothing's drawn while no one sees it. */
   paused?: boolean;
+  /** Told where its room sits on the screen, once it's laid out: "What you covered" draws its planet there. */
+  onPlace?: (place: PlanetPlace) => void;
   /** Its place in the page's layout: it takes what's left (`flex: 1`) unless told otherwise. */
   style?: StyleProp<ViewStyle>;
+  /** Its room's height when it's known before it's laid out: drawn on the first frame, not the second. */
+  knownHeight?: number;
+  /** Whole, it's drawn `UNBROKEN_GROW` larger and `UNBROKEN_DROP` lower (Progress's). */
+  growUnbroken?: boolean;
+  /** How many times its own speed it turns (Progress's planet spinning as its film opens). */
+  speed?: SharedValue<number>;
+  /** Its mist come alive, moving like smoke (Progress's finished plan as its film opens). */
+  smoke?: SharedValue<MistSmoke>;
+  /** A tap on the planet itself (Progress's: it opens its film). Hidden from VoiceOver: there's a button for it. */
+  onPress?: () => void;
   testID: string;
 };
 
@@ -70,16 +94,24 @@ export function PlanetRoom({
   intro,
   most = OBJECT_MOST,
   paused = false,
+  onPlace,
   style,
+  knownHeight = 0,
+  growUnbroken = false,
+  speed,
+  smoke,
+  onPress,
   testID,
 }: PlanetRoomProps) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const pageWidth = screenWidth - PAGE_INSET * 2;
-  const [room, setRoom] = useState(0);
+  const [room, setRoom] = useState(Math.floor(knownHeight));
   // How far the room's middle is from the screen's: where the planet starts, on a finish page.
   const [away, setAway] = useState({ x: 0, y: 0 });
   const box = useRef<View>(null);
-  const size = Math.max(0, Math.floor(Math.min(pageWidth * most, room - OBJECT_AIR * 2)));
+  const grows = growUnbroken && (planet?.opened ?? 0) === 0;
+  const fitted = Math.max(0, Math.floor(Math.min(pageWidth * most, room - OBJECT_AIR * 2)));
+  const size = fitted > 0 && grows ? fitted + UNBROKEN_GROW : fitted;
   // At its largest in the screen's middle, then settling — unless it rises straight into its place.
   const large =
     intro && !intro.inPlace ? Math.max(size, Math.floor(pageWidth * OBJECT_MOST)) : size;
@@ -103,25 +135,33 @@ export function PlanetRoom({
       style={[styles.room, style]}
       onLayout={(event) => {
         setRoom(Math.floor(event.nativeEvent.layout.height));
-        if (!intro) return;
-        box.current?.measureInWindow((x, y, width, height) =>
-          setAway({ x: screenWidth / 2 - (x + width / 2), y: screenHeight / 2 - (y + height / 2) }),
-        );
+        if (!intro && !onPlace) return;
+        measurePlace(box.current, ({ x, y, width, height }) => {
+          onPlace?.({ x, y, width, height });
+          if (!intro) return;
+          setAway({ x: screenWidth / 2 - (x + width / 2), y: screenHeight / 2 - (y + height / 2) });
+        });
       }}
     >
       {size > 0 && planet && (
-        <Animated.View style={[styles.planet, opening]}>
-          <PlanObject
-            size={large}
-            whiteness={PLANET_WHITENESS}
-            spread={spread}
-            paused={paused}
-            {...(intro?.finale && { finale: intro.finale })}
-            {...planet}
-            // Its change waits until it's risen into place, or its page has come on screen.
-            held={(intro ? !intro.risen : false) || planet.waiting}
-          />
-        </Animated.View>
+        <PlanetPress testID={testID} onPress={onPress}>
+          <View testID={`${testID}-drop`} style={{ top: grows ? UNBROKEN_DROP : 0 }}>
+            <Animated.View style={[styles.planet, opening]}>
+              <PlanObject
+                size={large}
+                whiteness={PLANET_WHITENESS}
+                spread={spread}
+                paused={paused}
+                {...(intro?.finale && { finale: intro.finale })}
+                {...(speed && { speed })}
+                {...(smoke && { smoke })}
+                {...planet}
+                // Its change waits until it's risen into place, or its page has come on screen.
+                held={(intro ? !intro.risen : false) || planet.waiting}
+              />
+            </Animated.View>
+          </View>
+        </PlanetPress>
       )}
     </View>
   );

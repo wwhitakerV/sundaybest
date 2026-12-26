@@ -1,54 +1,63 @@
-import { Pressable, StyleSheet, View } from "react-native";
-import { MoveRight } from "lucide-react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { StyleSheet, View } from "react-native";
+import { Play } from "lucide-react-native";
 
-import { useArrowDrift } from "@/hooks/use-arrow-drift";
-import { pillHitSlop, space, useTheme } from "@/theme";
+import { space } from "@/theme";
+import { CompactButton } from "@/ui/atoms/CompactButton";
 import { SFProBody } from "@/ui/typography/SFProBody";
 
-/** The arrow beside "What you covered": the size of its words. */
-const ARROW_SIZE = 15;
-
 export type ExploreFootProps = {
-  /** "1 of 7 days explored", or "3/3 • You're finished". */
-  explored: string;
+  /** Opens the plan's film, out of its planet, as a tap on the planet does. */
   onExplore: () => void;
 };
 
 /**
- * Progress's plan's foot: how many days have been explored, and the way into
- * the week — "What you covered", its arrow drifting right and back without
- * end (`useArrowDrift`).
+ * Progress's plan's foot: the way into "What you covered" — "Your story",
+ * plain words in ink led by Play (it's something to watch), no fill: it
+ * captions the planet over it, which opens the film too. Centred under the
+ * planet, tapped at 44 however small it's drawn. The foot keeps the room one line of text
+ * takes (unseen, so it grows with the reader's text size as the line it
+ * replaced did), 2pt into the air under the planet's room, and the button
+ * floats centred on it: it takes none of the page's room, reaching as far
+ * above and below as it's taller, and is tapped there too.
  */
-export function ExploreFoot({ explored, onExplore }: ExploreFootProps) {
-  const { colors, icon } = useTheme();
-  const drift = useArrowDrift(true);
-  const nudge = useAnimatedStyle(() => ({ transform: [{ translateX: drift.get() }] }));
+export function ExploreFoot({ onExplore }: ExploreFootProps) {
   return (
-    <View style={styles.foot}>
-      <SFProBody variant="rowDetail" tone="textSupporting">
-        {explored}
-      </SFProBody>
-      {/* Set as a line, beside the one it answers: firmer, in full ink, with its arrow. */}
-      <Pressable
-        testID="progress-plan-explore"
-        accessibilityRole="button"
-        hitSlop={pillHitSlop}
-        onPress={onExplore}
-        style={styles.explore}
+    <View testID="progress-plan-explore-foot" style={styles.foot}>
+      <SFProBody
+        testID="progress-plan-explore-room"
+        variant="rowDetail"
+        style={styles.room}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
       >
-        <SFProBody variant="rowDetailStrong" tone="text">
-          What you covered
-        </SFProBody>
-        <Animated.View style={nudge}>
-          <MoveRight size={ARROW_SIZE} color={colors.text} strokeWidth={icon.strokeWidthStrong} />
-        </Animated.View>
-      </Pressable>
+        Ag
+      </SFProBody>
+      <View testID="progress-plan-explore-holder" style={styles.holder} pointerEvents="box-none">
+        <CompactButton
+          testID="progress-plan-explore"
+          label="Your story"
+          icon={Play}
+          typeset
+          tone="plain"
+          onPress={onExplore}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  foot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  explore: { flexDirection: "row", alignItems: "center", gap: space[4] },
+  // Up into the room's air under the planet.
+  foot: { marginTop: -space[2] },
+  room: { opacity: 0 },
+  // As tall as the line's room, across the page: the button centred on it, over-reaching it evenly.
+  holder: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

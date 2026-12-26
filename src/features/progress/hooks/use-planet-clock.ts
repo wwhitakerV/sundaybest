@@ -5,7 +5,8 @@ import { useFrameCallback, useSharedValue, type SharedValue } from "react-native
  * A planet's own clock (ms): it runs only while it's `moving`, so it carries
  * on from where it stopped — never jumping when Progress is seen again. Given
  * a `speed`, it runs that many times faster: a finish page's planet turning
- * quickly as its day's markings are made.
+ * quickly as its day's markings are made, or Progress's spinning as its film
+ * opens.
  */
 export function usePlanetClock(moving: boolean, speed?: SharedValue<number>): SharedValue<number> {
   const elapsed = useSharedValue(0);

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { StyleSheet } from "react-native";
 import type { LucideIcon } from "lucide-react-native";
 
@@ -24,12 +24,6 @@ export type InputFieldProps = {
   maxLength?: number;
   /** On the keyboard's return key. */
   onSubmit?: () => void;
-  /** What's in it can't be used: its edge goes amber. */
-  invalid?: boolean;
-  /** A button at its end (New Plan's Paste). */
-  end?: ReactNode;
-  /** From its end to that button. */
-  endInset?: number;
   /** The keyboard's Done (`KeyboardDone`): off where the field's own bar on the keys closes it. */
   done?: boolean;
   /** The input's; its frame is `${testID}-field`. */
@@ -38,7 +32,7 @@ export type InputFieldProps = {
 
 /**
  * A one-line field: the shared field frame — the search bar's pill, edge and
- * icon — with words typed in it, and room for a button at its end.
+ * icon — with words typed in it.
  */
 export function InputField({
   value,
@@ -53,21 +47,13 @@ export function InputField({
   textContentType,
   maxLength,
   onSubmit,
-  invalid = false,
-  end,
-  endInset,
   done = true,
   testID,
 }: InputFieldProps) {
   const doneId = useId();
 
   return (
-    <FieldFrame
-      testID={`${testID}-field`}
-      invalid={invalid}
-      {...(icon && { icon })}
-      {...(endInset !== undefined && { endInset })}
-    >
+    <FieldFrame testID={`${testID}-field`} {...(icon && { icon })}>
       <TextField
         testID={testID}
         {...(done && { inputAccessoryViewID: doneId })}
@@ -86,7 +72,6 @@ export function InputField({
         style={styles.input}
       />
       {done && <KeyboardDone nativeID={doneId} />}
-      {end}
     </FieldFrame>
   );
 }

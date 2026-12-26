@@ -175,4 +175,35 @@ export const DEVICE_MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 17,
+    name: "plan-carries",
+    async up(db) {
+      // What the reader said they'd carry from a plan, at the end of "What
+      // you covered" (ADR 0059): kept on the phone, like their reflections.
+      await db.execute(`
+        CREATE TABLE plan_carries (
+          user_id TEXT NOT NULL,
+          plan_id TEXT NOT NULL,
+          picks TEXT NOT NULL,
+          kept_at TEXT NOT NULL,
+          PRIMARY KEY (user_id, plan_id)
+        )
+      `);
+    },
+  },
+  {
+    version: 18,
+    name: "recent-sermon-searches",
+    async up(db) {
+      // New Plan's recent searches (ADR 0061): kept on the phone only, never sent anywhere.
+      await db.execute(`
+        CREATE TABLE recent_sermon_searches (
+          user_id TEXT NOT NULL PRIMARY KEY,
+          terms TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+    },
+  },
 ];

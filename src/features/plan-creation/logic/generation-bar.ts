@@ -1,4 +1,4 @@
-import type { PlanGenerationStatus } from "@/types/domain";
+import type { PlanGenerationErrorCode, PlanGenerationStatus } from "@/types/domain";
 
 /** A plan being built, or built, as the generation bar knows it. */
 export type Build = {
@@ -13,8 +13,7 @@ export type Build = {
   error: { code: BuildErrorCode; message: string } | null;
 };
 
-type BuildErrorCode =
-  "invalidLink" | "unsupportedSource" | "videoUnavailable" | "noCaptions" | "network" | "unknown";
+type BuildErrorCode = PlanGenerationErrorCode;
 
 /** A plan asked for that the server hasn't confirmed yet: still sending, or not sent. */
 export type PendingStart = { key: string; failed: boolean };
@@ -32,8 +31,11 @@ export type GenerationBarView =
       id: string | null;
       startKey: string | null;
       reason: string;
-      action: "retry" | "chooseAnother";
+      /** What can be done: try again, pick another sermon, or, while plan-making's paused, only dismiss it. */
+      action: FailedAction;
     };
+
+type FailedAction = "retry" | "chooseAnother" | "dismissOnly";
 
 /** Failures no retry can fix: the sermon itself can't be built from. */
 const UNBUILDABLE = new Set<BuildErrorCode>(["noCaptions", "unsupportedSource"]);
@@ -57,6 +59,12 @@ function failureReason(code: BuildErrorCode, message: string | undefined): strin
         ? message.replace(/([.!?])\s+/g, "$1\n")
         : "We couldn’t create this plan right now.\nPlease try again.";
   }
+}
+
+/** While plan-making's paused no other sermon would build either, so the failure is only dismissed. */
+function failedAction(code: BuildErrorCode): FailedAction {
+  if (code === "paused") return "dismissOnly";
+  return UNBUILDABLE.has(code) ? "chooseAnother" : "retry";
 }
 
 function isBuilding(build: Build): boolean {
@@ -90,7 +98,7 @@ export function getGenerationBar(
       id: newest.id,
       startKey: null,
       reason: failureReason(code, newest.error?.message),
-      action: UNBUILDABLE.has(code) ? "chooseAnother" : "retry",
+      action: failedAction(code),
     };
   }
   return { kind: "building", id: newest.id, percent: newest.progress, more: more(newest.id) };

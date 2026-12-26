@@ -130,6 +130,23 @@ describe("GenerationSheetScreen", () => {
     expect(back).not.toHaveBeenCalled();
   });
 
+  it("offers only Dismiss while plan-making is paused on this device", async () => {
+    serve([
+      aGeneration({
+        status: "failed",
+        error: {
+          code: "paused",
+          message: "Plan-making is paused on this device. You can make plans again in 3 days.",
+        },
+      }),
+    ]);
+    await render(<GenerationSheetScreen />);
+
+    expect(await screen.findByTestId("generation-sheet-dismiss")).toBeVisible();
+    expect(screen.queryByTestId("generation-sheet-retry")).toBeNull();
+    expect(screen.queryByTestId("generation-sheet-choose-another")).toBeNull();
+  });
+
   it("says why a plan couldn't be built, and builds it again", async () => {
     serve([
       aGeneration({

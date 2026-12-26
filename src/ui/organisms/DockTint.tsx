@@ -1,34 +1,34 @@
 import { StyleSheet, View } from "react-native";
 
-import { edgeFade } from "@/theme";
-import { BottomFade } from "@/ui/atoms/BottomFade";
-import { FLOATING_NAV_BAR, getFloatingNavBarTintHeight } from "./floatingNavBar";
+import { BarFade } from "./BarFade";
+import { getBarFade } from "./bar-fade";
+import { FLOATING_NAV_BAR, getFloatingNavBarBottom } from "./floatingNavBar";
 
 export type DockTintProps = {
-  /** How far the bar's pill sits above the screen's bottom edge (`getFloatingNavBarBottom`). */
-  capsuleBottom: number;
+  /** The safe area's bottom inset: the bar's pill sits where every bar's does from it. */
+  insetBottom: number;
   testID?: string;
 };
 
 /**
  * The page's fade behind a floating bar — the tab bar's, every other bar's
- * and the dock's alike: edge to edge, from the screen's bottom edge to a
- * little above the pill, solid only below the pill, so what scrolls under it
- * dissolves through the bar rather than stopping at a line.
+ * and the dock's alike (`BarFade`): edge to edge, from the screen's bottom
+ * edge to a little above the pill, so what scrolls under it dissolves
+ * through the bar rather than stopping at a line.
  *
  * Place it first inside the bar's own box (in from the sides by
  * `sideMargin`, its bottom at the pill's bottom); it reaches out from there.
  */
-export function DockTint({ capsuleBottom, testID }: DockTintProps) {
-  const height = getFloatingNavBarTintHeight(capsuleBottom);
+export function DockTint({ insetBottom, testID }: DockTintProps) {
+  const { height } = getBarFade(insetBottom);
 
   return (
     <View
       {...(testID && { testID })}
       pointerEvents="none"
-      style={[styles.tint, { bottom: -capsuleBottom, height }]}
+      style={[styles.tint, { bottom: -getFloatingNavBarBottom(insetBottom), height }]}
     >
-      <BottomFade height={height} solidHeight={capsuleBottom} peak={edgeFade.peak} />
+      <BarFade insetBottom={insetBottom} />
     </View>
   );
 }

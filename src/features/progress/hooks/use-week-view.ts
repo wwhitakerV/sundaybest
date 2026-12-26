@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { useWeekQuery } from "@/core/api/reader-queries";
+import { useQuickChecksQuery, useWeekQuery } from "@/core/api/reader-queries";
 import { flags } from "@/core/config/flags";
 import { selectionFeedback, tapFeedback } from "@/core/haptics/haptics";
 import { useReflectionTotal } from "@/core/storage/reflection-answer-queries";
@@ -16,11 +16,8 @@ import {
   describePanel,
   describeRange,
   describeSource,
-  describeQuickCheck,
   describeTitle,
   describeWeekTile,
-  describeWord,
-  describeWords,
   focusOnPlan,
   openingDay,
   openingPassage,
@@ -34,6 +31,10 @@ import {
   type PickerPreview,
 } from "../logic/week-picker-preview";
 import { parseProgressParams, weeksHref } from "../logic/progress-route";
+import { describeTotals } from "../logic/totals";
+
+/** Over Progress's rows: they count every plan, not the one shown above them. */
+const TOTALS_HEADING = "PROGRESS TOTALS";
 
 type Selection = { weekStart: string; date: string; passage: number };
 /** A plan to open a week on, picked from the full-screen weeks. */
@@ -68,6 +69,7 @@ export function useWeekView() {
   }
   const query = useWeekQuery(weekStart);
   const totalQuery = useReflectionTotal();
+  const quickChecksQuery = useQuickChecksQuery();
   const week = query.data;
 
   // Each week opens on its own day — or on the plan it was picked for — until the reader picks one.
@@ -137,15 +139,15 @@ export function useWeekView() {
     passageIndex,
     rows: week
       ? {
-          word:
-            week.summary.passageCount > 0
-              ? describeWord(week.summary.passageCount, week.summary.bookCount)
-              : null,
-          words: describeWords(totalQuery.data ?? 0),
-          quickCheck:
-            week.summary.right + week.summary.missed > 0
-              ? describeQuickCheck(week.summary.right, week.summary.missed)
-              : null,
+          ...describeTotals({
+            passages: week.summary.passageCount,
+            books: week.summary.bookCount,
+            reflections: totalQuery.data ?? 0,
+            quickChecks: quickChecksQuery.data?.quickChecks.length ?? 0,
+            right: week.summary.right,
+            missed: week.summary.missed,
+          }),
+          heading: TOTALS_HEADING,
           onOpenWord: () => router.push("/progress/word"),
           onOpenWords: () => router.push("/progress/words"),
           onOpenQuickCheck: () => router.push("/progress/quick-check"),

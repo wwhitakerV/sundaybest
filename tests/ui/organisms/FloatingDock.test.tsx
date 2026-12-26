@@ -2,7 +2,6 @@ import { Text } from "react-native";
 import { render, screen } from "@tests/helpers/render";
 import { gradientStopOpacities, type HostElement } from "@tests/helpers/host-elements";
 
-import { edgeFade } from "@/theme";
 import { FloatingDock } from "@/ui/organisms/FloatingDock";
 import {
   FLOATING_NAV_BAR,
@@ -53,10 +52,10 @@ describe("FloatingDock", () => {
     });
   });
 
-  it("tints behind its pill at the edges' lighter peak, never fully opaque", async () => {
+  it("is nearly solid beneath its pill, never fully opaque", async () => {
     await renderDock();
 
     const tint = screen.getByTestId("a-dock-tint", { includeHiddenElements: true });
-    expect(Math.max(...stopOpacities(tint))).toBe(edgeFade.peak);
+    expect(Math.max(...stopOpacities(tint))).toBeCloseTo(0.98, 2);
   });
 });

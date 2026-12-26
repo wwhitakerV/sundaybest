@@ -3,21 +3,16 @@ import { render, screen, fireEvent } from "@tests/helpers/render";
 import { QuickCheckToggle } from "@/features/plan-creation/components/QuickCheckToggle";
 
 describe("QuickCheckToggle", () => {
-  it("offers the Quick Check as the app's own toggle, on or off", async () => {
+  it("is a ruled section that says what it adds, with the app's own toggle", async () => {
     await render(<QuickCheckToggle testID="a-toggle" value onChange={() => undefined} />);
 
-    expect(screen.getByText("Add a quick check quiz")).toBeVisible();
+    expect(screen.getByText("QUICK CHECK")).toBeVisible();
+    expect(screen.getByText("A short quiz after each day’s study.")).toBeVisible();
     expect(screen.getByTestId("a-toggle")).toHaveProp("accessibilityRole", "switch");
     expect(screen.getByTestId("a-toggle")).toHaveProp("accessibilityState", {
       checked: true,
       disabled: false,
     });
-  });
-
-  it("sits on a list card, as a row: 24 corners", async () => {
-    await render(<QuickCheckToggle testID="a-toggle" value onChange={() => undefined} />);
-
-    expect(screen.getByTestId("a-toggle-card")).toHaveStyle({ borderRadius: 24 });
   });
 
   it("turns the Quick Check off when pressed while on", async () => {

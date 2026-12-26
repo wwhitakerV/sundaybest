@@ -56,7 +56,7 @@ function drawOrnate(
   art: SkImage,
   tint: SkColor,
   strength: number,
-  bin: { dispose: () => void }[] | undefined,
+  bin: { dispose: () => void }[],
 ): void {
   "worklet";
   if (!CROSS) return;
@@ -78,7 +78,7 @@ function drawOrnate(
     [tint[0] ?? 1, tint[1] ?? 0, tint[2] ?? 0, strength],
     [artShader],
   );
-  bin?.push(artShader, shader, paint);
+  bin.push(place, artShader, shader, paint);
   paint.setShader(shader);
   canvas.drawRect(Skia.XYWHRect(left, top, width, height), paint);
 }
@@ -95,6 +95,7 @@ function drawLatin(
   height: number,
   tint: SkColor,
   strength: number,
+  bin: { dispose: () => void }[],
 ): void {
   "worklet";
   const stem = height * 0.06;
@@ -139,16 +140,17 @@ function drawLatin(
     return c;
   };
   const paint = Skia.Paint();
-  paint.setShader(
-    Skia.Shader.MakeLinearGradient(
-      { x: cx - arm, y: top },
-      { x: cx + arm, y: bottom },
-      [shade(1.05, 0.22), shade(1, 0), shade(0.62, 0)],
-      [0, 0.45, 1],
-      TileMode.Clamp,
-    ),
+  const satin = Skia.Shader.MakeLinearGradient(
+    { x: cx - arm, y: top },
+    { x: cx + arm, y: bottom },
+    [shade(1.05, 0.22), shade(1, 0), shade(0.62, 0)],
+    [0, 0.45, 1],
+    TileMode.Clamp,
   );
-  canvas.drawPath(path.detach(), paint);
+  const outline = path.detach();
+  bin.push(path, outline, satin, paint);
+  paint.setShader(satin);
+  canvas.drawPath(outline, paint);
 }
 
 /** What the cross is drawn from: which one, the ornate one's art, and its red. */
@@ -167,7 +169,7 @@ export function drawCross(
   cy: number,
   height: number,
   look: CrossLook,
-  bin?: { dispose: () => void }[],
+  bin: { dispose: () => void }[],
   entrance?: CrossEntrance,
 ): void {
   "worklet";
@@ -177,6 +179,6 @@ export function drawCross(
   canvas.save();
   canvas.translate(cx, cy + lift);
   if (style === "ornate" && art) drawOrnate(canvas, 0, 0, height, art, tint, fade, bin);
-  else drawLatin(canvas, 0, 0, height, tint, fade);
+  else drawLatin(canvas, 0, 0, height, tint, fade, bin);
   canvas.restore();
 }

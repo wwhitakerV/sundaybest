@@ -5,9 +5,12 @@ import {
   type SkColor,
   type SkImage,
   type SkRuntimeEffect,
+  type SkShader,
 } from "@shopify/react-native-skia";
 
+import type { MistSmoke } from "../logic/mist-smoke";
 import { MIST_SIZE, MIST_SKSL } from "./mist";
+import { drawSmokingMist } from "./mist-smoke-effect";
 
 /**
  * The light within the broken shell: not a smooth disc but a cloud — wide,
@@ -58,7 +61,13 @@ export function makeMist(tint: SkColor, seed: number): SkImage | null {
   return image;
 }
 
-/** The mist drawn round (`cx`, `cy`), `reach` from its middle to its edge's reach, as strong as the shell has opened (`strength`, 0–1). */
+/**
+ * The mist drawn round (`cx`, `cy`), `reach` from its middle to its edge's
+ * reach, as strong as the shell has opened (`strength`, 0–1): its still
+ * image — or, as far as it's come alive (`live.smoke`'s `blend`), that same
+ * image moving like smoke (`drawSmokingMist`, from its shader), the one
+ * fading into the other.
+ */
 export function drawMist(
   canvas: SkCanvas,
   cx: number,
@@ -66,11 +75,19 @@ export function drawMist(
   reach: number,
   image: SkImage,
   strength: number,
+  bin: { dispose: () => void }[],
+  live?: { smoke: MistSmoke; shader: SkShader },
 ): void {
   "worklet";
   if (strength <= 0) return;
+  const blend = live ? Math.min(1, Math.max(0, live.smoke.blend)) : 0;
+  if (live && blend > 0) {
+    drawSmokingMist(canvas, { cx, cy, reach }, live.shader, live.smoke, strength * blend, bin);
+  }
+  if (blend >= 1) return;
   const paint = Skia.Paint();
-  paint.setAlphaf(Math.min(1, strength));
+  bin.push(paint);
+  paint.setAlphaf(Math.min(1, strength) * (1 - blend));
   paint.setBlendMode(BlendMode.SrcOver);
   const across = reach * 3;
   canvas.drawImageRect(

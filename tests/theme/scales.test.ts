@@ -45,8 +45,8 @@ describe("radius", () => {
 });
 
 describe("iconSize", () => {
-  it("names the sizes a row's icons are drawn at", () => {
-    expect(iconSize).toEqual({ row: 20, chevron: 18, pillChevron: 14 });
+  it("names the sizes icons are drawn at", () => {
+    expect(iconSize).toEqual({ row: 20, chevron: 18, pillChevron: 14, fieldAction: 18 });
   });
 });
 

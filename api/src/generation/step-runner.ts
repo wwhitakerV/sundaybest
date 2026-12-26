@@ -6,7 +6,7 @@ import type { GenerationUsage } from "../providers/plan-generation-provider.js";
 import type { SermonInventory } from "./stages/outline.js";
 import { reasoningFor, type ReasoningEffort } from "./reasoning.js";
 
-export type StageKind = "outline" | "day" | "quiz" | "title";
+export type StageKind = "outline" | "day" | "quiz" | "title" | "story" | "faith";
 
 export interface StageRequest {
   /** "plan", "day 3", "quiz 3": names the call in the attempt log. */

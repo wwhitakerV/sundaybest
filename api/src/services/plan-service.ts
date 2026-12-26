@@ -17,7 +17,7 @@ import {
   sermonSources,
   userPlanEnrollments,
 } from "../db/schema.js";
-import { planAboutSchema } from "../contracts/plans.js";
+import { planAboutSchema, planStorySchema } from "../contracts/plans.js";
 import { addCalendarDays, localDateInTimeZone } from "../domain/time.js";
 import { AppError } from "../http/errors.js";
 import { loadAlongside, scriptureReferenceForApi } from "./day-scriptures.js";
@@ -311,7 +311,14 @@ export function createPlanService(db: Database) {
     const built = await buildPlan(userId, base, timezone);
     // Stored JSON is untrusted on read; a malformed value hides the section rather than failing the plan.
     const about = planAboutSchema.safeParse(base.plan.about);
-    return { ...built.summary, about: about.success ? about.data : null, days: built.days };
+    // Stored JSON is untrusted: a story that doesn't parse is sent as none, never a failed request.
+    const story = planStorySchema.safeParse(base.plan.story);
+    return {
+      ...built.summary,
+      about: about.success ? about.data : null,
+      story: story.success ? story.data : null,
+      days: built.days,
+    };
   }
 
   return {

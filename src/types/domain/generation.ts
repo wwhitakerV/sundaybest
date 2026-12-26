@@ -18,7 +18,13 @@ export type PlanGenerationStatus =
 
 /** Why building a plan failed. */
 export type PlanGenerationErrorCode =
-  "invalidLink" | "unsupportedSource" | "videoUnavailable" | "noCaptions" | "network" | "unknown";
+  | "invalidLink"
+  | "unsupportedSource"
+  | "videoUnavailable"
+  | "noCaptions"
+  | "network"
+  | "paused"
+  | "unknown";
 
 export type PlanGenerationError = {
   code: PlanGenerationErrorCode;

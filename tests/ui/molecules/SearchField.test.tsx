@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import { fireEvent, render, screen } from "@tests/helpers/render";
 
 import { lightTheme } from "@/theme/tokens";
@@ -41,13 +42,22 @@ describe("SearchField", () => {
     expect(onChange).toHaveBeenCalledWith("");
   });
 
-  it("clears with the caller's own clear when it has one (New Plan resets its results too)", async () => {
-    const onClear = jest.fn();
-    const { onChange } = await renderField({ value: "hope", onClear });
+  it("holds the caller's button at its end while it's empty (New Plan's Paste)", async () => {
+    await renderField({ emptyEnd: <View testID="paste" /> });
 
-    await fireEvent.press(screen.getByTestId("search-clear"));
+    expect(screen.getByTestId("paste")).toBeOnTheScreen();
+  });
 
-    expect(onClear).toHaveBeenCalledTimes(1);
-    expect(onChange).not.toHaveBeenCalled();
+  it("swaps that button for its clear once something's typed", async () => {
+    await renderField({ value: "grace", emptyEnd: <View testID="paste" /> });
+
+    expect(screen.queryByTestId("paste")).toBeNull();
+    expect(screen.getByTestId("search-clear")).toBeVisible();
+  });
+
+  it("turns its edge amber when what's in it can't be used", async () => {
+    await renderField({ value: "https://vimeo.com/1", invalid: true });
+
+    expect(screen.getByTestId("search-field")).toHaveStyle({ borderColor: colors.incorrect });
   });
 });

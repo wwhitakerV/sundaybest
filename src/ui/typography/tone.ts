@@ -12,6 +12,8 @@ export type Tone = Extract<
   | "accent"
   | "onAccent"
   | "onControlPrimary"
+  | "controlPrimaryOff"
+  | "controlFloatingOff"
   | "onControlPrimaryMuted"
   | "success"
   | "onSuccess"

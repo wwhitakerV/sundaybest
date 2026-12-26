@@ -3,9 +3,10 @@
  * Deep imports such as `@/entities/plan/ui/Thing` are blocked by lint.
  */
 export { getHeroPalette } from "./logic/hero-palette";
-export { getPlanEndsLine } from "./logic/plan-ends-line";
+export { describePlanLength } from "./logic/plan-length";
 export { formatDay, formatDayOfTotal, formatPlanLength } from "./logic/plan-wording";
 export { describePlanHero } from "./logic/plan-hero";
+export { planGathered } from "./logic/plan-gathered";
 export {
   STUDY_TRANSLATION_HREF,
   NEW_PLAN_HREF,

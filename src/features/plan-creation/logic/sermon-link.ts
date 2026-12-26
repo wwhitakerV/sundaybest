@@ -1,4 +1,10 @@
 /** Whether a pasted link can be used: the link to use, or why not. */
+/** Said when Paste finds no link: that there isn't one, and how to get it. */
+export const NO_LINK_TO_PASTE = {
+  title: "No link to paste yet",
+  steps: ["Open the sermon in YouTube", "Tap Share, then Copy link", "Come back and tap Paste"],
+} as const;
+
 export type LinkCheck = { valid: true; url: string } | { valid: false; message: string };
 
 const EMPTY_MESSAGE = "Paste a link to a sermon video.";
@@ -28,8 +34,33 @@ export function checkSermonLink(input: string): LinkCheck {
   return youtube ? { valid: true, url } : { valid: false, message: UNSUPPORTED_MESSAGE };
 }
 
-/** A link cut down to its last part for the preview row: `…/watch?v=Qm81xRz4`. */
-export function shortenLink(url: string): string {
-  const last = url.replace(/\/+$/, "").split("/").at(-1) ?? url;
-  return `…/${last}`;
+/**
+ * Whether what's in New Plan's one field is a link to check rather than words
+ * to search: a web address, with or without `https://` — no spaces, and a
+ * host with a dot followed by a path. "john3.16" is still a search.
+ */
+export function looksLikeLink(input: string): boolean {
+  const trimmed = input.trim();
+  if (/\s/.test(trimmed)) return false;
+  return /^https?:\/\//i.test(trimmed) || /^[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(trimmed);
+}
+
+/**
+ * Whether a change to the field landed a whole link at once — pasted, by our
+ * button or iOS's own — rather than one being typed or deleted: more than a
+ * character went in, and what's there now is a link.
+ */
+export function isLinkArrival(previous: string, next: string): boolean {
+  if (!looksLikeLink(next)) return false;
+  const shorter = Math.min(previous.length, next.length);
+  let head = 0;
+  while (head < shorter && previous.charAt(head) === next.charAt(head)) head += 1;
+  let tail = 0;
+  while (
+    tail < shorter - head &&
+    previous.charAt(previous.length - 1 - tail) === next.charAt(next.length - 1 - tail)
+  ) {
+    tail += 1;
+  }
+  return next.length - head - tail > 1;
 }

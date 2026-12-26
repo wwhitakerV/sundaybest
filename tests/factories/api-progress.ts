@@ -139,6 +139,8 @@ export function serveProgress(
       return HttpResponse.json(aWeekOfStudy(weekStart, weekOverrides));
     }),
     http.get(`${API_URL}/v1/me/reminders`, () => HttpResponse.json({ reminders: [aReminder()] })),
+    // Progress counts the Quick Checks taken: none, unless a test serves some.
+    http.get(`${API_URL}/v1/me/quick-checks`, () => HttpResponse.json({ quickChecks: [] })),
   );
   return asked;
 }

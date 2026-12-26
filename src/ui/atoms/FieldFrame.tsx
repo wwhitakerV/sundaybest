@@ -23,6 +23,8 @@ export type FieldFrameProps = {
   invalid?: boolean;
   /** From its end to what sits there, where that isn't text: a clear, a button. */
   endInset?: number;
+  /** As tall as what holds it, past its least height (a search in the dock). */
+  fills?: boolean;
   /** Its input, and anything after it. */
   children?: ReactNode;
   /** The frame's. */
@@ -40,6 +42,7 @@ export function FieldFrame({
   raised = false,
   invalid = false,
   endInset = INSET,
+  fills = false,
   children,
   testID,
 }: FieldFrameProps) {
@@ -57,6 +60,7 @@ export function FieldFrame({
           paddingLeft: INSET,
           paddingRight: endInset,
         },
+        fills && styles.fills,
         raised && { shadowColor: theme.colors.shadow, ...theme.elevation.floating },
       ]}
     >
@@ -80,4 +84,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  fills: { flexGrow: 1 },
 });

@@ -35,7 +35,8 @@ export function buildTracker(db: Database, build: { id: string; lengthDays: numb
       if (event.outcome === "rejected") return;
       if (event.kind === "outline") return stage("writingDays");
       // The title is found once per sermon; the bar follows the days.
-      if (event.kind === "title") return;
+      // Written apart from the build: the title alongside it, the story once the plan is ready.
+      if (event.kind === "title" || event.kind === "story" || event.kind === "faith") return;
       if (event.kind === "day") {
         daysWritten++;
         return stage(build.quickCheckEnabled && daysWritten >= build.lengthDays ? "buildingQuiz" : "writingDays");

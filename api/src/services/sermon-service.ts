@@ -125,7 +125,11 @@ export function createSermonService(db: Database, env: Env) {
         }
       }
 
-      return [...byExternalId.values()].slice(0, limit).map(toSermon);
+      // Never offer a sermon already judged not to be Christian preaching (ADR 0060).
+      return [...byExternalId.values()]
+        .filter((row) => row.faithVerdict !== "notChristian")
+        .slice(0, limit)
+        .map(toSermon);
     },
   };
 }

@@ -38,7 +38,8 @@ export async function apiHarness() {
   const env = testEnv({ DEV_SESSION_ENABLED: "true", SUPADATA_API_KEY: "test", WORKER_MAX_ATTEMPTS: "1" });
   const jwt = createJwtService(env);
   // `openai` counts the plan's own calls; `titles` the sermon-title step's, made once per sermon.
-  const counts = { transcripts: 0, jobPolls: 0, metadata: 0, searches: 0, openai: 0, titles: 0 };
+  // `stories`: the story step's, written once a plan is ready. `faiths`: the faith check's, once per sermon.
+  const counts = { transcripts: 0, jobPolls: 0, metadata: 0, searches: 0, openai: 0, titles: 0, stories: 0, faiths: 0 };
   const flags: {
     invalidOutput: boolean;
     stealClaim: boolean;
@@ -49,7 +50,11 @@ export async function apiHarness() {
     videoTitle: string | null;
     /** What the title step answers, in place of the video title as it is. */
     titleAnswer: unknown;
-  } = { invalidOutput: false, stealClaim: false, transcript: null, onOpenAiCall: null, videoTitle: null, titleAnswer: null };
+    /** What the story step answers, in place of a story told from the plan. */
+    storyAnswer: unknown;
+    /** What the faith check answers, in place of "christian". */
+    faithAnswer: unknown;
+  } = { invalidOutput: false, stealClaim: false, transcript: null, onOpenAiCall: null, videoTitle: null, titleAnswer: null, storyAnswer: null, faithAnswer: null };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (resource) => {
     const url = new URL(String(resource));
@@ -83,11 +88,15 @@ export async function apiHarness() {
     const task = JSON.parse(request.messages.at(-1).content);
     const step = request.response_format.json_schema.name;
     if (step === "sundaybest_title") counts.titles++;
+    else if (step === "sundaybest_story") counts.stories++;
+    else if (step === "sundaybest_faith") counts.faiths++;
     else counts.openai++;
     await flags.onOpenAiCall?.(step);
     let output: unknown;
     if (step === "sundaybest_title") {
       output = flags.titleAnswer ?? { title: JSON.parse(request.messages[1].content[0].text).videoTitle, series: null, part: null };
+    } else if (step === "sundaybest_faith") {
+      output = flags.faithAnswer ?? { verdict: "christian", reason: "A sermon preaching from the Bible." };
     } else if (step === "sundaybest_plan") {
       const outline = outlineOutput(task.request.lengthDays);
       // A day's passage is required, so one the sermon never names fails the plan.
@@ -97,6 +106,8 @@ export async function apiHarness() {
       const { days } = outlineOutput(task.request.lengthDays);
       if (flags.invalidOutput) days[0]!.scripture = { book: "Romans", chapter: 8, verseStart: 28, verseEnd: 28, reference: "Romans 8:28" };
       output = { days };
+    } else if (step === "sundaybest_story") {
+      output = flags.storyAnswer ?? storyOutput(JSON.parse(request.messages[1].content[0].text), task);
     } else if (step === "sundaybest_day") {
       output = dayOutput(task.day.dayNumber);
     } else {
@@ -109,7 +120,8 @@ export async function apiHarness() {
       usage: { prompt_tokens: 1000, completion_tokens: 500, total_tokens: 1500, prompt_tokens_details: { cached_tokens: 800 }, completion_tokens_details: { reasoning_tokens: 100 } },
       choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(output) } }] });
   } });
-  const worker = createGenerationWorker({ db, sql, env, bible, transcripts: createTranscriptProvider(env), generator: createPlanGenerationProvider(env, { client }), workerId: "test-worker" });
+  const generator = createPlanGenerationProvider(env, { client });
+  const worker = createGenerationWorker({ db, sql, env, bible, transcripts: createTranscriptProvider(env), generator, workerId: "test-worker" });
 
   /** A signed-in installation: its own user, with request helpers. */
   async function user(installationId: string) {
@@ -143,5 +155,23 @@ export async function apiHarness() {
     await pg.close();
   }
 
-  return { pg, db, app, worker, counts, flags, user, resolveSermon, content, close };
+  return { pg, db, app, worker, generator, counts, flags, user, resolveSermon, content, close };
+}
+
+/** A story told from the plan the step is given: a few plain lines for each day, anchored on its first passage's first verse. */
+function storyOutput(context: { days: { day: number }[] }, task: { passages: string[] }) {
+  const first = task.passages[0] ?? "John 3:16";
+  return {
+    days: context.days.map(({ day }) => ({
+      day,
+      lines: [`This day was about part ${String(day)} of the plan.`, "It showed you something true about God and you.", "That truth is meant to change how you live."],
+    })),
+    bigIdea: ["You were loved before you ever did anything."],
+    anchor: { reference: first.replace(/\s*[-–]\s*\d+$/, "") },
+    closing: ["You can go on knowing you're carried."],
+    carry: {
+      question: "What do you want to hold onto?",
+      options: [0, 1, 2].map((at) => ({ day: context.days[at % context.days.length]!.day, text: `Hold onto part ${String(at + 1)}` })),
+    },
+  };
 }

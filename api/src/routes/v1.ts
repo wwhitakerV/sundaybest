@@ -35,6 +35,7 @@ import {
   searchPlansResponseSchema,
   searchSermonsQuerySchema,
   searchSermonsResponseSchema,
+  discoverSermonsResponseSchema,
   progressResponseSchema,
   weekResponseSchema,
   weeksResponseSchema,
@@ -75,6 +76,7 @@ import { requireIdempotencyKey, runIdempotent } from "../services/idempotency.js
 import { createPlanService } from "../services/plan-service.js";
 import { createProgressService } from "../services/progress-service.js";
 import { createQuizService } from "../services/quiz-service.js";
+import { createDiscoverService } from "../services/discover-service.js";
 import { createSermonService } from "../services/sermon-service.js";
 import { availableTranslations } from "../providers/bible-provider.js";
 import { createSettingsService } from "../services/settings-service.js";
@@ -100,6 +102,7 @@ export async function registerV1Routes(app: FastifyInstance, context: AppContext
   const userService = createUserService(db);
   const settingsService = createSettingsService(db, availableTranslations(context.env));
   const sermonService = createSermonService(db, context.env);
+  const discoverService = createDiscoverService(db, context.env.JWT_SECRET);
   const generationService = createGenerationService(db);
   const planService = createPlanService(db);
   const progressService = createProgressService(db);
@@ -285,11 +288,17 @@ export async function registerV1Routes(app: FastifyInstance, context: AppContext
   });
 
   app.get("/v1/sermons/search", async (request) => {
-    await requireAuth(request, db, context.jwt);
+    const auth = await requireAuth(request, db, context.jwt);
     const query = parseWithSchema(searchSermonsQuerySchema, request.query);
-    return searchSermonsResponseSchema.parse({
-      sermons: await sermonService.search(query.q, query.limit),
-    });
+    const sermons = await sermonService.search(query.q, query.limit);
+    // For trending on New Plan; never who searched, and never fails the search.
+    await discoverService.recordSearch(auth.userId, query.q, sermons).catch(() => undefined);
+    return searchSermonsResponseSchema.parse({ sermons });
+  });
+
+  app.get("/v1/sermons/discover", async (request) => {
+    await requireAuth(request, db, context.jwt);
+    return discoverSermonsResponseSchema.parse(await discoverService.discover());
   });
 
   app.post("/v1/sermons/resolve", async (request) => {

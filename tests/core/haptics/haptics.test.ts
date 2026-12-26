@@ -1,6 +1,7 @@
 import * as Haptics from "expo-haptics";
 
 import {
+  beatFeedback,
   dropFeedback,
   errorFeedback,
   selectionFeedback,
@@ -66,6 +67,12 @@ describe("haptics vocabulary", () => {
     splashFeedback();
 
     expect(Haptics.impactAsync).toHaveBeenCalledWith("heavy");
+  });
+
+  it("beatFeedback marks a beat softly, as the selection tick without our module", () => {
+    beatFeedback();
+
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 });
 

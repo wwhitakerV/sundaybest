@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type postgres from "postgres";
 
 import type { Env } from "../config/env.js";
@@ -39,7 +39,17 @@ import { buildUnderWay, lookAgainSoon } from "./build-under-way.js";
 import { sermonInventory } from "./sermon-inventory.js";
 import { readAlongside } from "../generation/day-scriptures.js";
 import { scriptureReferenceId } from "./scripture-rows.js";
+import { copyStoryTo, writeStoryFor } from "./plan-story.js";
+import { sermonFaith } from "./sermon-faith.js";
 import { sermonTitle } from "./sermon-title.js";
+import {
+  NotChristianError,
+  PlanMakingPausedError,
+  pausedMessage,
+  refusalMessage,
+  refusalOf,
+  strikesFor,
+} from "./refusals.js";
 import { generationCheckpoint } from "./step-checkpoint.js";
 import type { TranscriptProvider } from "../providers/transcript-provider.js";
 
@@ -92,6 +102,25 @@ export function createGenerationWorker(input: {
     return rows[0] ?? null;
   }
 
+  /**
+   * The plan told back as a story ("What you covered"), once it's ready: its
+   * calls logged with the build's, and never a failed plan.
+   */
+  async function tellStory(
+    planId: string,
+    job: ClaimedJob,
+    metrics: ReturnType<typeof newAttemptMetrics>,
+    /** A copied plan's story, kept as its source's: a copy makes no model call for it. */
+    copied: unknown,
+  ) {
+    const report = (event: StageEvent) => recordCall(input.db, job, metrics, event);
+    if (copied !== null && copied !== undefined) {
+      await copyStoryTo(input.db, planId, copied, report);
+      return;
+    }
+    await writeStoryFor(input.db, input.generator, planId, { report });
+  }
+
   async function processJob(job: ClaimedJob): Promise<void> {
     const heartbeatMs = Math.max(5_000, Math.floor((input.env.WORKER_LOCK_SECONDS * 1000) / 3));
     const heartbeat = setInterval(() => {
@@ -109,6 +138,9 @@ export function createGenerationWorker(input: {
     }, heartbeatMs);
     heartbeat.unref();
     const metrics = newAttemptMetrics();
+    // The plan told back as a story once it's ready — after the build's own books are closed, so
+    // it never holds the build's metrics or touches the finished job. A copy keeps its source's.
+    let storyFor: { planId: string; copied: unknown } | null = null;
 
     try {
       const generationRows = await input.db
@@ -138,6 +170,11 @@ export function createGenerationWorker(input: {
         return;
       }
 
+      // A device that kept trying videos that aren't Christian sermons waits (ADR 0060):
+      // before any transcript or model call.
+      const { pausedUntil } = await strikesFor(input.db, context.generation.userId, new Date());
+      if (pausedUntil) throw new PlanMakingPausedError(pausedUntil);
+
       metrics.round = context.generation.attemptCount;
       const tracker = buildTracker(input.db, {
         id: context.generation.id,
@@ -162,6 +199,11 @@ export function createGenerationWorker(input: {
       });
       const hasQuizzes = reusable?.days.every((day) => day.quickCheck !== null) ?? false;
       if (reusable && (!quickCheck || hasQuizzes)) {
+        // Its sermon may predate the faith check (ADR 0060): judged now, once,
+        // from the transcript its first build kept.
+        if (await sermonFaith(input.db, input.generator, context.sermon, await keptSpoken(input.db, context.sermon.id), (event) => recordCall(input.db, job, metrics, event)) === "notChristian") {
+          throw new NotChristianError();
+        }
         const copy = quickCheck
           ? reusable
           : { ...reusable, days: reusable.days.map((day) => ({ ...day, quickCheck: null })) };
@@ -174,6 +216,7 @@ export function createGenerationWorker(input: {
           workerId,
           await title,
         );
+        storyFor = { planId: context.plan.id, copied: reusable.story };
         await recordAttempt(input.db, job, metrics, null, "reused");
         return;
       }
@@ -239,12 +282,12 @@ export function createGenerationWorker(input: {
       const transcriptSegments = normalizeTranscript(transcriptRows);
       // SundayBest is for sermons that preach from the Bible: stop before any
       // model call when the transcript barely names or reads Scripture.
-      if (
-        !teachesFromScripture(
-          findScriptureEvidence(transcriptSegments.map((segment) => segment.text).join(" ")),
-        )
-      ) {
-        throw new NoScriptureError();
+      const spoken = transcriptSegments.map((segment) => segment.text).join(" ");
+      const evidence = findScriptureEvidence(spoken);
+      if (!teachesFromScripture(evidence)) throw new NoScriptureError(evidence);
+      // And only from Christian preaching (ADR 0060): judged once per sermon, before any plan call.
+      if (await sermonFaith(input.db, input.generator, context.sermon, spoken, (event) => recordCall(input.db, job, metrics, event)) === "notChristian") {
+        throw new NotChristianError();
       }
       const transcriptText = formatTranscript(transcriptSegments);
       const generationInput = {
@@ -270,7 +313,10 @@ export function createGenerationWorker(input: {
         inventory: sermonInventory(input.db, { id: context.generation.id, sermonId: context.plan.sermonId, userId: context.generation.userId }),
       };
       let generated: GeneratedPlan;
+      // Only a copy's days are its source's: a plan written afresh gets its own story.
+      let copiedStory: unknown = null;
       if (reusable && input.generator.addQuickChecks) {
+        copiedStory = reusable.story;
         tracker.daysAlreadyWritten();
         await tracker.stage("buildingQuiz");
         generated = await input.generator.addQuickChecks(generationInput, reusable, hooks);
@@ -287,12 +333,15 @@ export function createGenerationWorker(input: {
         workerId,
         await title,
       );
+      storyFor = { planId: context.plan.id, copied: copiedStory };
       await recordAttempt(input.db, job, metrics, null);
     } catch (cause) {
       await recordAttempt(input.db, job, metrics, { cause });
       await handleFailure(input.db, job, input.env, cause, workerId);
     } finally {
       clearInterval(heartbeat);
+      // Never throws: a story never fails a plan.
+      if (storyFor) await tellStory(storyFor.planId, job, metrics, storyFor.copied);
     }
   }
 
@@ -310,6 +359,16 @@ export function createGenerationWorker(input: {
       }
     },
   };
+}
+
+/** A sermon's kept transcript as one run of speech, for judging a sermon a copy is made from. */
+async function keptSpoken(db: Database, sermonId: string): Promise<string> {
+  const rows = await db
+    .select({ text: sermonTranscriptSegments.text })
+    .from(sermonTranscriptSegments)
+    .where(eq(sermonTranscriptSegments.sermonId, sermonId))
+    .orderBy(asc(sermonTranscriptSegments.sequence));
+  return rows.map((row) => row.text).join(" ");
 }
 
 async function persistGeneratedPlan(
@@ -467,8 +526,17 @@ async function handleFailure(
         .where(eq(generationJobs.id, job.id));
       return;
     }
-    const failure = toPublicGenerationFailure(cause);
     const now = new Date();
+    // A refusal that counts is recorded first, so the warning counts this one too.
+    const refusal = refusalOf(cause);
+    const [refused] = refusal
+      // A retry keeps the strike's first date, so it never pushes a pause later.
+      ? await tx.update(planGenerations).set({ refusedFor: refusal, refusedAt: sql`coalesce(${planGenerations.refusedAt}, ${now.toISOString()}::timestamptz)` })
+        .where(and(eq(planGenerations.id, job.generationId), ne(planGenerations.status, "completed")))
+        .returning({ userId: planGenerations.userId })
+      : [];
+    const strikes = refused ? (await strikesFor(tx, refused.userId, now)).count : 0;
+    const failure = toPublicGenerationFailure(cause, strikes, now);
     await tx
       .update(generationJobs)
       .set({ status: "failed", lockedAt: null, lockedBy: null, lastError: message, updatedAt: now })
@@ -504,17 +572,22 @@ export function isRetryableGenerationFailure(cause: unknown): boolean {
   return !cause.permanent && !PERMANENT_FAILURE_CODES.has(cause.code);
 }
 
-function toPublicGenerationFailure(cause: unknown): {
+function toPublicGenerationFailure(cause: unknown, strikes: number, now: Date): {
   code:
-    "invalidLink" | "unsupportedSource" | "videoUnavailable" | "noCaptions" | "network" | "unknown";
+    | "invalidLink"
+    | "unsupportedSource"
+    | "videoUnavailable"
+    | "noCaptions"
+    | "network"
+    | "paused"
+    | "unknown";
   message: string;
 } {
-  if (cause instanceof NoScriptureError) {
-    return {
-      code: "unsupportedSource",
-      message:
-        "This video doesn’t teach from the Bible enough to build a study. SundayBest builds plans from sermons that preach from Scripture.",
-    };
+  if (cause instanceof PlanMakingPausedError) {
+    return { code: "paused", message: pausedMessage(cause.until, now) };
+  }
+  if (cause instanceof NoScriptureError || cause instanceof NotChristianError) {
+    return { code: "unsupportedSource", message: refusalMessage(cause, strikes) };
   }
   if (cause instanceof AppError) {
     switch (cause.code) {

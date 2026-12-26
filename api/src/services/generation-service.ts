@@ -246,6 +246,7 @@ function normalizeGenerationErrorCode(value: string) {
     "videoUnavailable",
     "noCaptions",
     "network",
+    "paused",
     "unknown",
   ] as const;
   return allowed.find((item) => item === value) ?? "unknown";

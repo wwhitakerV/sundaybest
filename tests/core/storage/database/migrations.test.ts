@@ -35,6 +35,8 @@ describe("MIGRATIONS", () => {
       [14, "plan-planets-seen"],
       [15, "drop-plan-planets-seen"],
       [16, "planets-seen"],
+      [17, "plan-carries"],
+      [18, "recent-sermon-searches"],
     ]);
   });
 
@@ -71,6 +73,28 @@ describe("MIGRATIONS keeping planets seen again", () => {
     await runMigrations(db, MIGRATIONS);
 
     expect(db.statements.some(({ sql }) => sql.includes("CREATE TABLE planets_seen"))).toBe(true);
+  });
+});
+
+describe("MIGRATIONS keeping what a reader carries", () => {
+  it("makes the plan_carries table on a phone at version 16", async () => {
+    const db = createFakeDatabase({ userVersion: 16 });
+
+    await runMigrations(db, MIGRATIONS);
+
+    expect(db.statements.some(({ sql }) => sql.includes("CREATE TABLE plan_carries"))).toBe(true);
+  });
+});
+
+describe("MIGRATIONS keeping recent sermon searches", () => {
+  it("makes the recent_sermon_searches table on a phone at version 17", async () => {
+    const db = createFakeDatabase({ userVersion: 17 });
+
+    await runMigrations(db, MIGRATIONS);
+
+    expect(
+      db.statements.some(({ sql }) => sql.includes("CREATE TABLE recent_sermon_searches")),
+    ).toBe(true);
   });
 });
 

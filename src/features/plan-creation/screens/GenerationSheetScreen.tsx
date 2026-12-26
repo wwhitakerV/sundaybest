@@ -104,9 +104,10 @@ function FailedView({
       title="Couldn't create your plan"
       message={view.reason}
     >
-      {view.action === "retry" ? (
+      {view.action === "retry" && (
         <Button testID="generation-sheet-retry" label="Try again" onPress={sheet.retry} />
-      ) : (
+      )}
+      {view.action === "chooseAnother" && (
         <Button
           testID="generation-sheet-choose-another"
           label="Choose another sermon"
@@ -116,7 +117,8 @@ function FailedView({
       <Button
         testID="generation-sheet-dismiss"
         label="Dismiss"
-        variant="secondary"
+        // The only way on while plan-making's paused, so it's the black one then.
+        variant={view.action === "dismissOnly" ? "primary" : "secondary"}
         onPress={sheet.dismiss}
       />
     </CentredState>

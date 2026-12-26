@@ -29,7 +29,7 @@ Promote code when its **second** consumer exists; Welcome's mock screens count.
 | Entity      | Piece                                                                                              | What it's for                                                                                       |
 | ----------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `plan`      | `describePlanHero`                                                                                 | A plan's words: status, action, today                                                               |
-|             | `formatDay`, `formatDayOfTotal`, `formatPlanLength`, `getPlanEndsLine`                             | "Day 2", "Day 2 of 6", "3 days", "Ends Sunday…"                                                     |
+|             | `formatDay`, `formatDayOfTotal`, `formatPlanLength`, `describePlanLength`                          | "Day 2", "Day 2 of 6", "3 days", "3 days · Ends Wednesday"                                          |
 |             | `getHeroPalette`, `HeroContent`                                                                    | Home's Start here hero: its colour and ink, and its words                                           |
 |             | `PlanIssue`, `PlanFeature`, `DayMarks`                                                             | A plan featured on the white page: the library's lead, Home's study, and its days as numerals       |
 |             | `IssueStandfirst`                                                                                  | The step waiting, as a run-in line: the library's lead and Plan Detail                              |
@@ -57,7 +57,7 @@ mocks are deliberate variations, so they keep their own drawing:
 | `lifts/DayPicker`                  | `plan-creation/DayCountPicker` | Chips are 57.2pt tall with no fill, and pop when picked; the real ones are 57pt on the page colour                   |
 | `lifts/AnswerBox`                  | `ReflectStep`'s answer field   | A drawn box that types itself out, not a text field                                                                  |
 | `lifts/PrayerLines`                | `PrayStep`'s prayer            | Line-by-line karaoke fill, not one paragraph                                                                         |
-| `lifts/PasteField`, `CreateButton` | `SermonLinkField`, `Button`    | The field is 74pt with a 54pt Paste button (real: 64 and 48); Create is 64pt tall (real `Button`: 61)                |
+| `lifts/PasteField`, `CreateButton` | `FieldPasteButton`, `Button`   | The field is 74pt with a 54pt Paste button (real: 64 and 48); Create is 64pt tall (real `Button`: 61)                |
 | `mocks/SermonCard`                 | `plan-creation/SermonPreview`  | Full-width thumbnail on a 26pt card, title in `listItem`; the real one uses `VideoThumbnail` and the `preview` title |
 
 ## Never goes here

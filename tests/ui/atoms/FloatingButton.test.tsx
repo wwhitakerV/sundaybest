@@ -82,6 +82,36 @@ describe("FloatingButton", () => {
     expect(screen.getByTestId("a-button")).toBeDisabled();
   });
 
+  it("steps back in a solid grey, so what's behind it never shows through", async () => {
+    await render(
+      <FloatingButton testID="a-button" label="Next" primary disabled onPress={() => undefined} />,
+    );
+
+    const button = screen.getByTestId("a-button");
+    expect(button).toHaveStyle({
+      backgroundColor: lightTheme.colors.controlFloatingOff,
+      borderColor: lightTheme.colors.controlFloatingOff,
+    });
+    expect(button).not.toHaveStyle({ opacity: 0.4 });
+  });
+
+  it("greys the words of a white one with nowhere to go", async () => {
+    await render(
+      <FloatingButton
+        testID="a-button"
+        label="Previous"
+        quiet
+        disabled
+        onPress={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId("a-button")).not.toHaveStyle({ opacity: 0.4 });
+    expect(screen.getByText("Previous")).toHaveStyle({
+      color: lightTheme.colors.controlFloatingOff,
+    });
+  });
+
   it("waits, opaque and grey, for a way on that isn't open yet", async () => {
     await render(
       <FloatingButton testID="a-button" label="Day 3 tomorrow" waiting onPress={() => undefined} />,

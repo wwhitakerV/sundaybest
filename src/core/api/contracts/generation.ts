@@ -20,6 +20,8 @@ const planGenerationErrorSchema = z.object({
     "videoUnavailable",
     "noCaptions",
     "network",
+    // Plan-making is paused on this device: too many videos tried that weren't Christian sermons (ADR 0060).
+    "paused",
     "unknown",
   ]),
   message: z.string().min(1).max(1000),

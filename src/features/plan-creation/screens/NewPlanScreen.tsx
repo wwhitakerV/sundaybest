@@ -1,219 +1,89 @@
-import { Pressable, StyleSheet } from "react-native";
-import { Link2, Search, Sparkles, type LucideIcon } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import { Sparkles } from "lucide-react-native";
 import Animated from "react-native-reanimated";
 
-import { FeedbackPanel } from "@/ui/organisms/FeedbackPanel";
-import { ScrollScreen } from "@/ui/organisms/ScrollScreen";
-import { Button } from "@/ui/atoms/Button";
+import { useKeyboardOverlap } from "@/hooks/use-keyboard-overlap";
 import { useStepTransition } from "@/hooks/use-step-transition";
-import { useNewPlanFlow } from "../hooks/use-new-plan-flow";
-import { DayCountPicker } from "../components/DayCountPicker";
-import { HowToCopyCard } from "../components/HowToCopyCard";
+import { Button } from "@/ui/atoms/Button";
+import { ScrollFrame } from "@/ui/organisms/ScrollFrame";
+import { FindSermon } from "../components/FindSermon";
+import { FindSermonBar } from "../components/FindSermonBar";
 import { PlanCreationHeader } from "../components/PlanCreationHeader";
-import { QuickCheckToggle } from "../components/QuickCheckToggle";
-import { SermonLinkField } from "../components/SermonLinkField";
-import { SermonPreview } from "../components/SermonPreview";
-import { SermonSearchResults } from "../components/SermonSearchResults";
-import { formatDuration } from "@/utils/time/formatDuration";
+import { SermonPage } from "../components/SermonPage";
+import { useNewPlanFlow } from "../hooks/use-new-plan-flow";
 import { NEW_PLAN_STEPS } from "../logic/new-plan-steps";
-import { shortenLink } from "../logic/sermon-link";
-import { space, useTheme } from "@/theme";
-import { SFProBody } from "@/ui/typography/SFProBody";
-import { SFProTitle } from "@/ui/typography/SFProTitle";
-import { FIELD_ICON_CENTRE } from "@/ui/atoms/FieldFrame";
-import { SearchField } from "@/ui/molecules/SearchField";
 
 /**
- * New Plan: choose a sermon by pasting its link or searching the temporary
- * frontend catalogue, then explicitly Continue into the shared preview/build
- * path. Selecting a search row alone never advances or starts generation.
+ * New Plan: the gallery, its search at the foot, and a tapped sermon's own
+ * page over it, where the plan is made. The gallery stays drawn behind that
+ * page, out of sight, touch and VoiceOver, so Back finds every scroll, shelf
+ * and search exactly where it was left.
  */
 export function NewPlanScreen() {
   const flow = useNewPlanFlow();
-  const theme = useTheme();
   const { renderedStep, bodyStyle } = useStepTransition(flow.stepIndex);
-  const { state, shownChecked } = flow;
-  const current = NEW_PLAN_STEPS.at(flow.stepIndex) ?? NEW_PLAN_STEPS[0];
-  const body = NEW_PLAN_STEPS.at(renderedStep) ?? NEW_PLAN_STEPS[0];
-  const searching = state.inputMode === "search";
-  const action = (
-    <Button
-      testID={current.actionTestID}
-      label={current.actionLabel}
-      // A little magic on the step that makes the plan.
-      {...(current.key === "link-preview" && { icon: Sparkles })}
-      disabled={!flow.canContinue}
-      loading={flow.busy}
-      onPress={() => void flow.next()}
-    />
-  );
+  // The search moves itself with the keys; only the room under the page follows this.
+  const keyboard = useKeyboardOverlap({ animated: false });
+  const { shownChecked } = flow;
+  const step = NEW_PLAN_STEPS.at(flow.stepIndex) ?? NEW_PLAN_STEPS[0];
+  // Which page is drawn follows the fade; which can be touched changes at the tap.
+  const finding = renderedStep === 0;
+  const opened = flow.stepIndex > 0;
 
   return (
-    <ScrollScreen
+    <ScrollFrame
       testID="new-plan-screen"
       header={
         <PlanCreationHeader
-          testID={current.key}
-          leading={current.leading}
-          step={current.counter}
+          testID={step.key}
+          leading={step.leading}
+          step={step.counter}
           onPress={flow.leading}
         />
       }
-      footer={action}
-      // The link's verdict in the dock's place, as a quiz answer's is: why it won't work, or a cheer.
-      {...(flow.linkFeedback && {
-        feedback: (
-          <FeedbackPanel
-            testID="new-plan-link-feedback"
-            tone={flow.linkFeedback.tone}
-            title={flow.linkFeedback.title}
-            detail={flow.linkFeedback.detail}
-          >
-            {action}
-          </FeedbackPanel>
+      // The search's bar brings its own tint.
+      bottomFadeHidden={finding}
+      {...(!finding && {
+        footer: (
+          <Button
+            testID="link-preview-create-plan-button"
+            label="Create my plan"
+            icon={Sparkles}
+            onPress={flow.createMyPlan}
+          />
         ),
       })}
-      contentStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
+      overlay={
+        finding && (
+          <Animated.View
+            pointerEvents={opened ? "none" : "box-none"}
+            style={[StyleSheet.absoluteFill, bodyStyle]}
+          >
+            <FindSermonBar flow={flow} typing={keyboard > 0} />
+          </Animated.View>
+        )
+      }
     >
-      <Animated.View testID={`${body.key}-body`} style={[styles.body, bodyStyle]}>
-        {renderedStep === 0 ? (
-          searching ? (
-            <>
-              <SFProTitle>Find a sermon</SFProTitle>
-              <SFProBody tone="textMuted">
-                Search by pastor, church, topic, or sermon title.
-              </SFProBody>
-              <SearchField
-                testID="search-sermons-input"
-                value={state.searchQuery}
-                onChange={flow.changeSearchQuery}
-                onSubmit={flow.submitSearch}
-                onClear={flow.clearSearch}
-                placeholder="Pastor, church, or sermon"
-                accessibilityLabel="Search sermons"
-                autoFocus
-              />
-              <InputModeAction
-                testID="new-plan-paste-instead"
-                icon={Link2}
-                label="Paste a sermon link instead"
-                onPress={flow.showPaste}
-                color={theme.colors.textInactive}
-                strokeWidth={theme.icon.strokeWidth}
-              />
-              <SermonSearchResults
-                testID="sermon-search-results"
-                query={state.searchQuery}
-                results={flow.searchResults}
-                status={flow.searchStatus}
-                selectedId={state.searchSelection?.id ?? null}
-                onSelect={flow.selectSearchResult}
-              />
-            </>
-          ) : (
-            <>
-              <SFProTitle>Paste a sermon link</SFProTitle>
-              <SFProBody tone="textMuted">Any public sermon video with captions works.</SFProBody>
-              <SermonLinkField
-                testID="paste-sermon-link-input"
-                value={state.link}
-                onChangeText={flow.changeLink}
-                onPaste={() => void flow.paste()}
-                invalid={flow.linkFeedback?.tone === "incorrect"}
-              />
-              <InputModeAction
-                testID="new-plan-search-instead"
-                icon={Search}
-                label="Search for a sermon instead"
-                onPress={flow.showSearch}
-                color={theme.colors.textInactive}
-                strokeWidth={theme.icon.strokeWidth}
-              />
-              <HowToCopyCard />
-            </>
-          )
-        ) : (
-          shownChecked && (
-            <>
-              <SermonPreview
-                testID="link-preview-sermon"
-                link={shortenLink(shownChecked.url)}
-                title={shownChecked.sermon.title}
-                church={shownChecked.sermon.church}
-                thumbnailUrl={shownChecked.sermon.thumbnailUrl}
-                {...(shownChecked.sermon.durationSeconds !== null
-                  ? { duration: formatDuration(shownChecked.sermon.durationSeconds) }
-                  : {})}
-              />
-              <DayCountPicker
-                testID="link-preview-days"
-                value={state.days}
-                onChange={flow.pickDays}
-              />
-              <QuickCheckToggle
-                testID="link-preview-quick-check-toggle"
-                value={state.quickCheck}
-                onChange={flow.setQuickCheck}
-              />
-            </>
-          )
-        )}
-      </Animated.View>
-    </ScrollScreen>
-  );
-}
-
-/** The switch's icon: a size under the field's, so it reads as the quieter choice. */
-const MODE_ICON = 18;
-
-type InputModeActionProps = {
-  testID: string;
-  icon: LucideIcon;
-  label: string;
-  onPress: () => void;
-  color: string;
-  strokeWidth: number;
-};
-
-/** Quietly switches the first step's input method without competing with Continue. */
-function InputModeAction({
-  testID,
-  icon: Icon,
-  label,
-  onPress,
-  color,
-  strokeWidth,
-}: InputModeActionProps) {
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.modeAction}
-    >
-      <Icon size={MODE_ICON} color={color} strokeWidth={strokeWidth} />
-      <SFProBody variant="detail" tone="textInactive">
-        {label}
-      </SFProBody>
-    </Pressable>
+      <View
+        testID="find-sermon-layer"
+        pointerEvents={opened ? "none" : "auto"}
+        accessibilityElementsHidden={opened}
+        style={[StyleSheet.absoluteFill, !finding && styles.unseen]}
+      >
+        <Animated.View testID="find-sermon-body" style={[styles.fill, bodyStyle]}>
+          <FindSermon flow={flow} keyboard={keyboard} />
+        </Animated.View>
+      </View>
+      {!finding && shownChecked && (
+        <Animated.View testID="link-preview-body" style={[styles.fill, bodyStyle]}>
+          <SermonPage flow={flow} checked={shownChecked} />
+        </Animated.View>
+      )}
+    </ScrollFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: space[16] },
-  body: { gap: space[16] },
-  modeAction: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[8],
-    // Its icon centred under the field's.
-    paddingLeft: FIELD_ICON_CENTRE - MODE_ICON / 2,
-    paddingRight: space[6],
-    paddingVertical: space[4],
-    // Room under it, before what the step shows next.
-    marginBottom: space[16],
-  },
+  fill: { flex: 1 },
+  unseen: { opacity: 0 },
 });

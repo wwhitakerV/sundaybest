@@ -22,4 +22,4 @@ export { PlanFeature } from "./components/PlanFeature";
 export { ProgressRows } from "./components/ProgressRows";
 // What Progress's plan and rows say, for a finished plan's Plan complete to say the same.
 export { describePlanFeature } from "./logic/plan-feature";
-export { describeQuickCheck, describeWord, describeWords } from "./logic/week-view";
+export { describeTotals } from "./logic/totals";

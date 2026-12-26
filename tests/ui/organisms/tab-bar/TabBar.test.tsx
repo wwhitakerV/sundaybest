@@ -5,7 +5,6 @@ import { useIsFocused, useNavigation, useNavigationContainerRef, useRouter } fro
 import type * as ExpoRouter from "expo-router";
 import { House, LibraryBig } from "lucide-react-native";
 
-import { edgeFade } from "@/theme";
 import { lightTheme } from "@/theme/tokens";
 import { getFloatingNavBarBottom } from "@/ui/organisms/floatingNavBar";
 import { TabBar } from "@/ui/organisms/tab-bar/TabBar";
@@ -470,11 +469,11 @@ describe("TabBar", () => {
     });
   });
 
-  it("tints behind the bar at the edges' lighter peak, never fully opaque", async () => {
+  it("is nearly solid beneath the bar, never fully opaque", async () => {
     await render(<TabBar {...makeProps(0)} />);
 
     const tint = screen.getByTestId("tab-bar-tint", { includeHiddenElements: true });
-    expect(Math.max(...stopOpacities(tint))).toBe(edgeFade.peak);
+    expect(Math.max(...stopOpacities(tint))).toBeCloseTo(0.98, 2);
   });
 
   describe("on a screen that has no use for the floating button", () => {

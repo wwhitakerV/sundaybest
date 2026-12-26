@@ -6,7 +6,9 @@ import { useSundayBestApi, type SundayBestApi } from "@/core/api/ApiProvider";
 import type { ApiPlanDetail } from "@/core/api/contracts/plans";
 import { planPromptIds } from "@/core/api/plan-prompt-ids";
 import { usePlansQuery } from "@/core/api/plan-queries";
+import { prefetchImages } from "@/core/images/prefetch-images";
 import {
+  discoverQueryOptions,
   planQueryOptions,
   quickChecksQueryOptions,
   reflectionPromptsQueryOptions,
@@ -15,6 +17,7 @@ import {
 } from "@/core/api/query-options";
 import { useCurrentUserQuery } from "@/core/api/reader-queries";
 import { useToday } from "@/core/store";
+import { planCarryQueryOptions } from "@/core/storage/plan-carry-queries";
 import { planetsSeenQueryOptions } from "@/core/storage/planet-seen-queries";
 import { plansOpenedQueryOptions } from "@/core/storage/plan-opened-queries";
 import {
@@ -34,9 +37,10 @@ type Warming = {
 /**
  * Everything the main pages and a plan's pages read, fetched before they're
  * opened (ADR 0058): each plan's details, and from them the phone's answers
- * for it and their count; Progress's week, The Word, reflections and Quick
- * Checks; the remembered planets and plans opened. `prefetchQuery` fetches
- * only what isn't fresh, and never throws: a failure is the page's to show.
+ * for it and their count, and what was said to carry from it; Progress's
+ * week, The Word, reflections and Quick Checks; the remembered planets and
+ * plans opened; New Plan's landing. `prefetchQuery` fetches only what isn't
+ * fresh, and never throws: a failure is the page's to show.
  */
 async function warm({ client, api, userId, planIds, weekStart }: Warming): Promise<void> {
   const lists = [
@@ -46,10 +50,14 @@ async function warm({ client, api, userId, planIds, weekStart }: Warming): Promi
     client.prefetchQuery(quickChecksQueryOptions(api)),
     client.prefetchQuery(planetsSeenQueryOptions(userId)),
     client.prefetchQuery(plansOpenedQueryOptions(userId)),
+    warmDiscover(client, api),
   ];
   const plans = planIds.map(async (planId) => {
     const options = planQueryOptions(api, planId);
-    await client.prefetchQuery(options);
+    await Promise.all([
+      client.prefetchQuery(options),
+      client.prefetchQuery(planCarryQueryOptions(userId, planId)),
+    ]);
     const plan = client.getQueryData<{ plan: ApiPlanDetail }>(options.queryKey)?.plan;
     if (!plan) return;
     const ids = planPromptIds(plan);
@@ -59,6 +67,31 @@ async function warm({ client, api, userId, planIds, weekStart }: Warming): Promi
     ]);
   });
   await Promise.all([...lists, ...plans]);
+}
+
+/**
+ * How many of the newest sermons to warm the artwork of: about what New
+ * Plan's first shelves show (two shelves of `SHELF_SIZE` in plan-creation's
+ * `arrange-shelves`), since New skips what's shelved above it.
+ */
+const FIRST_SHELVES = 24;
+
+/**
+ * New Plan's landing, and the artwork of its first shelves (its most built
+ * and its newest), so Plus opens with them there. The rest load as scrolled to.
+ */
+async function warmDiscover(client: QueryClient, api: SundayBestApi): Promise<void> {
+  const options = discoverQueryOptions(api);
+  await client.prefetchQuery(options);
+  const landing = client.getQueryData<Awaited<ReturnType<typeof options.queryFn>>>(
+    options.queryKey,
+  );
+  if (!landing) return;
+  const first = new Set(landing.popular);
+  const shown = landing.sermons.filter(
+    (sermon, index) => first.has(sermon.id) || index < FIRST_SHELVES,
+  );
+  prefetchImages(shown.map((sermon) => sermon.thumbnailUrl));
 }
 
 /** The launch's warm-up, drawing nothing, mounted once among the app's providers. */

@@ -17,4 +17,14 @@ describe("DisplayTitle", () => {
 
     expect(screen.getByTestId("text")).toHaveStyle({ color: colors.text });
   });
+
+  it("sets a film's story in its own size", async () => {
+    await render(
+      <DisplayTitle variant="filmStory" testID="text">
+        Hello
+      </DisplayTitle>,
+    );
+
+    expect(screen.getByTestId("text")).toHaveStyle(typography.filmStory);
+  });
 });

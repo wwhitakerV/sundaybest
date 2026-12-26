@@ -163,4 +163,37 @@ describe("HeaderIconButton", () => {
       });
     });
   });
+
+  describe("bare, over a colour that changes under it", () => {
+    it("is just its icon: no fill and no edge round it", async () => {
+      await render(
+        <HeaderIconButton
+          testID="a-header-icon-button"
+          icon={X}
+          accessibilityLabel="Close"
+          bare
+          onPress={() => undefined}
+        />,
+      );
+
+      expect(screen.getByTestId("a-header-icon-button")).toHaveStyle({
+        backgroundColor: "transparent",
+        borderColor: "transparent",
+      });
+    });
+
+    it("keeps its full tap area, though nothing's drawn round it", async () => {
+      await render(
+        <HeaderIconButton
+          testID="a-header-icon-button"
+          icon={X}
+          accessibilityLabel="Close"
+          bare
+          onPress={() => undefined}
+        />,
+      );
+
+      expect(screen.getByTestId("a-header-icon-button")).toHaveStyle({ width: 49, height: 49 });
+    });
+  });
 });

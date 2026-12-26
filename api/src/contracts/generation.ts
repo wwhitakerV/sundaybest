@@ -20,6 +20,7 @@ export const planGenerationErrorSchema = z.object({
     "videoUnavailable",
     "noCaptions",
     "network",
+    "paused",
     "unknown",
   ]),
   message: z.string().min(1).max(1000),

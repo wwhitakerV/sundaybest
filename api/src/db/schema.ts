@@ -147,6 +147,10 @@ export const sermonSources = pgTable(
     /** The title step's version that found them: another version titles the sermon again. */
     titledVersion: text("titled_version"),
     churchOrChannel: text("church_or_channel"),
+    /** The faith check's verdict, "christian" or "notChristian" (ADR 0060); null until judged, or when it couldn't tell. */
+    faithVerdict: text("faith_verdict").$type<"christian" | "notChristian">(),
+    /** The faith check's version that judged it: another version judges it again. */
+    faithVersion: text("faith_version"),
     thumbnailUrl: text("thumbnail_url"),
     thumbnailColors: jsonb("thumbnail_colors").$type<string[]>().notNull().default([]),
     durationSeconds: integer("duration_seconds"),
@@ -167,6 +171,24 @@ export const sermonSearches = pgTable("sermon_searches", {
   externalIds: jsonb("external_ids").$type<unknown>().notNull(),
   searchedAt: timestamp("searched_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
+
+/**
+ * A term searched on New Plan, for trending (ADR 0061). Never who searched:
+ * `visitor` hashes the searcher with the term. Kept only when the term's own
+ * results name it, and for two weeks.
+ */
+export const sermonSearchTerms = pgTable(
+  "sermon_search_terms",
+  {
+    /** Lower-cased, its spaces collapsed. */
+    term: text("term").notNull(),
+    day: date("day", { mode: "string" }).notNull().default(sql`current_date`),
+    visitor: text("visitor").notNull(),
+    /** The term as the sermon that names it writes it ("Tim Keller"), never as typed. */
+    label: text("label").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.term, t.day, t.visitor] }), index("sermon_search_terms_day_idx").on(t.day)],
+);
 
 export const sermonTranscriptSegments = pgTable(
   "sermon_transcript_segments",
@@ -245,6 +267,8 @@ export const plans = pgTable(
     speakerName: text("speaker_name"),
     /** Every point the sermon makes; null for plans written before the inventory. Parsed on read. */
     formation: jsonb("formation").$type<unknown>(),
+    /** "What you covered"'s story, written once the plan is ready; null before then or when it couldn't be. Parsed on read. */
+    story: jsonb("story").$type<unknown>(),
     contentVersion: integer("content_version").notNull().default(1),
     readyAt: timestamp("ready_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
@@ -294,6 +318,9 @@ export const planGenerations = pgTable(
     modelName: text("model_name"),
     errorCode: text("error_code"),
     errorMessage: text("error_message"),
+    /** Why the build was refused, when that counts as a strike against the device (ADR 0060). */
+    refusedFor: text("refused_for").$type<"notChristian" | "noScripture">(),
+    refusedAt: timestamp("refused_at", { withTimezone: true, mode: "date" }),
     startedAt: timestamp("started_at", { withTimezone: true, mode: "date" }),
     finishedAt: timestamp("finished_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
@@ -304,6 +331,8 @@ export const planGenerations = pgTable(
     index("plan_generations_user_idx").on(t.userId),
     index("plan_generations_plan_idx").on(t.planId),
     index("plan_generations_current_idx").on(t.userId, t.createdAt).where(sql`dismissed_at is null`),
+    index("plan_generations_popular_idx").on(t.finishedAt).where(sql`status = 'completed'`),
+    index("plan_generations_refused_idx").on(t.userId, t.refusedAt).where(sql`refused_for is not null`),
     index("plan_generations_reuse_idx").on(t.sermonId, t.requestedLength, t.quickCheckEnabled, t.promptVersion)
       .where(sql`status = 'completed'`),
   ],

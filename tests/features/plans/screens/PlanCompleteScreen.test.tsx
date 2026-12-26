@@ -158,8 +158,14 @@ describe("PlanCompleteScreen", () => {
   it("says what the plan gathered on Progress's rows", async () => {
     await renderPlanComplete();
 
-    expect(screen.getByText("5 reflections, kept on this phone")).toBeOnTheScreen();
-    expect(screen.getByText("19 correct · 2 to revisit")).toBeOnTheScreen();
+    expect(screen.getByText("5 reflections")).toBeOnTheScreen();
+    expect(screen.getByText("19 of 21 remembered")).toBeOnTheScreen();
+  });
+
+  it("sets no Progress totals heading: its rows count this plan only", async () => {
+    await renderPlanComplete();
+
+    expect(screen.queryByTestId("progress-rows-heading")).toBeNull();
   });
 
   it("no longer asks to keep a streak going", async () => {
