@@ -28,7 +28,7 @@ const CHROME = space[16] + controlHeight.headerButton + space[16];
 
 type Props = {
   film: readonly FilmScene[];
-  timeline: { starts: number[]; lengths: number[]; written: number[]; waitAt: number | null };
+  timeline: { starts: number[]; lengths: number[]; written: number[] };
   scene: number;
   sample: boolean;
   /** Progress's film stage: the film sets it, and Progress's planet reads it. */
@@ -37,8 +37,6 @@ type Props = {
   place: PlanetPlace;
   instant: boolean;
   onScene: (scene: number) => void;
-  onPick: () => void;
-  onKeep: (picks: readonly string[]) => void;
   onTabBarAway: (away: boolean) => void;
   close: () => void;
 };
@@ -53,8 +51,7 @@ type Props = {
  * clock (`useFilmClock`), on the UI thread: each scene in its own place
  * (`SceneSlot`), built ahead and never while a colour's blooming
  * (`sceneBuilt`), its colour blooming out of the planet on the very frame
- * its time comes; the bars and the close over it all (`FilmChrome`). The film
- * waits at its question until it's answered. It's tapped through as a
+ * its time comes; the bars and the close over it all (`FilmChrome`). It's tapped through as a
  * story is, and a finger held anywhere holds it (`useFilmGestures`); pulled
  * down, or closed from its X or end card, it closes back into the planet
  * (`useFilmEntrance`), the flood pulling back off Progress.
@@ -62,17 +59,16 @@ type Props = {
  * simply there, in turn, and it closes at once.
  */
 export function WhatYouCoveredFilm({ film, timeline, scene, sample, ...rest }: Props) {
-  const { stage, place, instant, onScene, onPick, onKeep, onTabBarAway, close } = rest;
+  const { stage, place, instant, onScene, onTabBarAway, close } = rest;
   const insets = useInsets();
-  const { starts, lengths, written, waitAt } = timeline;
+  const { starts, lengths, written } = timeline;
   const last = film.length - 1;
   const fields = film.map(({ field }) => field);
-  const { paused, answered, stopped } = useFilmClock({
+  const { paused, stopped } = useFilmClock({
     time: stage.time,
     starts,
     written,
     endAt: (starts.at(last) ?? 0) + (lengths.at(last) ?? 0),
-    waitAt,
     onScene,
   });
   const { time, leaving } = stage;
@@ -121,7 +117,6 @@ export function WhatYouCoveredFilm({ film, timeline, scene, sample, ...rest }: P
     () => ({ x: grown.x + grown.width / 2, y: grown.y + grown.height / 2 }),
     [grown.x, grown.y, grown.width, grown.height],
   );
-  const slotActions = { onPick, onKeep, onAnswered: () => answered.set(true), onDone: leave };
 
   return (
     // Its own gesture root, as every gesture in the app keeps.
@@ -143,7 +138,7 @@ export function WhatYouCoveredFilm({ film, timeline, scene, sample, ...rest }: P
                 planetFoot={planetFoot}
                 origin={origin}
                 leaving={leaving}
-                {...slotActions}
+                onDone={leave}
               />
             ) : null,
           )}

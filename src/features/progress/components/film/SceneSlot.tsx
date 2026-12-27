@@ -6,10 +6,12 @@ import { PAGE_INSET } from "@/ui/organisms/Screen";
 import { useInsets } from "../../hooks/use-insets";
 import { leaveSteps } from "../../logic/film-entrance";
 import type { FilmScene } from "../../logic/film";
-import { SceneView, type SceneActions } from "./SceneView";
+import { SceneView } from "./SceneView";
 import { WashCircle } from "./WashCircle";
 
-type Props = SceneActions & {
+type Props = {
+  /** Leaves the film, from its end card. */
+  onDone: () => void;
   scene: FilmScene;
   /** Its place in the film: the first's colour is the film's flood. */
   index: number;
@@ -38,8 +40,7 @@ type Props = SceneActions & {
 export function SceneSlot(props: Props) {
   const { scene, index, start, time, instant, active, top, planetFoot, origin } = props;
   const { leaving } = props;
-  const { onPick, onKeep, onAnswered, onDone } = props;
-  const actions = { onPick, onKeep, onAnswered, onDone };
+  const { onDone } = props;
   const theme = getFilmTheme(useTheme(), scene.field);
   const insets = useInsets();
   // Hidden until its time, under Reduce Motion too: it's mounted ahead, over the scene on screen.
@@ -80,7 +81,7 @@ export function SceneSlot(props: Props) {
             time={time}
             instant={instant}
             planetFoot={planetFoot}
-            {...actions}
+            onDone={onDone}
           />
         </Animated.View>
       </Animated.View>

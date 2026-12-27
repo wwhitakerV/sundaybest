@@ -1,6 +1,11 @@
-import { useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useRef, useState } from "react";
+import {
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type ScrollView as NativeScrollView,
+} from "react-native";
+import { ScrollView, type NativeGesture } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReduceMotion } from "@/core/accessibility/use-reduce-motion";
@@ -43,9 +48,9 @@ export function LearnedSheet({ visible, rows, onClose }: LearnedSheetProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const still = useReduceMotion();
-  const pager = useRef<ScrollView>(null);
-  // The pager's own gesture, so a held balloon can keep it from turning.
-  const paging = useMemo(() => Gesture.Native(), []);
+  const pager = useRef<NativeScrollView>(null);
+  // The pager's own gesture, once it's known, so a held balloon can keep it from turning.
+  const [paging, setPaging] = useState<NativeGesture | null>(null);
   const [place, setPlace] = useState({ page: 0, visit: 0 });
   const [pageHeight, setPageHeight] = useState(0);
   const [openFor, setOpenFor] = useState(visible);
@@ -106,36 +111,35 @@ export function LearnedSheet({ visible, rows, onClose }: LearnedSheetProps) {
         </MonoLabel>
       }
     >
-      <GestureDetector gesture={paging}>
-        <ScrollView
-          ref={pager}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          style={styles.pager}
-          onLayout={(event) => setPageHeight(event.nativeEvent.layout.height)}
-          // A finger takes over from a tapped dot's scroll.
-          onScrollBeginDrag={() => {
-            heading.current = null;
-          }}
-          // Let go without a flick, it rests where it's let go — no momentum to end.
-          onScrollEndDrag={(event) => {
-            if ((event.nativeEvent.velocity?.x ?? 0) === 0)
-              settle(event.nativeEvent.contentOffset.x);
-          }}
-          // A flick's glide, or a tapped dot's scroll, comes to rest.
-          onMomentumScrollEnd={(event) => settle(event.nativeEvent.contentOffset.x)}
-        >
-          {rows.map((row, index) => (
-            // Each page given the pager's own height: a horizontal pager doesn't stretch its pages.
-            <View key={row.id} style={{ width, height: pageHeight }}>
-              {index === place.page && pageHeight > 0 && (
-                <LearnedPage key={place.visit} row={row} still={still} pager={paging} />
-              )}
-            </View>
-          ))}
-        </ScrollView>
-      </GestureDetector>
+      <ScrollView
+        ref={pager}
+        testID="rise-learned-pager"
+        onGestureUpdate_CAN_CAUSE_INFINITE_RERENDER={setPaging}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={styles.pager}
+        onLayout={(event) => setPageHeight(event.nativeEvent.layout.height)}
+        // A finger takes over from a tapped dot's scroll.
+        onScrollBeginDrag={() => {
+          heading.current = null;
+        }}
+        // Let go without a flick, it rests where it's let go — no momentum to end.
+        onScrollEndDrag={(event) => {
+          if ((event.nativeEvent.velocity?.x ?? 0) === 0) settle(event.nativeEvent.contentOffset.x);
+        }}
+        // A flick's glide, or a tapped dot's scroll, comes to rest.
+        onMomentumScrollEnd={(event) => settle(event.nativeEvent.contentOffset.x)}
+      >
+        {rows.map((row, index) => (
+          // Each page given the pager's own height: a horizontal pager doesn't stretch its pages.
+          <View key={row.id} style={{ width, height: pageHeight }}>
+            {index === place.page && pageHeight > 0 && (
+              <LearnedPage key={place.visit} row={row} still={still} pager={paging} />
+            )}
+          </View>
+        ))}
+      </ScrollView>
       {/* The navigation: its own band, under a hairline, still while the pages slide above it. */}
       <View
         style={[

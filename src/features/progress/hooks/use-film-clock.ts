@@ -12,8 +12,8 @@ import { heldAt, nextFilmTime, sceneAt } from "../logic/film-timeline";
 
 /**
  * The film's one clock, on the UI thread: `time`, in ms (kept by Progress,
- * which reads it for its planet), running while not `stopped` (closing), waiting at `waitAt` — the question
- * at the end — until it's `answered`, and stopping at `endAt`, the end card. Each scene's arrival is told to JS (`onScene`) as the clock crosses
+ * which reads it for its planet), running while not `stopped` (closing), and
+ * stopping at `endAt`, the end card. Each scene's arrival is told to JS (`onScene`) as the clock crosses
  * into it. Every motion in the film reads `time`. Held (`paused`, a finger
  * on the screen), it writes the scene on screen to its end and goes no
  * further, so nothing moves on until it's let go.
@@ -24,12 +24,10 @@ export function useFilmClock(input: {
   /** When each scene's all written, from its start: held, the film writes on to there. */
   written: readonly number[];
   endAt: number;
-  waitAt: number | null;
   onScene: (scene: number) => void;
 }) {
-  const { time, starts, written, endAt, waitAt, onScene } = input;
+  const { time, starts, written, endAt, onScene } = input;
   const paused = useSharedValue(false);
-  const answered = useSharedValue(false);
   // Closing: it stops for good where it is.
   const stopped = useSharedValue(false);
 
@@ -42,9 +40,9 @@ export function useFilmClock(input: {
       const now = time.get();
       // Held, it writes the scene on screen to its end, and goes no further.
       const held = paused.get() ? heldAt(now, starts, written) : null;
-      time.set(nextFilmTime(now, delta, { endAt, waitAt, answered: answered.get(), heldAt: held }));
+      time.set(nextFilmTime(now, delta, { endAt, heldAt: held }));
     },
-    [endAt, waitAt, answered, paused, stopped, time, starts, written],
+    [endAt, paused, stopped, time, starts, written],
   );
   useFrameCallback(tick);
 
@@ -56,5 +54,5 @@ export function useFilmClock(input: {
     [starts, onScene],
   );
 
-  return { time, paused, answered, stopped };
+  return { time, paused, stopped };
 }

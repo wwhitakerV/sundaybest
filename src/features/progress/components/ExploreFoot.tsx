@@ -1,28 +1,32 @@
+import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import { Play } from "lucide-react-native";
 
 import { space } from "@/theme";
-import { CompactButton } from "@/ui/atoms/CompactButton";
 import { SFProBody } from "@/ui/typography/SFProBody";
+import type { PlanetPlace } from "../hooks/planet-place";
+import { measurePlace } from "./measure-place";
 
 export type ExploreFootProps = {
-  /** Opens the plan's film, out of its planet, as a tap on the planet does. */
-  onExplore: () => void;
+  /** Told where it sits on the screen, once laid out: Your story is drawn there, over the planet (`StoryButton`). */
+  onPlace: (place: PlanetPlace) => void;
 };
 
 /**
- * Progress's plan's foot: the way into "What you covered" — "Your story",
- * plain words in ink led by Play (it's something to watch), no fill: it
- * captions the planet over it, which opens the film too. Centred under the
- * planet, tapped at 44 however small it's drawn. The foot keeps the room one line of text
- * takes (unseen, so it grows with the reader's text size as the line it
- * replaced did), 2pt into the air under the planet's room, and the button
- * floats centred on it: it takes none of the page's room, reaching as far
- * above and below as it's taller, and is tapped there too.
+ * Progress's plan's foot: the room "Your story" takes under the planet — one
+ * line of text (unseen, so it grows with the reader's text size), 2pt into
+ * the air under the planet's room. The button itself is drawn over the
+ * planet at this place (`StoryButton`): a planet broken open reaches past
+ * its room, and would cover it here.
  */
-export function ExploreFoot({ onExplore }: ExploreFootProps) {
+export function ExploreFoot({ onPlace }: ExploreFootProps) {
+  const foot = useRef<View>(null);
   return (
-    <View testID="progress-plan-explore-foot" style={styles.foot}>
+    <View
+      ref={foot}
+      testID="progress-plan-explore-foot"
+      style={styles.foot}
+      onLayout={() => measurePlace(foot.current, onPlace)}
+    >
       <SFProBody
         testID="progress-plan-explore-room"
         variant="rowDetail"
@@ -32,16 +36,6 @@ export function ExploreFoot({ onExplore }: ExploreFootProps) {
       >
         Ag
       </SFProBody>
-      <View testID="progress-plan-explore-holder" style={styles.holder} pointerEvents="box-none">
-        <CompactButton
-          testID="progress-plan-explore"
-          label="Your story"
-          icon={Play}
-          typeset
-          tone="plain"
-          onPress={onExplore}
-        />
-      </View>
     </View>
   );
 }
@@ -50,14 +44,4 @@ const styles = StyleSheet.create({
   // Up into the room's air under the planet.
   foot: { marginTop: -space[2] },
   room: { opacity: 0 },
-  // As tall as the line's room, across the page: the button centred on it, over-reaching it evenly.
-  holder: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 });

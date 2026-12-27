@@ -6,14 +6,12 @@ import { aPlan } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
 import { holdRequests } from "@tests/mocks/hold-requests";
 import { studyHref } from "@/entities/plan";
-import { addDevMenuItem } from "@/core/dev-menu/dev-menu";
 import { openShareSheet } from "@/core/sharing/share-sheet";
 import { HomeScreen } from "@/features/home/screens/HomeScreen";
 import { ScrollToTopProvider, useScrollToTop } from "@/ui/organisms/status-bar/scroll-to-top";
 import { forgetLikedVerses } from "@tests/mocks/liked-verses";
 import { forgetMomentsSeen } from "@tests/mocks/moments-seen";
 import { lightTheme } from "@/theme/tokens";
-import { flags } from "@/core/config/flags";
 import * as tabBarAccessory from "@/ui/organisms/tab-bar/tab-bar-accessory";
 import { space } from "@/theme";
 import { PAGE_INSET } from "@/ui/organisms/Screen";
@@ -27,12 +25,6 @@ jest.mock("@/core/storage/liked-verses", () =>
 jest.mock("@/core/storage/moments-seen", () =>
   jest.requireActual<object>("@tests/mocks/moments-seen"),
 );
-
-// The developer menu's items, kept so a test can pick one, as a shake of the phone does.
-jest.mock("@/core/dev-menu/dev-menu", () => ({
-  ...jest.requireActual<object>("@/core/dev-menu/dev-menu"),
-  addDevMenuItem: jest.fn(),
-}));
 
 jest.mock("@/core/sharing/share-sheet", () => ({
   openShareSheet: jest.fn(() => Promise.resolve()),
@@ -73,16 +65,6 @@ const SAMPLE = aPlan({
 });
 
 /** Home, once these plans have arrived. */
-/**
- * A shipped build: no state preview, so the header carries its date. (Tests
- * run as a development build, where the preview takes the date's place.)
- */
-function shippedBuild() {
-  const real = flags.isEnabled.bind(flags);
-  jest
-    .spyOn(flags, "isEnabled")
-    .mockImplementation((flag) => flag !== "homePreviews" && real(flag));
-}
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -323,7 +305,6 @@ describe("HomeScreen", () => {
   });
 
   it("lets the date give way before the masthead when the header is tight", async () => {
-    shippedBuild();
     servePlans([ACTIVE]);
     await render(<HomeScreen />);
 
@@ -331,7 +312,6 @@ describe("HomeScreen", () => {
   });
 
   it("dates its header beside the masthead, as 09.30.26 in the mono", async () => {
-    shippedBuild();
     servePlans([ACTIVE]);
     await render(<HomeScreen />);
 
@@ -500,42 +480,5 @@ describe("HomeScreen and the status bar", () => {
     await act(() => tapBar());
 
     expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
-  });
-});
-
-describe("HomeScreen's state preview (development builds)", () => {
-  /** Picks a Home state from the developer menu, as a shake of the phone does. */
-  async function pick(name: string) {
-    const item = jest
-      .mocked(addDevMenuItem)
-      .mock.calls.find(([title]) => title === `Home: ${name}`);
-    await act(() => item?.[1]());
-  }
-
-  afterEach(async () => {
-    await pick("Real data");
-  });
-
-  it("offers each of Home's states in the developer menu", async () => {
-    await renderHome();
-
-    const titles = jest.mocked(addDevMenuItem).mock.calls.map(([title]) => title);
-    expect(titles).toEqual(expect.arrayContaining(["Home: Real data", "Home: Loading"]));
-  });
-
-  it("shows Home loading when that's picked", async () => {
-    await renderHome();
-
-    await pick("Loading");
-
-    expect(screen.getByTestId("home-content-pending")).toBeOnTheScreen();
-  });
-
-  it("shows Home's load error when that's picked", async () => {
-    await renderHome();
-
-    await pick("Couldn't load");
-
-    expect(screen.getByTestId("home-load-error")).toBeOnTheScreen();
   });
 });

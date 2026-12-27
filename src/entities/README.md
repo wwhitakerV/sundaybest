@@ -26,23 +26,23 @@ Promote code when its **second** consumer exists; Welcome's mock screens count.
 
 ## What's here
 
-| Entity      | Piece                                                                                              | What it's for                                                                                       |
-| ----------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `plan`      | `describePlanHero`                                                                                 | A plan's words: status, action, today                                                               |
-|             | `formatDay`, `formatDayOfTotal`, `formatPlanLength`, `describePlanLength`                          | "Day 2", "Day 2 of 6", "3 days", "3 days · Ends Wednesday"                                          |
-|             | `getHeroPalette`, `HeroContent`                                                                    | Home's Start here hero: its colour and ink, and its words                                           |
-|             | `PlanIssue`, `PlanFeature`, `DayMarks`                                                             | A plan featured on the white page: the library's lead, Home's study, and its days as numerals       |
-|             | `IssueStandfirst`                                                                                  | The step waiting, as a run-in line: the library's lead and Plan Detail                              |
-|             | `planOverviewHref`, `studyHref`, `quickCheckHref`, `dayCompleteHref`, `HOME_HREF`, `NEW_PLAN_HREF` | Routes, built in one place                                                                          |
-|             | `parsePlanParams`, `parseStudyParams`                                                              | Route params, checked (Zod)                                                                         |
-|             | `opensAtItsFinish`, `planCompleteHref`, `parseReopenedFrom`                                        | A done plan reopened at Plan complete (Zod): where from, so its overview is laid under it, settled  |
-| `scripture` | `PassageHeading`, `PassageCard`, `BibleLines`, `bookOfReference`, `BIBLE_BOOKS`                    | A passage's reference and translation; the passage set as a quote                                   |
-| `study`     | `StepKicker`, `ReflectionCard`, `PrayerHeading`, `isStudyDone`                                     | Daily Study step parts                                                                              |
-|             | `QuickCheckCapsule`, `QuickCheckDot`                                                               | A Quick Check at a glance: a segment a question, correct or missed — Progress and Day complete      |
-|             | `QuickCheckReview`, `splitVersePrompt`                                                             | A finished question: question, answer rows, why and its verse — Day complete and Progress           |
-| `sermon`    | `SermonClipCard`                                                                                   | "Hear this part of the sermon", playing or not                                                      |
-| `tabs`      | `tabPlanHref`, `tabPageHref`, `tabPrivacyTopicHref`, `toAppTab`, `OVERVIEW_SCREEN_IN`              | A plan or a shared Settings page, opened in the tab you're in; a finished plan's overview screen    |
-| `rise`      | `RiseBoard`, `useRiseAutoplay`, `riseQuestions`, `riseDayNumber`, `advanceRise`, `beginStroke`     | RISE: the day's six (bank, schedule), its rules, and the board drawn (the game, and Home's preview) |
+| Entity      | Piece                                                                                              | What it's for                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `plan`      | `describePlanHero`                                                                                 | A plan's words: status, action, today                                                              |
+|             | `formatDay`, `formatDayOfTotal`, `formatPlanLength`, `describePlanLength`                          | "Day 2", "Day 2 of 6", "3 days", "3 days · Ends Wednesday"                                         |
+|             | `getHeroPalette`, `HeroContent`                                                                    | Home's Start here hero: its colour and ink, and its words                                          |
+|             | `PlanIssue`, `PlanFeature`, `DayMarks`                                                             | A plan featured on the white page: the library's lead, Home's study, and its days as numerals      |
+|             | `IssueStandfirst`                                                                                  | The step waiting, as a run-in line: the library's lead and Plan Detail                             |
+|             | `planOverviewHref`, `studyHref`, `quickCheckHref`, `dayCompleteHref`, `HOME_HREF`, `NEW_PLAN_HREF` | Routes, built in one place                                                                         |
+|             | `parsePlanParams`, `parseStudyParams`                                                              | Route params, checked (Zod)                                                                        |
+|             | `opensAtItsFinish`, `planCompleteHref`, `parseReopenedFrom`                                        | A done plan reopened at Plan complete (Zod): where from, so its overview is laid under it, settled |
+| `scripture` | `PassageHeading`, `PassageCard`, `BibleLines`, `bookOfReference`, `BIBLE_BOOKS`                    | A passage's reference and translation; the passage set as a quote                                  |
+| `study`     | `StepKicker`, `ReflectionCard`, `PrayerHeading`, `isStudyDone`                                     | Daily Study step parts                                                                             |
+|             | `QuickCheckCapsule`, `QuickCheckDot`                                                               | A Quick Check at a glance: a segment a question, correct or missed — Progress and Day complete     |
+|             | `QuickCheckReview`, `splitVersePrompt`                                                             | A finished question: question, answer rows, why and its verse — Day complete and Progress          |
+| `sermon`    | `SermonClipCard`                                                                                   | "Hear this part of the sermon", playing or not                                                     |
+| `tabs`      | `tabPlanHref`, `tabPageHref`, `tabPrivacyTopicHref`, `toAppTab`, `OVERVIEW_SCREEN_IN`              | A plan or a shared Settings page, opened in the tab you're in; a finished plan's overview screen   |
+| `rise`      | `RiseBoard`, `riseQuestions`, `riseDayNumber`, `advanceRise`, `beginStroke`                        | RISE: the day's six (bank, schedule), its rules, and the board drawn (the game)                    |
 
 ## Welcome copies that stay separate
 

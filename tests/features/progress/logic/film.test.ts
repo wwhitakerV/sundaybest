@@ -31,27 +31,17 @@ const STORY: PlanStory = {
   bigIdea: "Grace carries what you can't.",
   anchor: { reference: "Matthew 11:28", text: "Come to me, all you who are weary." },
   closing: "Carry it lighter now.",
-  carry: {
-    question: "What do you want to hold onto?",
-    options: [
-      { id: "c1", day: 1, text: "Notice what I'm carrying" },
-      { id: "c2", day: 2, text: "Name it out loud" },
-      { id: "c3", day: 3, text: "Give it back to God" },
-    ],
-  },
 };
 
 const nothingWritten = () => "";
-const nonePicked: readonly string[] = [];
 const keys = (film: ReturnType<typeof buildFilm>) => film.map(({ key }) => key);
 
 describe("buildFilm, with the plan's story", () => {
-  it("opens on the planet, tells each day done, the big idea and the passage, asks what they'll carry, and ends on the card", () => {
+  it("opens on the planet, tells each day done, the big idea and the passage, and ends on the closing and the card, asking nothing", () => {
     const film = buildFilm({
       plan: aPlan([done(1), done(2), aDay(3)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(keys(film)).toEqual([
       "opening",
@@ -62,7 +52,6 @@ describe("buildFilm, with the plan's story", () => {
       "bigIdea-0",
       "passage",
       "close-0",
-      "carry",
       "end",
     ]);
   });
@@ -72,7 +61,6 @@ describe("buildFilm, with the plan's story", () => {
       plan: aPlan([done(1), done(2), aDay(3)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.find(({ key }) => key === "day-2-1")?.lines).toEqual([
       {
@@ -84,12 +72,20 @@ describe("buildFilm, with the plan's story", () => {
     ]);
   });
 
+  it('names a day by its number, never "This day", in a story written either way', () => {
+    const film = buildFilm({
+      plan: aPlan([done(1), done(2), done(3)]),
+      story: STORY,
+      written: nothingWritten,
+    });
+    expect(film.find(({ key }) => key === "day-3-0")?.lines[0]?.text).toBe("Day 3 was about rest.");
+  });
+
   it("keeps a day's lines on its colour, each after the first carrying on from the one before", () => {
     const film = buildFilm({
       plan: aPlan([done(1), done(2)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     const scene = (key: string) => film.find((each) => each.key === key);
     expect(scene("day-1-1")?.field).toBe(scene("day-1-0")?.field);
@@ -101,7 +97,6 @@ describe("buildFilm, with the plan's story", () => {
       plan: aPlan([done(1)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     const scene = (key: string) => film.find((each) => each.key === key);
     expect([scene("day-1-0")?.group, scene("day-1-1")?.group]).toEqual(["day-1", "day-1"]);
@@ -116,7 +111,6 @@ describe("buildFilm, with the plan's story", () => {
       plan: aPlan([done(1)]),
       story: older,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(
       film.filter(({ group }) => group === "day-1").map(({ lines }) => lines[0]?.text),
@@ -128,7 +122,6 @@ describe("buildFilm, with the plan's story", () => {
       plan: aPlan([done(1), done(2), done(3)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     const field = (key: string) => film.find((scene) => scene.key === key)?.field;
     expect([field("day-1-0"), field("day-2-0"), field("day-3-0"), field("bigIdea-0")]).toEqual([
@@ -139,63 +132,11 @@ describe("buildFilm, with the plan's story", () => {
     ]);
   });
 
-  it("asks what they'll carry on white, with the story's question and options", () => {
-    const film = buildFilm({
-      plan: aPlan([done(1)]),
-      story: STORY,
-      written: nothingWritten,
-      picked: nonePicked,
-    });
-    const carry = film.find(({ key }) => key === "carry");
-    expect(carry?.field).toBe("white");
-    expect(carry?.lines).toEqual([
-      { key: "question", text: "What do you want to hold onto?", kind: "filmStory" },
-    ]);
-    expect(carry?.carry).toEqual({
-      options: ["Notice what I'm carrying", "Name it out loud", "Give it back to God"],
-      picked: [],
-    });
-  });
-
-  it("shows what they picked before as picked, and lists it on the end card", () => {
-    const film = buildFilm({
-      plan: aPlan([done(1)]),
-      story: STORY,
-      written: nothingWritten,
-      picked: ["Name it out loud"],
-    });
-    expect(film.find(({ key }) => key === "carry")?.carry?.picked).toEqual(["Name it out loud"]);
-    expect(film.at(-1)?.end?.kept).toEqual(["Name it out loud"]);
-  });
-
-  it("forgets picks that aren't among the story's options any more", () => {
-    const film = buildFilm({
-      plan: aPlan([done(1)]),
-      story: STORY,
-      written: nothingWritten,
-      picked: ["Something from an older story"],
-    });
-    expect(film.find(({ key }) => key === "carry")?.carry?.picked).toEqual([]);
-    expect(film.at(-1)?.end?.kept).toEqual([]);
-  });
-
-  it("asks nothing when the story has no question", () => {
-    const { carry: _none, ...older } = STORY;
-    const film = buildFilm({
-      plan: aPlan([done(1)]),
-      story: older,
-      written: nothingWritten,
-      picked: nonePicked,
-    });
-    expect(keys(film)).not.toContain("carry");
-  });
-
   it("ends a finished plan on its closing line", () => {
     const film = buildFilm({
       plan: aPlan([done(1), done(2), done(3)], { status: "completed" }),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.find(({ key }) => key === "close-0")?.lines[0]).toMatchObject({
       text: "Carry it lighter now.",
@@ -208,7 +149,6 @@ describe("buildFilm, with the plan's story", () => {
       plan: aPlan([done(1), done(2), aDay(3)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.find(({ key }) => key === "close-0")?.lines[0]?.text).toBe("Two days in.");
   });
@@ -230,7 +170,6 @@ describe("buildFilm, their own words", () => {
       ]),
       story: null,
       written,
-      picked: nonePicked,
     });
     const words = film.find(({ key }) => key === "words");
     expect(words?.field).toBe("paper");
@@ -247,7 +186,6 @@ describe("buildFilm, their own words", () => {
       plan: aPlan([done(1, { reflectionPrompts: prompts("a") })]),
       story: null,
       written: () => "   ",
-      picked: nonePicked,
     });
     expect(keys(film)).not.toContain("words");
   });
@@ -269,7 +207,6 @@ describe("buildFilm, without a story", () => {
       ]),
       story: null,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(keys(film)).toEqual(["opening", "showedUp", "books", "quickCheck", "close-0", "end"]);
     expect(film.find(({ key }) => key === "showedUp")?.lines[0]?.text).toBe("You showed up twice.");
@@ -286,7 +223,6 @@ describe("buildFilm, without a story", () => {
       plan: aPlan([done(1)]),
       story: null,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(keys(film)).not.toContain("quickCheck");
   });
@@ -296,7 +232,6 @@ describe("buildFilm, without a story", () => {
       plan: aPlan([done(1)], { status: "completed" }),
       story: null,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.find(({ key }) => key === "close-0")?.lines[0]?.text).toBe(
       "You finished Break the Cycle.",
@@ -310,7 +245,6 @@ describe("buildFilm, its opening", () => {
       plan: aPlan([done(1)]),
       story: null,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film[0]?.field).toBe("white");
   });
@@ -322,7 +256,6 @@ describe("buildFilm, before anything's done", () => {
       plan: aPlan([aDay(1), aDay(2)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(keys(film)).toEqual(["opening", "end"]);
   });
@@ -337,12 +270,10 @@ describe("buildFilm, the end card", () => {
       ]),
       story: null,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.at(-1)?.end).toEqual({
       title: "Break the Cycle",
       facts: "1 DAY · 1 BOOK",
-      kept: [],
     });
   });
 });
@@ -353,7 +284,6 @@ describe("buildFilm, a line to a screen", () => {
       plan: aPlan([done(1)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     const scene = (key: string) => film.find((each) => each.key === key);
     expect(scene("passage")?.field).toBe(scene("bigIdea-0")?.field);
@@ -365,7 +295,6 @@ describe("buildFilm, a line to a screen", () => {
       plan: aPlan([done(1)]),
       story: STORY,
       written: nothingWritten,
-      picked: nonePicked,
     });
     const held = (key: string) => film.find((each) => each.key === key)?.labelHeld === true;
     expect([held("day-1-0"), held("day-1-1"), held("passage")]).toEqual([false, true, false]);
@@ -376,7 +305,6 @@ describe("buildFilm, a line to a screen", () => {
       plan: aPlan([done(1)]),
       story: { ...STORY, bigIdea: "Grace is given.\nIt carries you." },
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.filter(({ group }) => group === "bigIdea")).toHaveLength(2);
   });
@@ -389,7 +317,6 @@ describe("buildFilm, a line to a screen", () => {
       }),
       story: null,
       written: nothingWritten,
-      picked: nonePicked,
     });
     expect(film.filter(({ group }) => group === "close")).toHaveLength(1);
   });
@@ -399,7 +326,6 @@ describe("buildFilm, a line to a screen", () => {
       plan: aPlan([done(1), done(2), done(3)]),
       story: { ...STORY, days: STORY.days.filter(({ day }) => day !== 2) },
       written: nothingWritten,
-      picked: nonePicked,
     });
     const field = (key: string) => film.find((scene) => scene.key === key)?.field;
     expect(field("day-3-0")).not.toBe(field("day-1-0"));

@@ -41,8 +41,7 @@ play" until the practice round's done (`useSeenMoment("rise-practice")`, or
 any real day already played), then "Play today's six", then "See your result"
 with today's board as it was left. Once learned, "How to play" stays a quiet
 link. "How to play" opens the game straight into its practice round. The whole card does what its button does. The live preview
-(`DailyRise`) is kept behind the developer menu's "Home: Switch game card /
-live preview" (`useGameMode`).
+(`DailyRise`) was archived with the development menu (`legacy-dev-menu/`).
 
 As Home scrolls (`useStudyScroll`, `logic/study-scroll.ts`): the artwork is
 held back a little (parallax); pulled down past the top, nothing grows or
@@ -80,12 +79,9 @@ sermon into daily study", Add a sermon (with a plus, `actionIcon`), and
 
 ## Previewing Home's states
 
-In development builds (`homePreviews`), nothing is drawn on Home for it: shake
-the phone and React Native's developer menu lists Home's states with made-up
-plans (`logic/home-preview.ts`, `hooks/use-home-dev-menu.ts`) — "Home: Real
-data", loading, couldn't load, no plans yet, none under way, a day open, today
-done, two under way — and "Home: Replay the welcome". "Start over as a new
-reader", in the same menu, makes the phone a stranger to SundayBest (ADR 0035).
+Home's made-up states, the welcome's replay and "Start over as a new reader"
+lived in the development menu opened from the wordmark. They were archived to
+`legacy-dev-menu/` before launch (2026-12-26); the wordmark is only the mark.
 
 ## The verse of the day
 

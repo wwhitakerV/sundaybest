@@ -34,9 +34,11 @@ export function useBoardShake(
     (next, previous) => {
       if (reduceMotion || previous === null || next <= previous) return;
       try {
-        const [first, ...rest] = SHAKE_OFFSETS.map((to) =>
-          withTiming(to, { duration: SHAKE_STEP_MS }),
-        );
+        // A plain loop, never `.map(…)`: the React Compiler lifts an inline function like that out
+        // to a module-level helper, which isn't a worklet — calling it here, on the UI thread, throws.
+        const steps = [];
+        for (const to of SHAKE_OFFSETS) steps.push(withTiming(to, { duration: SHAKE_STEP_MS }));
+        const [first, ...rest] = steps;
         if (first) offset.set(withSequence(first, ...rest));
       } catch (error) {
         runOnJS(onError)("shake", String(error));

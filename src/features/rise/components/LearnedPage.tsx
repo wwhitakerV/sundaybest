@@ -1,6 +1,12 @@
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { StyleSheet, View } from "react-native";
+import {
+  GestureDetector,
+  ScrollView,
+  useSimultaneousGestures,
+  useTapGesture,
+  type NativeGesture,
+} from "react-native-gesture-handler";
 import { runOnJS } from "react-native-reanimated";
 
 import { burstFeedback, paintFeedback, tapFeedback } from "@/core/haptics/haptics";
@@ -24,8 +30,8 @@ export type LearnedPageProps = {
   row: LearnedRow;
   /** Reduce Motion: the parts fade without moving, the balloon still. */
   still: boolean;
-  /** The pager the page is on: while the balloon's held, it can't turn. */
-  pager: ReturnType<typeof Gesture.Native>;
+  /** The pager the page is on (none till it's known): while the balloon's held, it can't turn. */
+  pager: NativeGesture | null;
 };
 
 /**
@@ -50,6 +56,9 @@ export function LearnedPage({ row, still, pager }: LearnedPageProps) {
   const [fact, setFact] = useState<number[]>([]);
   const [credits, setCredits] = useState<number[]>([]);
   const keepClear = useMemo(() => [...fact, ...credits], [fact, credits]);
+  // The fact's own scroll (a fact too long for the page), once it's known: it waits on the
+  // balloon, as the pager does — the balloon's in front of everything a finger reaches.
+  const [factScroll, setFactScroll] = useState<NativeGesture | null>(null);
   const drifter = useRiseDrifter({
     verdict: rose ? "rose" : "burst",
     label: row.answer,
@@ -57,23 +66,20 @@ export function LearnedPage({ row, still, pager }: LearnedPageProps) {
     size,
     still,
     keepClear,
-    pager,
+    holds: [pager, factScroll],
     onBurst: burstFeedback,
     onGrab: paintFeedback,
     onStop: tapFeedback,
   });
-  // The fact's own scroll (a fact too long for the page): a touch on the balloon takes it from the
-  // scroll, as from the pager — the balloon's in front of everything a finger reaches.
-  const factScroll = useMemo(() => Gesture.Native(), []);
-  drifter.touch.blocksExternalGesture(factScroll);
   const letGo = () => setClear((count) => count + 1);
   // A tap anywhere lets go of what's selected, as iOS does; a touch on the balloon plays with it.
-  const touches = Gesture.Simultaneous(
-    drifter.touch,
-    Gesture.Tap().onEnd(() => {
+  const tap = useTapGesture({
+    onActivate: () => {
+      "worklet";
       runOnJS(letGo)();
-    }),
-  );
+    },
+  });
+  const touches = useSimultaneousGestures(drifter.touch, tap);
 
   return (
     <GestureDetector gesture={touches}>
@@ -97,25 +103,24 @@ export function LearnedPage({ row, still, pager }: LearnedPageProps) {
         )}
         <View style={styles.page}>
           {/* Scrolls only a fact too long for its room; a fact that fits never moves (no bounce). */}
-          <GestureDetector gesture={factScroll}>
-            <ScrollView
-              style={styles.statement}
-              contentContainerStyle={styles.statementInset}
-              showsVerticalScrollIndicator={false}
-              alwaysBounceVertical={false}
-              bounces={false}
-            >
-              <PageEnter order={0} still={still}>
-                <View onLayout={(event) => setFact(areaOf(event.nativeEvent.layout))}>
-                  <SelectableText
-                    testID="rise-learned-fact"
-                    clear={clear}
-                    parts={[{ text: row.fact, face: "statement" }]}
-                  />
-                </View>
-              </PageEnter>
-            </ScrollView>
-          </GestureDetector>
+          <ScrollView
+            onGestureUpdate_CAN_CAUSE_INFINITE_RERENDER={setFactScroll}
+            style={styles.statement}
+            contentContainerStyle={styles.statementInset}
+            showsVerticalScrollIndicator={false}
+            alwaysBounceVertical={false}
+            bounces={false}
+          >
+            <PageEnter order={0} still={still}>
+              <View onLayout={(event) => setFact(areaOf(event.nativeEvent.layout))}>
+                <SelectableText
+                  testID="rise-learned-fact"
+                  clear={clear}
+                  parts={[{ text: row.fact, face: "statement" }]}
+                />
+              </View>
+            </PageEnter>
+          </ScrollView>
           <View
             style={styles.credits}
             onLayout={(event) => setCredits(areaOf(event.nativeEvent.layout))}

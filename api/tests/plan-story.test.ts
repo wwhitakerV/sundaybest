@@ -43,12 +43,16 @@ test("a plan whose story can't be written is still ready, with no story", async 
   }
 });
 
-test("a plan's story is sent with its question and the options to carry", async () => {
+test("a plan's story is sent with no question: the film asks nothing now", async () => {
   const harness = await apiHarness();
   try {
-    const { read } = await builtPlan(harness);
+    const { planId, read } = await builtPlan(harness);
+    const stored = (await harness.pg.query<{ story: Record<string, unknown> }>("select story from plans where id = $1", [planId])).rows[0]!.story;
+    const withQuestion = { ...stored, carry: { question: "What do you want to hold onto?", options: [{ id: "c1", day: 1, text: "Hold on" }] } };
+    await harness.pg.query("update plans set story = $1 where id = $2", [JSON.stringify(withQuestion), planId]);
     const { story } = await read();
-    assert.equal(story?.carry?.options.map(({ id }) => id).join(","), "c1,c2,c3");
+    assert.ok(story);
+    assert.equal("carry" in story, false);
   } finally {
     await harness.close();
   }
@@ -62,7 +66,6 @@ test("a story kept before the question existed is still sent, with no question",
     await harness.pg.query("update plans set story = $1 where id = $2", [JSON.stringify(older), planId]);
     const { story } = await read();
     assert.equal(story?.bigIdea, "A");
-    assert.equal(story?.carry, undefined);
   } finally {
     await harness.close();
   }

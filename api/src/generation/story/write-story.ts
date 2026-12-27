@@ -4,7 +4,7 @@ import { STORY_VERSION } from "../prompts/version.js";
 import { reasoningFor } from "../reasoning.js";
 import type { SermonWords } from "../sermon-quotes.js";
 import { parseResponse, type StageCaller, type StageEvent } from "../step-runner.js";
-import { mapStory, type StoryCarry, type StoryPlan } from "./map-story.js";
+import { mapStory, type StoryPlan } from "./map-story.js";
 import { withoutStrayQuotes } from "./stray-quotes.js";
 import { planStoryOutputSchema, STORY_INSTRUCTIONS, storyContext, storyTask } from "./prompt.js";
 
@@ -13,15 +13,13 @@ const STORY_ATTEMPTS = 3;
 /** A story's limits: room to think at high reasoning and still write a long story (at 3,000 tokens it spent them all thinking). */
 const LIMITS = { maxTokens: 12_000, timeoutMs: 180_000 };
 
-/** A plan's story as it's kept: its lines, its big idea, its anchor and its words, its close, its question. */
+/** A plan's story as it's kept: its lines, its big idea, its anchor and its words, its close. */
 export interface PlanStoryRecord {
   version: string;
   days: { day: number; line: string }[];
   bigIdea: string;
   anchor: { reference: string; text: string };
   closing: string;
-  /** The question at the film's end, and the things offered to carry, each with an id the reader's picks keep. */
-  carry: StoryCarry;
 }
 
 /**
@@ -62,7 +60,6 @@ export async function writePlanStory(
         bigIdea: draft.bigIdea,
         anchor: { reference: draft.anchorReference, text },
         closing: draft.closing,
-        carry: draft.carry,
       };
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Unknown failure";

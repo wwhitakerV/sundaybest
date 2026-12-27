@@ -10,10 +10,6 @@ export const planStoryOutputSchema = z.object({
   bigIdea: z.array(z.string().min(1)),
   anchor: z.object({ reference: z.string().min(1).max(100) }),
   closing: z.array(z.string().min(1)),
-  carry: z.object({
-    question: z.string().min(1),
-    options: z.array(z.object({ day: z.number().int(), text: z.string().min(1) })),
-  }),
 });
 
 /**
@@ -35,28 +31,28 @@ export const LINE_MAX = 79;
 /** The fewest words a line may have: fewer is a fragment. */
 export const LINE_MIN_WORDS = 3;
 
-/** The longest each part may be once its lines are joined, as the plan's contract bounds them; and the question's and options'. */
-export const STORY_LENGTHS = { day: 1000, bigIdea: 450, closing: 360, question: 110, option: 80 } as const;
-
-/** How many things the reader is offered to carry with them. */
-export const CARRY_OPTIONS = { min: 3, max: 5 } as const;
+/** The longest each part may be once its lines are joined, as the plan's contract bounds them. */
+export const STORY_LENGTHS = { day: 1000, bigIdea: 450, closing: 360 } as const;
 
 /** Words and stock church phrases that make a story sound like a summary or a slogan, not a person: turned down by `mapStory`. */
 export const GIVEAWAY_WORDS = [
   "embrace", "embraced", "embracing", "journey", "surrender", "surrendered", "posture", "learned to",
   "in your own strength", "lean into", "god's got this", "season of life", "walk with god", "do life",
+  // Carrying talk, and lines that sound deep but say nothing a person would (2026-12-26).
+  "carry with you", "carrying", "take this with you", "take with you", "hold onto", "sit with",
 ] as const;
 
 export const STORY_INSTRUCTIONS = `# THIS STEP: THE PLAN, TOLD BACK
 
-The message before this one is a finished Bible study plan: its title, what it's about, and each day's title, summary, reading and passages. Tell the reader back what each day taught, once they've studied it, then ask them what they'll carry with them. The app shows your words one line at a time, each line alone on the screen, under the day's number and title.
+The message before this one is a finished Bible study plan: its title, what it's about, and each day's title, summary, reading and passages. Tell the reader back what each day taught, once they've studied it. The app shows your words one line at a time, each line alone on the screen, under the day's number and title.
 
 # THE VOICE
 
 You're a friend going back over the plan with the reader: casual, warm, plain. You reteach what each day taught, in summary, the way a person would explain it out loud.
 
 - Never shorten anything to fit. Say each point fully and clearly, then break it into short lines. One idea can take three lines, or five, or seven: whatever it needs to be understood.
-- A day's first line says plainly what the day was about: "This day was about forgiveness."
+- A day's first line says plainly what the day was about, by its number: "Day 3 was about forgiveness." Never "This day".
+- Say what's true in basic, everyday language. Never write a line meant to sound deep or moving: no metaphors for the reader's life, no "what you're carrying", no "take this with you", no lines that sound profound but say nothing a person would actually say.
 - A line can lean on the one before it ("It means…", "That's why…"), but only when what it points back to is unmistakable. A sentence can carry on to the next line at a natural pause (after a comma, before "because" or "and"), never in the middle of a phrase.
 - Every line names what it's about. Say "making disciples", not "that"; say "Jesus' command to make disciples", not "his assignment". Give enough context that someone who didn't study that day could follow it.
 - Put pictures and church words into plain words: don't just say "good soil", "roots", "conviction" or "authority", say what they mean.
@@ -67,7 +63,7 @@ You're a friend going back over the plan with the reader: casual, warm, plain. Y
 - Never tell the reader what they felt, and never use these words or phrases: ${GIVEAWAY_WORDS.map((word) => `"${word}"`).join(", ")}.
 
 Sounds like this (one day's lines):
-"This day was about forgiveness."
+"Day 3 was about forgiveness."
 "Forgiving someone doesn't mean what they did was okay."
 "It means you stop trying to make them pay for it."
 "Jesus said to forgive the way God has already forgiven you."
@@ -102,8 +98,6 @@ Every line is short enough to read at a glance: at most ${String(LINE_MAX)} char
 - **bigIdea**: what the whole plan comes to, in ${String(STORY_LINES.bigIdea.min)} to ${String(STORY_LINES.bigIdea.max)} lines.
 - **anchor.reference**: one to three verses the whole plan rests on, from the plan's own passages (task.passages), written as "Book chapter:verse" or "Book chapter:verse-verse". Never a passage the plan doesn't read.
 - **closing**: something true from the plan to end on, said plainly, in ${String(STORY_LINES.closing.min)} to ${String(STORY_LINES.closing.max)} lines. Not a summary and not a push.
-- **carry.question**: one question to the reader that sums up the plan, asking what they want to take with them, at most ${String(STORY_LENGTHS.question)} characters.
-- **carry.options**: ${String(CARRY_OPTIONS.min)} to ${String(CARRY_OPTIONS.max)} things they could apply or be more mindful of, each from a day of the plan (\`day\`), in the reader's own voice ("Notice when worry starts crowding God out"), at most ${String(STORY_LENGTHS.option)} characters each, none the same.
 
 # RULES
 

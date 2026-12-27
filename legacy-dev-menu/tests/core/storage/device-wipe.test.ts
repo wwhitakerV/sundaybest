@@ -18,6 +18,12 @@ describe("wipeDeviceData", () => {
     expect(db.statements.map(({ sql }) => sql)).toContain("DELETE FROM recent_sermon_searches");
   });
 
+  it("never reaches for the dropped plan_carries table", async () => {
+    await wipeDeviceData();
+
+    expect(db.statements.map(({ sql }) => sql)).not.toContain("DELETE FROM plan_carries");
+  });
+
   it("empties the phone in one transaction", async () => {
     await wipeDeviceData();
 

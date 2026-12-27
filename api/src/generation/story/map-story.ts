@@ -2,7 +2,7 @@ import { createBibleStore } from "../../bible/bible-store.js";
 import type { BibleReference } from "../../bible/types.js";
 import { AppError } from "../../http/errors.js";
 import { quoteProblem, type SermonWords } from "../sermon-quotes.js";
-import { CARRY_OPTIONS, GIVEAWAY_WORDS, LINE_MAX, LINE_MIN_WORDS, planStoryOutputSchema, STORY_LENGTHS, STORY_LINES } from "./prompt.js";
+import { GIVEAWAY_WORDS, LINE_MAX, LINE_MIN_WORDS, planStoryOutputSchema, STORY_LINES } from "./prompt.js";
 
 /** A finished plan as its story is written from it: what the reader read, day by day. */
 export interface StoryPlan {
@@ -19,19 +19,12 @@ export interface StoryPlan {
   }[];
 }
 
-/** What the reader is asked at the end, and what they're offered to carry, each with an id their picks keep. */
-export interface StoryCarry {
-  question: string;
-  options: { id: string; day: number; text: string }[];
-}
-
-/** A story checked: each day's lines, the big idea's and the close's (one to a line, joined with "\n"), the anchor's reference, the question. */
+/** A story checked: each day's lines, the big idea's and the close's (one to a line, joined with "\n"), and the anchor's reference. */
 interface StoryDraft {
   days: { day: number; line: string }[];
   bigIdea: string;
   anchorReference: string;
   closing: string;
-  carry: StoryCarry;
 }
 
 /** The most verses an anchor may hold: read whole in a moment of the film. */
@@ -104,33 +97,12 @@ function checkLines(name: string, raw: readonly string[], bounds: { min: number;
   return lines.join("\n");
 }
 
-/** The question and its options, checked: three to five, none twice, each from a day the plan has, each short. Ids in order. */
-function checkCarry(raw: { question: string; options: { day: number; text: string }[] }, plan: StoryPlan): StoryCarry {
-  const question = raw.question.trim();
-  if (question.length > STORY_LENGTHS.question) rejected(`The question is too long (${String(STORY_LENGTHS.question)} characters at most)`);
-  const { min, max } = CARRY_OPTIONS;
-  if (raw.options.length < min || raw.options.length > max) rejected(`Offer ${String(min)} to ${String(max)} options to carry, not ${String(raw.options.length)}`);
-  const planDays = new Set(plan.days.map((day) => day.dayNumber));
-  const seen = new Set<string>();
-  const options = raw.options.map(({ day, text }, at) => {
-    const trimmed = text.trim();
-    // Its length first: an option is never quoted back longer than it may be.
-    if (trimmed.length > STORY_LENGTHS.option) rejected(`An option is too long (${String(STORY_LENGTHS.option)} characters at most)`);
-    if (seen.has(trimmed.toLowerCase())) rejected(`The option "${trimmed}" is offered twice`);
-    seen.add(trimmed.toLowerCase());
-    if (!planDays.has(day)) rejected(`Day ${String(day)} isn't one of the plan's days: tie each option to one of them`);
-    return { id: `c${String(at + 1)}`, day, text: trimmed };
-  });
-  return { question, options };
-}
-
 /**
  * The story step's answer, made certain: each of the plan's days told once,
  * every part in as many lines as `STORY_LINES` allows — every line short
  * enough for its own screen, never a fragment, an ellipsis or two sentences,
  * each part ending its sentence, joined one to a line ("\n"); none of the words
- * that make it a summary; three to five things to carry, each from one of
- * the plan's days; nothing that quotes or copies the sermon; and an anchor
+ * that make it a summary; nothing that quotes or copies the sermon; and an anchor
  * of one to three verses inside one of the plan's own passages. Anything
  * else is rejected, with why, for the step to ask again.
  */
@@ -150,15 +122,17 @@ export function mapStory(raw: unknown, plan: StoryPlan, sermon: SermonWords): St
   }
   const days = [...story.days]
     .sort((a, b) => a.day - b.day)
-    .map(({ day, lines }) => ({ day, line: checkLines(`Day ${String(day)}`, lines, STORY_LINES.day) }));
+    .map(({ day, lines }) => {
+      // A day is named by its number, never "This day".
+      const opening = `Day ${String(day)} was about`;
+      if (!lines[0]?.trim().startsWith(opening)) rejected(`Day ${String(day)}'s first line must start "${opening} …"`);
+      return { day, line: checkLines(`Day ${String(day)}`, lines, STORY_LINES.day) };
+    });
   const bigIdea = checkLines("The big idea", story.bigIdea, STORY_LINES.bigIdea);
   const closing = checkLines("The closing", story.closing, STORY_LINES.closing);
-  const carry = checkCarry(story.carry, plan);
   const everything = [
     // Each part whole, its lines joined: a sentence may run across lines, and so may a copy or a stock phrase.
     ...[...days.map(({ line }) => line), bigIdea, closing].map((text) => text.replace(/\n/g, " ")),
-    carry.question,
-    ...carry.options.map(({ text }) => text),
   ];
   for (const text of everything) {
     const word = giveaway(text);
@@ -174,5 +148,5 @@ export function mapStory(raw: unknown, plan: StoryPlan, sermon: SermonWords): St
   if (!passages.some((passage) => within(anchor, passage))) rejected(`The anchor ${anchorReference} isn't one of the plan's passages`);
   if (anchor.verseEnd - anchor.verseStart + 1 > ANCHOR_VERSES) rejected(`The anchor ${anchorReference} is too long: three verses at most`);
 
-  return { days, bigIdea, anchorReference, closing, carry };
+  return { days, bigIdea, anchorReference, closing };
 }

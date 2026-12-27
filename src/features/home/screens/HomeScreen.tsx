@@ -9,18 +9,16 @@ import { HomeSkeleton } from "../components/HomeSkeleton";
 import { ArtworkFlight } from "../components/ArtworkFlight";
 import { DailyGame } from "../components/DailyGame";
 import { FeaturedStudy } from "../components/FeaturedStudy";
-import { useSculptureGalleryMenu } from "@/features/progress";
 import { HOME_SECTION_GAP } from "../components/home-sections";
 import { StudyBar } from "../components/StudyBar";
 import { useDailyRise } from "../hooks/use-daily-rise";
 import { useStudyScroll } from "../hooks/use-study-scroll";
 import { useHomeView } from "../hooks/use-home-view";
-import { useHomeDevMenu } from "../hooks/use-home-dev-menu";
 import { useRiseIn } from "../hooks/use-rise-in";
 import { reached, useWelcomeEntrance } from "../hooks/use-welcome-entrance";
 import { StartHereHero } from "../components/StartHereHero";
 import { HomeOnboarding } from "../components/HomeOnboarding";
-import { HomeWordmark } from "../components/HomeWordmark";
+import { Wordmark } from "@/ui/atoms/Wordmark";
 import { VerseCard } from "../components/VerseCard";
 import { Divider } from "@/ui/atoms/Divider";
 import { controlHeight, motion, space } from "@/theme";
@@ -55,13 +53,10 @@ export function HomeScreen() {
   const view = useHomeView();
   // The featured study answering the scroll: parallax, fading words, the bar coming in.
   const { artworkRef, wordsRef, continueRef, mastheadRef, ...studyScroll } = useStudyScroll();
-  // Today's game, under the study: its key art, or the live preview playing while it's seen.
-  const dailyGame = useDailyRise(!view.onboarding && !view.loading);
+  // Today's game, under the study: its key art and one button.
+  const dailyGame = useDailyRise();
   // Before a first plan: a blank beat, then the masthead, the note and the button in turn.
   const welcome = useWelcomeEntrance(view.onboarding);
-  // Development builds: Home's states and the welcome's replay, in the developer menu.
-  useHomeDevMenu(welcome.replay);
-  useSculptureGalleryMenu();
   const mastheadShown = !view.onboarding || reached(welcome.phase, "masthead");
   const wordmarkRise = useRiseIn(mastheadShown);
   const dateRise = useRiseIn(mastheadShown, motion.welcome.staggerMs);
@@ -93,7 +88,7 @@ export function HomeScreen() {
               <Animated.View style={[styles.wordmark, wordmarkRise]}>
                 {/* Measured: the masthead's gone as the study's double rule touches the paint. */}
                 <View ref={mastheadRef} collapsable={false} onLayout={studyScroll.onMastheadLayout}>
-                  <HomeWordmark onPress={view.devActions} />
+                  <Wordmark />
                 </View>
               </Animated.View>
               <Animated.View style={[styles.dateSlot, dateRise]}>
@@ -116,7 +111,6 @@ export function HomeScreen() {
           welcome.ready && (
             <Arrive from="below" order={1} style={styles.onboarding}>
               <HomeOnboarding
-                key={welcome.run}
                 testID="home-onboarding"
                 onAddSermon={view.addSermon}
                 phase={welcome.phase}

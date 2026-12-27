@@ -14,7 +14,6 @@ export { RiseStillBoard } from "./ui/RiseStillBoard";
 export { RiseDrifter } from "./ui/RiseDrifter";
 export { useRiseDrifter } from "./ui/use-rise-drifter";
 export { useSavedCount } from "./ui/use-saved-count";
-export { useRiseAutoplay } from "./ui/use-rise-autoplay";
 export { useRisePoster } from "./ui/use-rise-poster";
 export { POSTER, type PosterFormat } from "./ui/draw-poster";
 export {

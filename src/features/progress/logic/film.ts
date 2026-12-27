@@ -3,7 +3,7 @@ import type { FilmField } from "@/theme";
 import type { PlanStory } from "../types";
 import { booksLine, daysInLine, endFacts, finishedLine, showedUpLine } from "./film-copy";
 import { parted } from "./film-parts";
-import { storyLines } from "./story-lines";
+import { namedDay, storyLines } from "./story-lines";
 
 /** A plan as far as its film needs it. */
 export type FilmPlan = {
@@ -34,17 +34,10 @@ export type FilmLine = {
   slow?: boolean;
 };
 
-/** The question the film ends on (typed as its scene's line): its options, and those the reader picked before. */
-type FilmCarry = {
-  options: readonly string[];
-  picked: readonly string[];
-};
-
 /**
  * A scene of the film, on its colour `field`: the opening (the planet, the
  * plan's name as its `caption`), a scene of typed `lines` (a `foot` under
- * them), the question of what they'll carry (`carry`), or the end card
- * (`end`: the plan's name, its numbers, and what they said they'd carry).
+ * them), or the end card (`end`: the plan's name and its numbers).
  * A part told a line to a screen — a day, the big idea, the close — shares
  * a `group` (one bar for it all; a scene's own key otherwise), and each
  * screen after its first `continues` on its colour, with no wash.
@@ -52,7 +45,7 @@ type FilmCarry = {
 export type FilmScene = {
   key: string;
   field: FilmField;
-  kind: "opening" | "story" | "carry" | "end";
+  kind: "opening" | "story" | "end";
   group?: string;
   continues?: boolean;
   /** Its label is the screen before's, already there: it's held, never fading in again. */
@@ -60,8 +53,7 @@ export type FilmScene = {
   lines: readonly FilmLine[];
   caption?: string;
   foot?: string;
-  carry?: FilmCarry;
-  end?: { title: string; facts: string; kept: readonly string[] };
+  end?: { title: string; facts: string };
 };
 
 type Day = FilmPlan["days"][number];
@@ -80,7 +72,8 @@ const otherField = (field: FilmField): FilmField => (field === "redLight" ? "blu
 function storyScenes(done: readonly Day[], story: PlanStory): FilmScene[] {
   let field: FilmField = "blue";
   const days = done.flatMap((day) => {
-    const lines = storyLines(story.days.find((entry) => entry.day === day.dayNumber)?.line ?? "");
+    const told = storyLines(story.days.find((entry) => entry.day === day.dayNumber)?.line ?? "");
+    const lines = told.map((line, at) => (at === 0 ? namedDay(line, day.dayNumber) : line));
     // A day the story doesn't tell spends no colour: no two days in a row look the same.
     if (lines.length === 0) return [];
     field = otherField(field);
@@ -95,15 +88,6 @@ function storyScenes(done: readonly Day[], story: PlanStory): FilmScene[] {
   ]);
   // On the big idea's colour, carrying on from it; washing in itself when there's none.
   return [...days, ...idea, { ...passage, continues: idea.length > 0 }];
-}
-
-/** The question the film ends on, when the story has one: what they picked before, if it's still offered. */
-function carryScene(story: PlanStory | null, picked: readonly string[]): FilmScene | null {
-  if (!story?.carry) return null;
-  const options = story.carry.options.map(({ text }) => text);
-  const carry = { options, picked: picked.filter((pick) => options.includes(pick)) };
-  const question: FilmLine = { key: "question", text: story.carry.question, kind: "filmStory" };
-  return { key: "carry", field: "white", kind: "carry", lines: [question], carry };
 }
 
 /** Without a story: how often they showed up, the books they read, what they remembered. */
@@ -169,16 +153,14 @@ function wordsScene(plan: FilmPlan, written: (id: string) => string): FilmScene 
  * done under its number and title, its big idea, then its passage) or, without one, what they did (how often they
  * showed up, the books, Quick Check); their longest reflection, when they
  * wrote one; the close (a finished plan's closing line, or how far in they
- * are); the story's question of what they'll carry (`picked`, what they said
- * before); and the end card, with the plan's numbers and their picks.
+ * are); and the end card, with the plan's numbers.
  */
 export function buildFilm(input: {
   plan: FilmPlan;
   story: PlanStory | null;
   written: (id: string) => string;
-  picked: readonly string[];
 }): FilmScene[] {
-  const { plan, story, written, picked } = input;
+  const { plan, story, written } = input;
   const done = plan.days.filter(isDone);
   const gathered = planGathered({ days: done }, 0);
   // On white, as Progress is: the planet's look never has to change for the film.
@@ -189,7 +171,6 @@ export function buildFilm(input: {
     lines: [],
     caption: plan.title,
   };
-  const carry = done.length > 0 ? carryScene(story, picked) : null;
   const end: FilmScene = {
     key: "end",
     field: "white",
@@ -202,7 +183,6 @@ export function buildFilm(input: {
         books: gathered.books,
         quickCheck: gathered.quickCheck,
       }),
-      kept: carry?.carry?.picked ?? [],
     },
   };
   if (done.length === 0) return [opening, end];
@@ -224,7 +204,6 @@ export function buildFilm(input: {
     ...(story ? storyScenes(done, story) : countedScenes(done, gathered.quickCheck)),
     ...(words ? [words] : []),
     ...close,
-    ...(carry ? [carry] : []),
     end,
   ];
 }

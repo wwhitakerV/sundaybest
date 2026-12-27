@@ -20,12 +20,7 @@ import { getApiActivePlan, getApiSamplePlans, getApiUserPlans } from "@/features
 import { homePlanOverviewHref } from "../logic/routes";
 import { usePrefetch } from "@/core/api/prefetch";
 import { prefetchImages } from "@/core/images/prefetch-images";
-import { hasDevMenu, showDevActions } from "@/core/dev-menu/dev-menu";
 import { useDailyVerse } from "./use-daily-verse";
-import { useHomePreview } from "./use-home-preview";
-
-/** The error a development build's "Couldn't load" preview shows. */
-const PREVIEW_ERROR = new Error("Home's load error, previewed");
 
 /** Home's server-backed plan view model. */
 export function useHomeView() {
@@ -34,15 +29,12 @@ export function useHomeView() {
   const plansQuery = usePlansQuery();
   const opened = usePlansOpened();
   const verse = useDailyVerse(today);
-  // In a development build, Home can show any of its states, with made-up plans.
-  const shown = useHomePreview(today, plansQuery.data?.plans ?? []);
-  const allPlans = shown.kind === "plans" ? shown.plans : (plansQuery.data?.plans ?? []);
+  const allPlans = plansQuery.data?.plans ?? [];
   // The plan under way opened most recently on this phone — the same one Plans leads with.
   const plan = getApiActivePlan(allPlans, opened);
   const currentDay = plan?.currentDay ?? null;
   const prefetch = usePrefetch();
-  // A previewed plan is made up: there's nothing on the server to warm.
-  const activeId = shown.kind === "real" ? (plan?.id ?? null) : null;
+  const activeId = plan?.id ?? null;
   const openDay = currentDay && currentDay.status !== "locked" ? currentDay.dayNumber : null;
   // Today's day done and the next not open yet: Continue says when it opens.
   const waiting = currentDay?.status === "locked";
@@ -95,13 +87,8 @@ export function useHomeView() {
       : null;
 
   const hasPlans = getApiUserPlans(allPlans).length > 0;
-  const loading = shown.kind === "loading" || (shown.kind === "real" && plansQuery.isPending);
-  const error =
-    shown.kind === "error"
-      ? PREVIEW_ERROR
-      : shown.kind === "real" && plansQuery.data === undefined
-        ? plansQuery.error
-        : null;
+  const loading = plansQuery.isPending;
+  const error = plansQuery.data === undefined ? plansQuery.error : null;
 
   return {
     date: formatDotDate(today),
@@ -127,8 +114,6 @@ export function useHomeView() {
     loading,
     error,
     retry: () => void plansQuery.refetch(),
-    /** Development builds only: a tap on the wordmark opens the development actions. */
-    devActions: hasDevMenu() ? showDevActions : undefined,
     addSermon: () => {
       tapFeedback();
       router.push(NEW_PLAN_HREF);

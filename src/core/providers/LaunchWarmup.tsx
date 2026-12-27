@@ -17,7 +17,6 @@ import {
 } from "@/core/api/query-options";
 import { useCurrentUserQuery } from "@/core/api/reader-queries";
 import { useToday } from "@/core/store";
-import { planCarryQueryOptions } from "@/core/storage/plan-carry-queries";
 import { planetsSeenQueryOptions } from "@/core/storage/planet-seen-queries";
 import { plansOpenedQueryOptions } from "@/core/storage/plan-opened-queries";
 import {
@@ -37,7 +36,7 @@ type Warming = {
 /**
  * Everything the main pages and a plan's pages read, fetched before they're
  * opened (ADR 0058): each plan's details, and from them the phone's answers
- * for it and their count, and what was said to carry from it; Progress's
+ * for it and their count; Progress's
  * week, The Word, reflections and Quick Checks; the remembered planets and
  * plans opened; New Plan's landing. `prefetchQuery` fetches only what isn't
  * fresh, and never throws: a failure is the page's to show.
@@ -54,10 +53,7 @@ async function warm({ client, api, userId, planIds, weekStart }: Warming): Promi
   ];
   const plans = planIds.map(async (planId) => {
     const options = planQueryOptions(api, planId);
-    await Promise.all([
-      client.prefetchQuery(options),
-      client.prefetchQuery(planCarryQueryOptions(userId, planId)),
-    ]);
+    await client.prefetchQuery(options);
     const plan = client.getQueryData<{ plan: ApiPlanDetail }>(options.queryKey)?.plan;
     if (!plan) return;
     const ids = planPromptIds(plan);

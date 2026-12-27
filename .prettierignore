@@ -34,3 +34,4 @@ legacy-interactive-mode/
 legacy-plan-detail-v1/
 # RISE's bank and schedule, as npm run build:rise writes them
 src/entities/rise/data/
+legacy-dev-menu/

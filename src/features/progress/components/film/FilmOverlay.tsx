@@ -78,8 +78,6 @@ export function FilmOverlay({ planId, stage, place, onClose, onTabBarAway }: Pro
           place={place}
           instant={instant}
           onScene={view.onScene}
-          onPick={view.onPick}
-          onKeep={view.keep}
           onTabBarAway={onTabBarAway}
           close={view.close}
         />

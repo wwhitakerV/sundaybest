@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSharedValue } from "react-native-reanimated";
 
-import { hasDevMenu } from "@/core/dev-menu/dev-menu";
+import { env } from "@/core/config/env";
 import { logger } from "@/core/monitoring/logger";
 import { tapFeedback } from "@/core/haptics/haptics";
 import { useGameResults } from "@/core/storage/game-result-queries";
@@ -187,15 +187,16 @@ export function useRiseGame() {
     /** Share: the sheet of posters, and sending one on. */
     sharing,
     /** Development builds only: forgets today's run, and sets today's six up again. */
-    restart: hasDevMenu()
-      ? async () => {
-          await forget(day);
-          coach.end();
-          setStarted(false);
-          setFinished(null);
-          setPairIndex(-1);
-          setRound((current) => current + 1);
-        }
-      : null,
+    restart:
+      __DEV__ && env.variant === "development"
+        ? async () => {
+            await forget(day);
+            coach.end();
+            setStarted(false);
+            setFinished(null);
+            setPairIndex(-1);
+            setRound((current) => current + 1);
+          }
+        : null,
   };
 }

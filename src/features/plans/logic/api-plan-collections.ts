@@ -10,10 +10,6 @@ export function getApiUserPlans(plans: readonly ApiPlanSummary[]): ApiPlanSummar
     .sort(byCreatedNewest);
 }
 
-export function getApiSamplePlan(plans: readonly ApiPlanSummary[]): ApiPlanSummary | null {
-  return plans.find((plan) => plan.isSample && plan.status === "ready") ?? null;
-}
-
 /** Every ready-made plan of ours not yet started: the ones to try. */
 export function getApiSamplePlans(plans: readonly ApiPlanSummary[]): ApiPlanSummary[] {
   return plans.filter((plan) => plan.isSample && plan.status === "ready");

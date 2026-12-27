@@ -37,6 +37,7 @@ describe("MIGRATIONS", () => {
       [16, "planets-seen"],
       [17, "plan-carries"],
       [18, "recent-sermon-searches"],
+      [19, "drop-plan-carries"],
     ]);
   });
 
@@ -239,5 +240,17 @@ describe("runMigrations", () => {
     db.enqueueRows([{ something_else: true }]);
 
     await expect(runMigrations(db, [migration(1, "a")])).rejects.toThrow(MigrationError);
+  });
+});
+
+describe("MIGRATIONS forgetting the film's old question", () => {
+  it("drops the plan_carries table on a phone at version 18", async () => {
+    const db = createFakeDatabase({ userVersion: 18 });
+
+    await runMigrations(db, MIGRATIONS);
+
+    expect(db.statements.some(({ sql }) => sql.includes("DROP TABLE IF EXISTS plan_carries"))).toBe(
+      true,
+    );
   });
 });

@@ -12,9 +12,6 @@ export { ReflectionScreen } from "./screens/ReflectionScreen";
 export { WordBookScreen } from "./screens/WordBookScreen";
 export { QuickCheckReviewScreen } from "./screens/QuickCheckReviewScreen";
 export { QuickChecksScreen } from "./screens/QuickChecksScreen";
-// Development builds only: tuning plans' sculptures, opened from the wordmark's menu.
-export { SculptureGalleryScreen } from "./screens/SculptureGalleryScreen";
-export { useSculptureGalleryMenu } from "./hooks/use-sculpture-gallery-menu";
 // A plan's own planet, for its finish pages to show as Progress does.
 export { usePlanPlanet, type PlanPlanet } from "./hooks/use-plan-planet";
 export { PlanetRoom, type PlanetIntro } from "./components/PlanetRoom";

@@ -38,10 +38,15 @@ export function useFilmOverProgress(planId: string | null, planet: PlanPlanet | 
   const [tabBarAway, setTabBarAway] = useState(false);
   useHideTabBar(tabBarAway);
   const [room, setRoom] = useState<PlanetPlace | null>(null);
+  // Your story's room under the planet, on the screen: it's drawn there, over the planet.
+  const [storyRoom, setStoryRoom] = useState<PlanetPlace | null>(null);
   // Progress fills the window under the floating tab bar: at its corner until it's measured.
   const [screen, setScreen] = useState<PlanetPlace>({ x: 0, y: 0, width: 0, height: 0 });
   const window = useWindowDimensions();
-  const planetPlace = room ? { ...room, x: room.x - screen.x, y: room.y - screen.y } : null;
+  const onPage = (place: PlanetPlace | null) =>
+    place ? { ...place, x: place.x - screen.x, y: place.y - screen.y } : null;
+  const planetPlace = onPage(room);
+  const storyPlace = onPage(storyRoom);
   // The film opens round where the planet is; before it's measured, round the screen's middle.
   const filmPlace = planetPlace ?? {
     x: 0,
@@ -80,8 +85,10 @@ export function useFilmOverProgress(planId: string | null, planet: PlanPlanet | 
     closeFilm,
     setTabBarAway,
     planetPlace,
+    storyPlace,
     filmPlace,
     placePlanet: setRoom,
+    placeStory: setStoryRoom,
     placeScreen: setScreen,
   } as const;
 }

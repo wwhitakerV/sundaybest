@@ -4,18 +4,13 @@ import type * as ExpoRouter from "expo-router";
 import { aPlan } from "@tests/factories/api-plans";
 import { servePlans } from "@tests/mocks/plans-api";
 import { beatFeedback } from "@/core/haptics/haptics";
-import { sampleStory } from "@/features/progress/data/sample-story";
 import { useWhatYouCovered } from "@/features/progress/hooks/use-what-you-covered";
-import { carriedFrom, forgetPlanCarries, keepPlanCarry } from "@tests/mocks/plan-carries";
 
 jest.mock("@/core/haptics/haptics", () => ({
   beatFeedback: jest.fn(),
   selectionFeedback: jest.fn(),
   tapFeedback: jest.fn(),
 }));
-jest.mock("@/core/storage/plan-carries", () =>
-  jest.requireActual<object>("@tests/mocks/plan-carries"),
-);
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
   useIsFocused: () => true,
@@ -33,7 +28,6 @@ async function renderFilm(planId = PLAN.id) {
 }
 
 beforeEach(() => {
-  forgetPlanCarries();
   close.mockClear();
   jest.mocked(beatFeedback).mockClear();
 });
@@ -97,38 +91,11 @@ describe("useWhatYouCovered", () => {
     expect(view.result.current.found && view.result.current.scene).toBe(1);
   });
 
-  it("ends by asking what they'll carry, with nothing picked the first time", async () => {
+  it("ends on the closing and the end card, asking nothing", async () => {
     const view = await renderFilm();
     if (!view.result.current.found) throw new Error("expected the plan");
-    const carry = view.result.current.film.find(({ key }) => key === "carry");
-    expect(carry?.carry?.options.length).toBeGreaterThanOrEqual(3);
-    expect(carry?.carry?.picked).toEqual([]);
-  });
-
-  it("keeps what they pick on the phone, and lists it on the end card", async () => {
-    const view = await renderFilm();
-    if (!view.result.current.found) throw new Error("expected the plan");
-    const first =
-      view.result.current.film.find(({ key }) => key === "carry")?.carry?.options[0] ?? "";
-
-    await act(() => (view.result.current.found ? view.result.current.keep([first]) : undefined));
-
-    await waitFor(() => expect(carriedFrom(PLAN.id)).toEqual([first]));
-    const kept = () =>
-      view.result.current.found ? view.result.current.film.at(-1)?.end?.kept : [];
-    await waitFor(() => expect(kept()).toEqual([first]));
-  });
-
-  it("shows what they picked before as picked again", async () => {
-    const option = sampleStory(PLAN.lengthDays).carry?.options[1]?.text ?? "";
-    await keepPlanCarry("user-1", PLAN.id, [option], "now");
-
-    const view = await renderFilm();
-    if (!view.result.current.found) throw new Error("expected the plan");
-
-    expect(view.result.current.film.find(({ key }) => key === "carry")?.carry?.picked).toEqual([
-      option,
-    ]);
+    expect(view.result.current.film.map(({ kind }) => kind)).not.toContain("carry");
+    expect(view.result.current.film.at(-1)?.kind).toBe("end");
   });
 
   it("closes back onto Progress", async () => {

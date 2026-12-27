@@ -2,7 +2,6 @@ import type { FilmScene } from "@/features/progress/logic/film";
 import {
   filmTimeline,
   heldAt,
-  carryActionsAt,
   lineStarts,
   nextFilmTime,
   planetShown,
@@ -86,78 +85,35 @@ describe("filmTimeline", () => {
   });
 });
 
-describe("filmTimeline, the question at the end", () => {
-  const carry: FilmScene = {
-    key: "carry",
-    field: "white",
-    kind: "carry",
-    lines: [{ key: "question", text: "What will you carry?", kind: "filmStory" }],
-    carry: { options: ["One", "Two", "Three"], picked: [] },
-  };
-
-  it("waits once the question is asked and its options are all in", () => {
-    const { starts, waitAt } = filmTimeline([scene("a", ["Hi"]), carry, scene("end", [], "end")]);
-    const asked =
-      (starts[1] ?? 0) + (lineStarts(carry)[0] ?? 0) + (20 + RIBBON_WINDOW) * film.letterMs;
-    expect(waitAt).toBe(asked + 3 * film.optionStaggerMs + film.optionFadeMs);
-  });
-
-  it("waits only once its buttons have fully come in", () => {
-    const { starts, waitAt } = filmTimeline([carry, scene("end", [], "end")]);
-    expect(waitAt).toBe((starts[0] ?? 0) + carryActionsAt(carry) + film.optionFadeMs);
-  });
-
-  it("goes on to the end card a moment after it's answered", () => {
-    const { starts, lengths, waitAt } = filmTimeline([carry, scene("end", [], "end")]);
-    expect((starts[0] ?? 0) + (lengths[0] ?? 0) - (waitAt ?? 0)).toBe(film.carryLeaveMs);
-  });
-
-  it("never waits in a film that asks nothing", () => {
-    expect(filmTimeline([scene("a", ["Hi"]), scene("end", [], "end")]).waitAt).toBeNull();
-  });
-});
-
 describe("nextFilmTime", () => {
-  const ends = { endAt: 10_000, waitAt: 6_000 };
+  const ends = { endAt: 10_000 };
 
   it("runs on by the frame's time", () => {
-    expect(nextFilmTime(1_000, 16, { ...ends, answered: false })).toBe(1_016);
-  });
-
-  it("holds at the question until it's answered", () => {
-    expect(nextFilmTime(5_990, 16, { ...ends, answered: false })).toBe(6_000);
-  });
-
-  it("goes on past the question once it's answered", () => {
-    expect(nextFilmTime(6_000, 16, { ...ends, answered: true })).toBe(6_016);
-  });
-
-  it("goes straight on when it's answered before the question's in", () => {
-    expect(nextFilmTime(5_000, 16, { ...ends, answered: true })).toBe(5_016);
+    expect(nextFilmTime(1_000, 16, { ...ends })).toBe(1_016);
   });
 
   it("keeps real time through a slow frame, never slowing into slow motion", () => {
-    expect(nextFilmTime(1_000, 60, { ...ends, answered: false })).toBe(1_060);
+    expect(nextFilmTime(1_000, 60, { ...ends })).toBe(1_060);
   });
 
   it("never leaps whole scenes after a long gap, the app away", () => {
-    expect(nextFilmTime(1_000, 5_000, { ...ends, answered: false })).toBeLessThan(1_200);
+    expect(nextFilmTime(1_000, 5_000, { ...ends })).toBeLessThan(1_200);
   });
 
   it("held, keeps writing a scene to its end", () => {
-    expect(nextFilmTime(1_000, 16, { ...ends, answered: false, heldAt: 2_000 })).toBe(1_016);
+    expect(nextFilmTime(1_000, 16, { ...ends, heldAt: 2_000 })).toBe(1_016);
   });
 
   it("held, goes no further than where its writing's done, never moving on", () => {
-    expect(nextFilmTime(1_995, 16, { ...ends, answered: false, heldAt: 2_000 })).toBe(2_000);
+    expect(nextFilmTime(1_995, 16, { ...ends, heldAt: 2_000 })).toBe(2_000);
   });
 
   it("held once its writing's done, stays where its countdown stopped", () => {
-    expect(nextFilmTime(2_600, 16, { ...ends, answered: false, heldAt: 2_000 })).toBe(2_600);
+    expect(nextFilmTime(2_600, 16, { ...ends, heldAt: 2_000 })).toBe(2_600);
   });
 
   it("stops at the end card", () => {
-    expect(nextFilmTime(9_990, 16, { endAt: 10_000, waitAt: null, answered: false })).toBe(10_000);
+    expect(nextFilmTime(9_990, 16, { endAt: 10_000 })).toBe(10_000);
   });
 });
 

@@ -11,6 +11,14 @@ const ABBREVIATION = /^["“‘'(]?(?:st|mt|mr|mrs|ms|dr|jr|sr|vs|cf)\.$/i;
  * Empty lines and stray space go. (No look-behind: parted by marking each
  * end with a line break instead.)
  */
+/** How older stories opened each day: named by its number now, as the story step is asked for. */
+const THIS_DAY = /^This day was about\b/;
+
+/** A day's opening line, named by its number: "Day 3 was about rest." — never "This day". */
+export function namedDay(line: string, dayNumber: number): string {
+  return line.replace(THIS_DAY, `Day ${String(dayNumber)} was about`);
+}
+
 export function storyLines(text: string): string[] {
   const written = text.includes("\n")
     ? text

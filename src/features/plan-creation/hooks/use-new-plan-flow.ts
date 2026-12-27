@@ -4,6 +4,7 @@ import { Keyboard } from "react-native";
 import type { PlanLength } from "@/types/domain";
 import { useModalSession } from "@/hooks/use-modal-session";
 import { readClipboardText } from "@/core/clipboard/read-clipboard-text";
+import { useClipboardHasSomething } from "@/core/clipboard/use-clipboard-has-something";
 import { useCreatePlanMutation, useResolveSermonMutation } from "@/core/api/plan-queries";
 import { useUserSettingsQuery } from "@/core/api/reader-queries";
 import { isApiError } from "@/core/api/api-error";
@@ -54,6 +55,8 @@ export function useNewPlanFlow() {
   );
 
   const landing = useNewPlanLanding();
+  // Paste is offered only while something's copied to paste.
+  const canPaste = useClipboardHasSomething();
   // A link is checked, never searched.
   const isLink = looksLikeLink(state.query);
   // Still on behind the sermon's page, so what it found is there on the way out and back.
@@ -146,6 +149,7 @@ export function useNewPlanFlow() {
     shownChecked,
     link: state.step === "find" ? state.link : null,
     isLink,
+    canPaste,
     landing,
     searchResults: search.results,
     searchStatus: search.status,

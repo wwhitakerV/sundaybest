@@ -26,7 +26,7 @@ export function filmStep(time: number, toward: "back" | "forward", steps: Steps)
   return toward === "forward" ? start : start + (written.at(to) ?? 0);
 }
 
-/** Whether a tap moves the film on from `scene`: never from the question or the end card, whose buttons take their taps. */
+/** Whether a tap moves the film on from `scene`: never from the end card, whose buttons take their taps. */
 export function tapsMoveOn(scene: FilmScene): boolean {
-  return scene.kind !== "carry" && scene.kind !== "end";
+  return scene.kind !== "end";
 }

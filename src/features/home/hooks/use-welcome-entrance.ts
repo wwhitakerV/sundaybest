@@ -38,7 +38,7 @@ export function reached(current: WelcomePhase, phase: WelcomePhase): boolean {
  * assembling. It plays the first time only — recorded on the phone as it
  * starts — once the launch intro has gone; every time after, and under Reduce
  * Motion, everything is simply there. `ready` once the phone has said whether
- * it's been seen. A development build's preview can replay it.
+ * it's been seen.
  */
 export function useWelcomeEntrance(onboarding: boolean) {
   const reduceMotion = useReduceMotion();
@@ -50,10 +50,8 @@ export function useWelcomeEntrance(onboarding: boolean) {
     mark.current = markSeen;
   });
   const [phase, setPhase] = useState<WelcomePhase>("blank");
-  // Playing now — the first time, or replayed — though it's since been recorded as seen.
+  // Playing now, the first time, though it's since been recorded as seen.
   const [playing, setPlaying] = useState(false);
-  // Each replay is a fresh run: the page is drawn anew for it (its `key`).
-  const [run, setRun] = useState(0);
   const settled = reduceMotion || (seen === true && !playing);
 
   useEffect(() => {
@@ -74,14 +72,7 @@ export function useWelcomeEntrance(onboarding: boolean) {
   return {
     phase: settled ? ("done" as const) : phase,
     ready: reduceMotion || seen !== null,
-    run,
     /** The note's last letter is in: on to the button. */
     typed: () => setPhase((current) => (current === "typing" ? "button" : current)),
-    /** Plays it again from the blank beat (development builds' preview). */
-    replay: () => {
-      setRun((current) => current + 1);
-      setPlaying(true);
-      setPhase("blank");
-    },
   };
 }

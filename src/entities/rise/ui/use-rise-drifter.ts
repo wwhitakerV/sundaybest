@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { Gesture } from "react-native-gesture-handler";
+import {
+  GestureStateManager,
+  usePanGesture,
+  type NativeGesture,
+} from "react-native-gesture-handler";
 import { runOnJS, useFrameCallback, useSharedValue } from "react-native-reanimated";
 
 import type { RiseGame } from "../logic/rise-rules";
@@ -29,8 +33,11 @@ export type RiseDrifterOptions = {
   still: boolean;
   /** The words on the page, [x, y, width, height] each, flat: a burst's big paint keeps off them. */
   keepClear?: number[];
-  /** The pager it's on: held, the balloon keeps the page from turning. */
-  pager?: ReturnType<typeof Gesture.Native>;
+  /**
+   * The scrollers it's in front of (the pager, a long fact's scroll): each
+   * waits for the touch to miss the balloon, so held, it keeps them still.
+   */
+  holds?: readonly (NativeGesture | null)[];
   /** Told as it bursts, as a finger takes hold, and as a touch stops it dead: for their haptics. */
   onBurst?: () => void;
   onGrab?: () => void;
@@ -52,7 +59,7 @@ export function useRiseDrifter({
   size,
   still,
   keepClear,
-  pager,
+  holds = [],
   onBurst,
   onGrab,
   onStop,
@@ -96,31 +103,43 @@ export function useRiseDrifter({
     });
   }, !still);
 
-  const touch = Gesture.Pan()
-    .manualActivation(true)
-    .onTouchesDown((event, state) => {
+  // Gesture Handler 3's own gesture, so the scrollers it's in front of wait on it: the old
+  // builder's relations with them no longer held, and the balloon couldn't be taken hold of.
+  const touch = usePanGesture({
+    manualActivation: true,
+    block: holds.filter((held): held is NativeGesture => held !== null),
+    // Its own on a touch on the balloon's body; anywhere else, the touch goes on to the page.
+    onTouchesDown: (event) => {
+      "worklet";
       const at = event.changedTouches[0];
       const value = game.get();
-      if (at && value && touchesDrifter(value, at.x, at.y)) state.activate();
-      else state.fail();
-    })
-    .onStart((event) => {
+      if (at && value && touchesDrifter(value, at.x, at.y)) {
+        GestureStateManager.activate(event.handlerTag);
+      } else {
+        GestureStateManager.fail(event.handlerTag);
+      }
+    },
+    onActivate: (event) => {
+      "worklet";
       game.modify((value) => {
         "worklet";
         if (value) holdDrifter(value, event.x, event.y);
         return value;
       });
       if (onGrab) runOnJS(onGrab)();
-    })
-    .onUpdate((event) => {
+    },
+    onUpdate: (event) => {
+      "worklet";
       game.modify((value) => {
         "worklet";
         if (value)
           dragDrifter(value, event.x, event.y, event.velocityX / 1000, event.velocityY / 1000);
         return value;
       });
-    })
-    .onFinalize((event) => {
+    },
+    // Let go: thrown at the finger's speed as it lifts (none under Reduce Motion).
+    onDeactivate: (event) => {
+      "worklet";
       const flung = still ? 0 : 1;
       game.modify((value) => {
         "worklet";
@@ -130,8 +149,8 @@ export function useRiseDrifter({
         if (stopped && onStop) runOnJS(onStop)();
         return value;
       });
-    });
-  if (pager) touch.blocksExternalGesture(pager);
+    },
+  });
 
   return { game, touch };
 }

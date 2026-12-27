@@ -12,7 +12,6 @@ import { server } from "@tests/mocks/server";
 import { apiQueryKeys } from "@/core/api/query-keys";
 import { planPromptIds } from "@/core/api/plan-prompt-ids";
 import { useLaunchWarmup } from "@/core/providers/LaunchWarmup";
-import { planCarryQueryOptions } from "@/core/storage/plan-carry-queries";
 import { planetsSeenQueryOptions } from "@/core/storage/planet-seen-queries";
 import { plansOpenedQueryOptions } from "@/core/storage/plan-opened-queries";
 import {
@@ -22,9 +21,6 @@ import {
 
 jest.mock("@/core/storage/reflection-answers", () =>
   jest.requireActual<object>("@tests/mocks/reflection-answers"),
-);
-jest.mock("@/core/storage/plan-carries", () =>
-  jest.requireActual<object>("@tests/mocks/plan-carries"),
 );
 jest.mock("@/core/storage/planets-seen", () =>
   jest.requireActual<object>("@tests/mocks/planets-seen"),
@@ -138,14 +134,6 @@ describe("LaunchWarmup", () => {
       expect(has(reflectionAnswersQueryOptions(userId(), ids).queryKey)).toBe(true),
     );
     expect(has(reflectionAnswerCountQueryOptions(userId(), ids).queryKey)).toBe(true);
-  });
-
-  it("has what was said to carry from each plan ready, so its story never waits on the phone", async () => {
-    await warmUp();
-    await waitFor(() =>
-      expect(has(planCarryQueryOptions(userId(), FINISHED.id).queryKey)).toBe(true),
-    );
-    expect(has(planCarryQueryOptions(userId(), STUDYING.id).queryKey)).toBe(true);
   });
 
   it("keeps what it warmed for the whole session, not ten minutes", async () => {

@@ -8,11 +8,10 @@ export {
   sculptureRecipe,
   type SculpturePart,
   type SculptureProgress,
-  type SculptureRecipe,
   type SculptureStep,
 } from "./logic/sculpture-recipe";
-export { inscription, inscriptionAxis, type InscriptionTexts } from "./logic/sculpture-inscription";
-export { crackTurn, shellCracked, shellOpened } from "./logic/sculpture-cracks";
+export { type InscriptionTexts } from "./logic/sculpture-inscription";
+export { crackTurn } from "./logic/sculpture-cracks";
 export {
   parsePlanPlanetSnapshot,
   planSculpture,

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { render, screen, fireEvent, waitFor } from "@tests/helpers/render";
+import { render, screen, fireEvent, waitFor, within } from "@tests/helpers/render";
 import { useRouter } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 import type * as React from "react";
@@ -67,6 +67,10 @@ async function showPlan() {
     timeout: 10000,
   });
   await fireEvent(room, "layout", { nativeEvent: { layout: { width: 390, height: 360 } } });
+  // Your story's room under it, measured too: the button is drawn there, over the planet.
+  await fireEvent(screen.getByTestId("progress-plan-explore-foot"), "layout", {
+    nativeEvent: { layout: { width: 390, height: 22 } },
+  });
 }
 
 // "Today" is Wednesday 23 September 2026; eight passages have been finished in all.
@@ -131,6 +135,31 @@ describe("ProgressScreen", () => {
 
     expect(await screen.findByTestId("what-you-covered")).toBeOnTheScreen();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("draws Your story over the planet, so a broken-open planet's pieces never cover it", async () => {
+    await showPlan();
+    await screen.findByTestId("progress-story-layer");
+
+    // Drawn in order: what comes later in the tree is painted over what comes before it.
+    const order = screen.container
+      .queryAll((node) => typeof node.props.testID === "string")
+      .map((node) => node.props.testID as string);
+    expect(order.indexOf("progress-story-layer")).toBeGreaterThan(
+      order.indexOf("progress-planet-layer"),
+    );
+    expect(
+      within(screen.getByTestId("progress-story-layer")).getByTestId("progress-plan-explore"),
+    ).toBeOnTheScreen();
+  });
+
+  it("puts Your story away while the film is open", async () => {
+    await showPlan();
+
+    await fireEvent.press(await screen.findByTestId("progress-plan-explore"));
+    await screen.findByTestId("what-you-covered");
+
+    expect(screen.queryByTestId("progress-plan-explore")).toBeNull();
   });
 
   it("opens What you covered from a tap on the planet itself, kept from VoiceOver", async () => {

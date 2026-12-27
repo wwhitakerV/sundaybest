@@ -902,11 +902,6 @@ export const motion = {
     /** A line's label fading in as its words begin; a reader's day fading in under their words. */
     labelFadeMs: 240,
     footFadeMs: 400,
-    /** The question's options coming in one after another once it's asked, each fading in. */
-    optionStaggerMs: 120,
-    optionFadeMs: 400,
-    /** Once the question's answered, the beat before the end card's white washes in. */
-    carryLeaveMs: 400,
     /** The close and the bars changing to a new colour, once it's washed out to the top corners. */
     chromeTintMs: 180,
   },

@@ -83,7 +83,7 @@ describe("FilmOverlay", () => {
     );
 
     expect(first).toHaveTextContent(/^DAY 1 · /);
-    expect(first).toHaveTextContent(/This day was about what you've been carrying\.$/);
+    expect(first).toHaveTextContent(/Day 1 was about the worries you keep to yourself\.$/);
   });
 
   it("says the story is a sample while developing", async () => {

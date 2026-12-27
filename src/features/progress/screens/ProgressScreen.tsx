@@ -14,6 +14,7 @@ import { measurePlace } from "../components/measure-place";
 import { PlanFeature } from "../components/PlanFeature";
 import { PLAN_SHELF_HEIGHT, PlanShelf } from "../components/PlanShelf";
 import { ProgressPlanet } from "../components/ProgressPlanet";
+import { StoryButton } from "../components/StoryButton";
 import { ProgressRows } from "../components/ProgressRows";
 import { WeekSkeleton } from "../components/WeekSkeleton";
 import { useProgressView } from "../hooks/use-progress-view";
@@ -46,7 +47,7 @@ export function ProgressScreen() {
     );
   }
 
-  const { film, planetPlace } = view;
+  const { film, planetPlace, storyPlace } = view;
   return (
     <View
       ref={root}
@@ -92,7 +93,14 @@ export function ProgressScreen() {
                     view.placePlanet(place);
                     measurePlace(root.current, view.placeScreen);
                   }}
-                  foot={<ExploreFoot onExplore={view.explore} />}
+                  foot={
+                    <ExploreFoot
+                      onPlace={(place) => {
+                        view.placeStory(place);
+                        measurePlace(root.current, view.placeScreen);
+                      }}
+                    />
+                  }
                 />
               ) : (
                 <View style={styles.fill} />
@@ -127,6 +135,10 @@ export function ProgressScreen() {
           filmOpen={film !== null}
           onPress={view.explore}
         />
+      )}
+      {/* Over the planet, which reaches past its room broken open: Your story, until the film opens. */}
+      {!view.loading && view.feature && storyPlace && film === null && (
+        <StoryButton place={storyPlace} onExplore={view.explore} />
       )}
     </View>
   );

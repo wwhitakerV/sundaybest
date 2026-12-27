@@ -2,8 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { LOCAL_ANSWERS, LOCAL_ANSWER_COUNTS } from "@/core/storage/reflection-answer-queries";
 import { deleteReflectionAnswers } from "@/core/storage/reflection-answers";
-import { deletePlanCarry } from "@/core/storage/plan-carries";
-import { LOCAL_CARRIES } from "@/core/storage/plan-carry-queries";
 import { listPlansResponseSchema } from "./contracts";
 import { createIdempotencyKey } from "./idempotency";
 import { offlineCacheKeys, persistServerCache } from "./offline-cache";
@@ -15,8 +13,7 @@ import { useSundayBestApi } from "./ApiProvider";
 /**
  * Resets a plan for this reader: the server takes it back to not started —
  * days, steps, and Quick Checks cleared — and the answers to its reflection
- * questions kept on this phone are cleared too, with what they said they'd
- * carry from it. What the plan says is never
+ * questions kept on this phone are cleared too. What the plan says is never
  * touched. Online only: a reset is never queued for later.
  */
 export function useResetPlanMutation() {
@@ -27,13 +24,7 @@ export function useResetPlanMutation() {
   return useMutation({
     mutationFn: async (planId: string) => {
       const reset = await api.plans.reset(planId, createIdempotencyKey(`plan:${planId}:reset`));
-      // Each cleared on its own: one failing never leaves the other behind.
-      if (userId) {
-        await Promise.allSettled([
-          deleteReflectionAnswers(userId, reset.reflectionIds),
-          deletePlanCarry(userId, planId),
-        ]);
-      }
+      if (userId) await deleteReflectionAnswers(userId, reset.reflectionIds).catch(() => undefined);
       return reset;
     },
     onSuccess: ({ plan }) => {
@@ -55,7 +46,6 @@ export function useResetPlanMutation() {
       void queryClient.invalidateQueries({ queryKey: apiQueryKeys.progressRoot });
       void queryClient.invalidateQueries({ queryKey: LOCAL_ANSWERS });
       void queryClient.invalidateQueries({ queryKey: LOCAL_ANSWER_COUNTS });
-      void queryClient.invalidateQueries({ queryKey: LOCAL_CARRIES });
     },
   });
 }

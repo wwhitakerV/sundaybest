@@ -28,7 +28,12 @@ jest.mock("expo-router", () => ({
   useIsFocused: () => true,
 }));
 
-jest.mock("expo-clipboard", () => ({ getStringAsync: jest.fn() }));
+jest.mock("expo-clipboard", () => ({
+  getStringAsync: jest.fn(),
+  hasStringAsync: jest.fn(() => Promise.resolve(true)),
+  hasUrlAsync: jest.fn(() => Promise.resolve(false)),
+  addClipboardListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
 jest.mock("@/core/storage/recent-searches", () =>
   jest.requireActual<object>("@tests/mocks/recent-searches"),
 );

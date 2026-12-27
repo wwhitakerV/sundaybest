@@ -31,7 +31,12 @@ jest.mock("@/core/haptics/haptics", () => ({
   errorFeedback: jest.fn(),
 }));
 
-jest.mock("expo-clipboard", () => ({ getStringAsync: jest.fn() }));
+jest.mock("expo-clipboard", () => ({
+  getStringAsync: jest.fn(),
+  hasStringAsync: jest.fn(() => Promise.resolve(true)),
+  hasUrlAsync: jest.fn(() => Promise.resolve(false)),
+  addClipboardListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
 jest.mock("@/core/storage/recent-searches", () =>
   jest.requireActual<object>("@tests/mocks/recent-searches"),
 );
@@ -197,9 +202,17 @@ describe("NewPlanScreen", () => {
     jest.mocked(Clipboard.getStringAsync).mockResolvedValue(LINK);
     await openNewPlan();
 
-    await fireEvent.press(screen.getByTestId("find-sermon-input-paste-button"));
+    await fireEvent.press(await screen.findByTestId("find-sermon-input-paste-button"));
 
     expect(await screen.findByTestId("link-preview-sermon")).toBeVisible();
+  });
+
+  it("offers Paste only while something's copied", async () => {
+    jest.mocked(Clipboard.hasStringAsync).mockResolvedValueOnce(false);
+    await openNewPlan();
+    await act(() => Promise.resolve());
+
+    expect(screen.queryByTestId("find-sermon-input-paste-button")).toBeNull();
   });
 
   describe("Paste with no link copied", () => {
@@ -207,7 +220,7 @@ describe("NewPlanScreen", () => {
       jest.mocked(Clipboard.getStringAsync).mockResolvedValue("");
       await openNewPlan();
 
-      await fireEvent.press(screen.getByTestId("find-sermon-input-paste-button"));
+      await fireEvent.press(await screen.findByTestId("find-sermon-input-paste-button"));
 
       const notice = await screen.findByTestId("new-plan-nothing-to-paste");
       expect(within(notice).getByText("No link to paste yet")).toBeVisible();
@@ -229,7 +242,7 @@ describe("NewPlanScreen", () => {
     it("steps aside as the sermons are scrolled", async () => {
       jest.mocked(Clipboard.getStringAsync).mockResolvedValue("");
       await openNewPlan();
-      await fireEvent.press(screen.getByTestId("find-sermon-input-paste-button"));
+      await fireEvent.press(await screen.findByTestId("find-sermon-input-paste-button"));
       await screen.findByTestId("new-plan-nothing-to-paste");
 
       await fireEvent(screen.getByTestId("find-sermon-scroll"), "scrollBeginDrag");
@@ -465,6 +478,7 @@ describe("NewPlanScreen", () => {
 
   it("offers Paste in the empty field, and the clear once something's typed", async () => {
     await openNewPlan();
+    await screen.findByTestId("find-sermon-input-paste-button");
     expect(screen.getByTestId("find-sermon-input-paste-button")).toBeVisible();
 
     await fireEvent.changeText(screen.getByTestId("find-sermon-input"), "grace");

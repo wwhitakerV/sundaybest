@@ -32,11 +32,11 @@ import { drawEntering } from "./draw-entering";
 import { recordFrame } from "./record-frame";
 
 /** How deep its formations read, as built (tuned in the sculpture gallery). */
-export const RELIEF_DEPTH = 10;
+const RELIEF_DEPTH = 10;
 /** A plan's cracks as baked, and its bands round the ball's own axis, when it gives neither. */
 const [UNTURNED, UPRIGHT] = [{ around: 0, mirror: 1, flip: 1 } as const, { x: 0, y: 1, z: 0 }];
 /** How deep its inscription's letters are cut (tuned in the sculpture gallery). */
-export const TEXT_DEPTH = 4;
+const TEXT_DEPTH = 4;
 
 /** Says, once, that a frame couldn't be drawn and why: so a blank planet is never a mystery. */
 function reportFrameFailure(message: string) {

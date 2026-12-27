@@ -106,6 +106,12 @@ study apps, so a film built on them would be empty for most readers.
     reset and with the phone's data), in the words picked: a story written
     again simply leaves old picks unmatched. Stories written before the
     question have none, and the film asks nothing.
+    **Removed 2026-12-26.** What a reader picked was shown once on the end
+    card and read nowhere else, and Progress has no room to show it, so the
+    question went: the film ends on its closing and the end card. Stories
+    stopped being asked for one (`sundaybest-story-6`); both contracts drop
+    the question stored with older stories; the phone's `plan_carries` table
+    is dropped (device migration 19).
   - **One screen a day.** Each day done is its own scene, the colours
     alternating, in a type role for the story (`filmStory`). Days still
     ahead aren't shown.

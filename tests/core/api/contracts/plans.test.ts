@@ -119,14 +119,6 @@ describe("a plan's story", () => {
     expect(getPlanResponseSchema.parse({ plan: { ...aPlan(), story: long } }).plan.story).toBeNull();
   });
 
-  const CARRY = {
-    question: "What do you want to hold onto?",
-    options: [
-      { id: "c1", day: 1, text: "Notice what I've been carrying" },
-      { id: "c2", day: 1, text: "Bring it to Jesus first" },
-      { id: "c3", day: 1, text: "Rest without earning it" },
-    ],
-  };
 
   it("keeps a day told in a few warm sentences", () => {
     const line =
@@ -135,14 +127,9 @@ describe("a plan's story", () => {
     expect(getPlanResponseSchema.parse({ plan: { ...aPlan(), story } }).plan.story?.days[0]?.line).toBe(line);
   });
 
-  it("keeps the question the film ends on, with its options", () => {
-    const story = { ...STORY, carry: CARRY };
-    expect(getPlanResponseSchema.parse({ plan: { ...aPlan(), story } }).plan.story?.carry).toEqual(CARRY);
-  });
-
-  it("reads a story with more options than the film offers as none", () => {
-    const options = [1, 2, 3, 4, 5, 6].map((n) => ({ id: `c${String(n)}`, day: 1, text: "More" }));
-    const story = { ...STORY, carry: { ...CARRY, options } };
-    expect(getPlanResponseSchema.parse({ plan: { ...aPlan(), story } }).plan.story).toBeNull();
+  it("drops the question older stories ended on: the film asks nothing now", () => {
+    const question = { question: "What do you want to hold onto?", options: [] };
+    const story = { ...STORY, carry: question };
+    expect(getPlanResponseSchema.parse({ plan: { ...aPlan(), story } }).plan.story).toEqual(STORY);
   });
 });

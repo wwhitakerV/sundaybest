@@ -220,6 +220,7 @@ module.exports = defineConfig([
     "api/**",
     // The retired launch intros, kept only until they're deleted (ADR 0031).
     "legacy-intro-and-assets/**",
+    "legacy-dev-menu/**",
     "legacy-welcome/**",
     "legacy-home-hero/**",
     "legacy-the-99/**",

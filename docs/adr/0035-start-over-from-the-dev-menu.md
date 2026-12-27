@@ -1,6 +1,6 @@
 # ADR 0035 — "Start over as a new reader", from the developer menu
 
-- **Status:** Accepted
+- **Status:** Superseded 2026-12-26: archived before launch (`legacy-dev-menu/`)
 - **Date:** 2026-10-20
 - **Deciders:** @wwhitakerv
 
@@ -45,3 +45,13 @@ meet — the sample plans, generated plans, Scripture, transcripts.
 - **`expo-dev-menu`'s `registerDevMenuItems`.** The same, at the cost of a new
   native package.
 - **A button on Home.** What this replaces: it put a demo control on the screen.
+
+## Archived (2026-12-26)
+
+Getting ready for launch, the development menu went: every item on it (Home's
+made-up states and the welcome's replay, the game card / live preview switch,
+the generator's mock runs, "Start over as a new reader" and Progress's
+sculpture gallery) and the menu itself, opened from Home's wordmark. The code
+is kept in `legacy-dev-menu/`, outside the build, with a README on restoring
+it. `security/session/forget-identity.ts`, which only "Start over" used, stays
+in the app unused until the security code is next planned.

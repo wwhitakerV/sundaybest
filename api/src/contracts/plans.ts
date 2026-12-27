@@ -163,16 +163,7 @@ export const planStorySchema = z.object({
   bigIdea: z.string().min(1).max(450),
   anchor: z.object({ reference: z.string().min(1).max(100), text: z.string().min(1).max(2000) }),
   closing: z.string().min(1).max(360),
-  /** The question the film ends on, and what the reader may carry; absent from stories written before it. */
-  carry: z
-    .object({
-      question: z.string().min(1).max(200),
-      options: z
-        .array(z.object({ id: z.string().min(1).max(10), day: z.number().int().min(1).max(7), text: z.string().min(1).max(120) }))
-        .min(1)
-        .max(5),
-    })
-    .optional(),
+  // Stories written before 2026-12-26 also hold the question the film used to end on: dropped here.
 });
 
 export const planDetailSchema = planSummarySchema.extend({

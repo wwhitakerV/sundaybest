@@ -206,4 +206,13 @@ export const DEVICE_MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 19,
+    name: "drop-plan-carries",
+    async up(db) {
+      // "What you covered" no longer ends on a question (ADR 0059, 2026-12-26): what readers
+      // picked there was never read anywhere else, so it goes with the question.
+      await db.execute("DROP TABLE IF EXISTS plan_carries");
+    },
+  },
 ];

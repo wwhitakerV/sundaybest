@@ -285,8 +285,7 @@ the practice round's done, then "Play today's six", then "See your result"
 (soft, today's board in the art, no callouts). Once learned, "How to play"
 stays a quiet link under the button. The whole card does what its button
 does, and it fits an SE whole with its label row. The live preview
-(`DailyRise`) is kept behind the developer menu's "Home: Switch game card /
-live preview".
+(`DailyRise`) was archived with the development menu (`legacy-dev-menu/`).
 
 ## RISE's first time
 
@@ -437,7 +436,8 @@ was. The field, "Search or paste a YouTube link", rests in `KeyboardDock`
 (`FindSermonBar`): the tab bar's twin at rest, the searches' slimmer bar on
 the keys, always in view, never opening the keyboard by itself; with
 the keyboard up, an X beside it puts it away and keeps the words, as dragging
-the page does. Paste, a soft grey pill that takes links only (with none copied it says so, and
+the page does. Paste, a soft grey pill shown only while something's copied
+(`useClipboardHasSomething`, which asks iOS without reading it), takes links only (with none copied it says so, and
 how to copy one), sits at its end while it's empty, its clear once
 something's typed (`SearchField`'s `emptyEnd`). Words are searched; a web
 address is checked as a link (`looksLikeLink`), never searched: pasted, at
@@ -714,10 +714,9 @@ It opens **What you covered** (ADR 0059): the plan told back as a short
 film over Progress, playing by itself — colour fields, the words typing in
 (`src/ui/ribbon`), each colour blooming out of the planet, the planet only
 where it starts and on its end card — Progress's own planet, never moving — a finger held to hold it, dragged down
-or the X to leave. Its story is told warmly, one screen a day, and it ends
-waiting on a question — what they'll carry, picked as several are anywhere
-(a black filled mark, a selection haptic), "Keep these" waiting until one's
-picked, or "Not now" — before the end card lists what they kept. Every
+or the X to leave. Its story is told plainly, one screen a day ("Day 3 was
+about…"), and it ends on its closing and the end card (the plan's name and
+its numbers, Done and Share): it asks nothing (ADR 0059, 2026-12-26). Every
 motion in it reads the film's clock on the UI thread: a scene is mounted
 ahead and never rebuilt, so a colour never pops in late. The shelf's plan shown is ringed in black
 (`FramedThumbnail` `picked`). The three rows sit at the

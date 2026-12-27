@@ -48,10 +48,6 @@ describe("tapsMoveOn", () => {
     expect(tapsMoveOn(scene("story"))).toBe(true);
   });
 
-  it("leaves the question to its own buttons", () => {
-    expect(tapsMoveOn(scene("carry"))).toBe(false);
-  });
-
   it("leaves the end card to its own buttons", () => {
     expect(tapsMoveOn(scene("end"))).toBe(false);
   });

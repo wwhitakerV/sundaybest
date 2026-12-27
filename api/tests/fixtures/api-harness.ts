@@ -164,14 +164,10 @@ function storyOutput(context: { days: { day: number }[] }, task: { passages: str
   return {
     days: context.days.map(({ day }) => ({
       day,
-      lines: [`This day was about part ${String(day)} of the plan.`, "It showed you something true about God and you.", "That truth is meant to change how you live."],
+      lines: [`Day ${String(day)} was about part ${String(day)} of the plan.`, "It showed you something true about God and you.", "That truth is meant to change how you live."],
     })),
     bigIdea: ["You were loved before you ever did anything."],
     anchor: { reference: first.replace(/\s*[-–]\s*\d+$/, "") },
-    closing: ["You can go on knowing you're carried."],
-    carry: {
-      question: "What do you want to hold onto?",
-      options: [0, 1, 2].map((at) => ({ day: context.days[at % context.days.length]!.day, text: `Hold onto part ${String(at + 1)}` })),
-    },
+    closing: ["God loved you before you ever did anything right."],
   };
 }

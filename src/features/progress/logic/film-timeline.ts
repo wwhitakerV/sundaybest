@@ -33,22 +33,7 @@ export function typedAt(scene: FilmScene): number {
   return last ? (starts.at(-1) ?? 0) + typingMs(last) : film.wordsAfterWashMs;
 }
 
-/** When the question's `index`th option starts fading in, from its scene's start: one after another once it's asked. */
-export function carryOptionAt(scene: FilmScene, index: number): number {
-  return typedAt(scene) + index * film.optionStaggerMs;
-}
-
-/** When the question's buttons start fading in, from its scene's start: after its last option. */
-export function carryActionsAt(scene: FilmScene): number {
-  return carryOptionAt(scene, scene.carry?.options.length ?? 0);
-}
-
-/** When the question's buttons are fully in, from its scene's start: there the film waits for an answer. */
-function answerableAt(scene: FilmScene): number {
-  return carryActionsAt(scene) + film.optionFadeMs;
-}
-
-/** When a scene's all there, from its start: the opening's name typed and its bars in, a told scene's words written, the question answerable, the end card in. */
+/** When a scene's all there, from its start: the opening's name typed and its bars in, a told scene's words written, the end card in. */
 function writtenAt(scene: FilmScene): number {
   if (scene.kind === "opening") {
     // The plan's name types in once the flood's in.
@@ -57,27 +42,23 @@ function writtenAt(scene: FilmScene): number {
   }
   // Long enough for the white to reach the corners and the card to come fully in.
   if (scene.kind === "end") return film.washMs + film.endMs;
-  if (scene.kind === "carry") return answerableAt(scene);
   return typedAt(scene);
 }
 
-/** How long a scene lasts: held `holdMs` once it's all written; the question until a beat after it's answered; the end card until it's in. */
+/** How long a scene lasts: held `holdMs` once it's all written; the end card until it's in. */
 function sceneLength(scene: FilmScene): number {
   if (scene.kind === "end") return writtenAt(scene);
-  if (scene.kind === "carry") return writtenAt(scene) + film.carryLeaveMs;
   return writtenAt(scene) + film.holdMs;
 }
 
 /**
  * The film laid end to end: when each scene starts, how long each lasts,
- * when each is all written (from its start), and where it waits for the
- * question to be answered — null when it asks none.
+ * and when each is all written (from its start).
  */
 export function filmTimeline(scenes: readonly FilmScene[]): {
   starts: number[];
   lengths: number[];
   written: number[];
-  waitAt: number | null;
 } {
   const lengths = scenes.map(sceneLength);
   const written = scenes.map(writtenAt);
@@ -86,10 +67,7 @@ export function filmTimeline(scenes: readonly FilmScene[]): {
     starts.push(at);
     return at + length;
   }, 0);
-  const asks = scenes.findIndex(({ kind }) => kind === "carry");
-  const question = scenes.at(asks);
-  const waitAt = asks >= 0 && question ? (starts.at(asks) ?? 0) + answerableAt(question) : null;
-  return { starts, lengths, written, waitAt };
+  return { starts, lengths, written };
 }
 
 /**
@@ -124,21 +102,20 @@ const LONGEST_FRAME_MS = 100;
 
 /**
  * The film's clock a frame on, `delta` ms later — in real time, a long gap
- * cut short (`LONGEST_FRAME_MS`) — never past the end card (`endAt`),
- * and held at the question (`waitAt`) until it's answered. Held by a finger
+ * cut short (`LONGEST_FRAME_MS`) — never past the end card (`endAt`).
+ * Held by a finger
  * (`heldAt`, where the scene on screen is all written), it keeps writing to
  * there and goes no further: never on to the next scene. Worklet.
  */
 export function nextFilmTime(
   time: number,
   delta: number,
-  limits: { endAt: number; waitAt: number | null; answered: boolean; heldAt?: number | null },
+  limits: { endAt: number; heldAt?: number | null },
 ): number {
   "worklet";
-  const { endAt, waitAt, answered, heldAt = null } = limits;
-  const stop = waitAt !== null && !answered && time <= waitAt ? waitAt : endAt;
+  const { endAt, heldAt = null } = limits;
   // Held in its countdown, it stays where it is.
-  const held = heldAt === null ? stop : Math.min(stop, Math.max(time, heldAt));
+  const held = heldAt === null ? endAt : Math.min(endAt, Math.max(time, heldAt));
   return Math.min(held, time + Math.min(delta, LONGEST_FRAME_MS));
 }
 

@@ -11,7 +11,7 @@ const SCENE: FilmScene = {
   lines: [{ key: "day-1", label: "DAY 1", text: "It started here.", kind: "filmStory" }],
 };
 
-const actions = { onPick: jest.fn(), onKeep: jest.fn(), onAnswered: jest.fn(), onDone: jest.fn() };
+const actions = { onDone: jest.fn() };
 
 function Slot({
   now,
