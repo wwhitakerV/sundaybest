@@ -674,6 +674,18 @@ export const motion = {
   /** A skeleton handing over: it fades out as what it stood for fades in. */
   handoffMs: 280,
   /**
+   * A thumbnail tapped on New Plan growing into its sermon's page's artwork —
+   * and shrinking back home on Back: one easing out, quick to leave and
+   * settling gently, long enough to be followed.
+   */
+  thumbnailZoom: { durationMs: 440 },
+  /**
+   * New Plan's thumbnails filling their grey slots once the page is up:
+   * each fades in as it settles from a little smaller, `staggerMs` behind
+   * the one before, left to right.
+   */
+  thumbnailReveal: { durationMs: 380, staggerMs: 60, fromScale: 0.96 },
+  /**
    * Options a switch turns on (Daily reminder's time and days): each part
    * fades in as it drifts `fromY` down into place, `staggerMs` behind the one
    * above. Turned off, they all fade out together, quicker (`exitMs`).

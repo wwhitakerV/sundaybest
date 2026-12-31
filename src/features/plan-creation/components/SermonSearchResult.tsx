@@ -1,8 +1,10 @@
+import { useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { radius, space } from "@/theme";
 import { Divider } from "@/ui/atoms/Divider";
 import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
+import { measureOnScreen, type ScreenPlace } from "@/ui/measure-on-screen";
 import { Marked } from "@/ui/typography/Marked";
 import { MonoLabel } from "@/ui/typography/MonoLabel";
 import { SFProBody } from "@/ui/typography/SFProBody";
@@ -12,6 +14,8 @@ import { describeSermonFolio } from "../logic/sermon-folio";
 
 /** The artwork, small: enough to know the sermon by, leaving the title room. */
 const THUMBNAIL_WIDTH = 116;
+/** Its corners: small artwork rounds less. */
+export const RESULT_THUMBNAIL_RADIUS = radius[10];
 
 export type SermonSearchResultProps = {
   result: SermonSearchResultData;
@@ -19,7 +23,10 @@ export type SermonSearchResultProps = {
   query: string;
   /** The last found: no rule after it. */
   last: boolean;
-  onPress: () => void;
+  /** Opens its page, told where its thumbnail sits on the screen to zoom from. */
+  onOpen: (place: ScreenPlace | null) => void;
+  /** Its thumbnail's copy is flying to or from its page: hidden till it's home. */
+  hidden: boolean;
   testID: string;
 };
 
@@ -33,12 +40,14 @@ export function SermonSearchResult({
   result,
   query,
   last,
-  onPress,
+  onOpen,
+  hidden,
   testID,
 }: SermonSearchResultProps) {
   const { sermon } = result;
   const folio = describeSermonFolio(sermon);
   const title = splitMatches(sermon.title, query);
+  const art = useRef<View>(null);
 
   return (
     <View>
@@ -46,10 +55,12 @@ export function SermonSearchResult({
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={`${sermon.title}${sermon.church ? `, ${sermon.church}` : ""}`}
-        onPress={onPress}
+        onPress={() => measureOnScreen(art.current, onOpen)}
         style={styles.row}
       >
-        <VideoThumbnail uri={sermon.thumbnailUrl} style={styles.thumbnail} />
+        <View ref={art} style={[styles.art, hidden && styles.hidden]}>
+          <VideoThumbnail uri={sermon.thumbnailUrl} style={styles.thumbnail} />
+        </View>
         <View style={styles.words}>
           {folio !== "" && (
             <MonoLabel
@@ -79,6 +90,8 @@ export function SermonSearchResult({
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: space[16], paddingVertical: space[16] },
-  thumbnail: { width: THUMBNAIL_WIDTH, borderRadius: radius[10] },
+  art: { width: THUMBNAIL_WIDTH },
+  thumbnail: { borderRadius: RESULT_THUMBNAIL_RADIUS },
+  hidden: { opacity: 0 },
   words: { flex: 1, gap: space[4] },
 });

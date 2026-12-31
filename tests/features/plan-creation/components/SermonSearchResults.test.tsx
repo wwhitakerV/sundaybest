@@ -11,6 +11,7 @@ describe("SermonSearchResults", () => {
         results={[]}
         status="idle"
         onOpen={jest.fn()}
+        hiddenId={null}
       />,
     );
 
@@ -26,6 +27,7 @@ describe("SermonSearchResults", () => {
         results={[]}
         status="ready"
         onOpen={jest.fn()}
+        hiddenId={null}
       />,
     );
 

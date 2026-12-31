@@ -1,5 +1,7 @@
 import { useContext, useState, type ReactNode } from "react";
 
+import { usePageUpOf, type PageNavigation } from "@/hooks/use-page-up";
+
 import {
   HeaderArrivalContext,
   HeaderEntranceContext,
@@ -15,6 +17,10 @@ export type HeaderEntranceScopeProps = {
    * them in a second time, unless it says they're simply there.
    */
   arrivedOnMount?: boolean;
+  /** Its page slides up into view (the first of a stack opened on top): its buttons wait for it. */
+  slidesUp?: boolean;
+  /** That page has finished arriving. */
+  up?: boolean;
   children: ReactNode;
 };
 
@@ -27,10 +33,14 @@ type Tracked = HeaderEntrance & { seen: number | undefined };
  * afresh — animated, or just there for a switch between tab roots. That
  * report lands before the screen is drawn, inside the entrance's opening
  * delay, so a cancelled entrance never shows. Arrivals elsewhere leave it be.
+ * A page that slides up keeps its buttons waiting until it's up, so their
+ * entrance plays where it's seen, not on the way.
  */
 export function HeaderEntranceScope({
   routeKey,
   arrivedOnMount = false,
+  slidesUp = false,
+  up = true,
   children,
 }: HeaderEntranceScopeProps) {
   const arrival = useContext(HeaderArrivalContext);
@@ -49,7 +59,11 @@ export function HeaderEntranceScope({
 
   return (
     <HeaderEntranceContext.Provider
-      value={{ arrivals: tracked.arrivals, animate: tracked.animate }}
+      value={{
+        arrivals: tracked.arrivals,
+        animate: tracked.animate,
+        waiting: slidesUp && !up && tracked.animate,
+      }}
     >
       {children}
     </HeaderEntranceContext.Provider>
@@ -63,7 +77,7 @@ export function headerEntranceLayout({
   children,
 }: {
   route: { key: string };
-  navigation: { isFocused: () => boolean };
+  navigation: ScreenNavigation;
   children: ReactNode;
 }) {
   return (
@@ -73,19 +87,38 @@ export function headerEntranceLayout({
   );
 }
 
-/** Whether its screen was in focus as it was made — opened on top — read once, as it's made. */
+/** What's asked of a screen's navigation here. */
+type ScreenNavigation = PageNavigation & {
+  isFocused: () => boolean;
+  getState: () => { routes: readonly unknown[] };
+};
+
+/** The longest a slide-up page's buttons wait for it to say it's up. */
+const UP_AT_MOST = 700;
+
+/**
+ * Whether its screen was in focus as it was made — opened on top — read once,
+ * as it's made; and whether it slides up into view: opened on top as the
+ * first page of its own stack, inside another (New Plan, the Study, Plan
+ * complete), not pushed within one.
+ */
 function ArrivedOnMount({
   navigation,
   routeKey,
   children,
 }: {
-  navigation: { isFocused: () => boolean };
+  navigation: ScreenNavigation;
   routeKey: string;
   children: ReactNode;
 }) {
   const [arrived] = useState(() => navigation.isFocused());
+  const [slidesUp] = useState(
+    () =>
+      arrived && navigation.getState().routes.length === 1 && navigation.getParent() !== undefined,
+  );
+  const up = usePageUpOf(navigation, { atMost: UP_AT_MOST });
   return (
-    <HeaderEntranceScope routeKey={routeKey} arrivedOnMount={arrived}>
+    <HeaderEntranceScope routeKey={routeKey} arrivedOnMount={arrived} slidesUp={slidesUp} up={up}>
       {children}
     </HeaderEntranceScope>
   );

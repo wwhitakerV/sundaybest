@@ -4,13 +4,17 @@ import { space } from "@/theme";
 import { SFProBody } from "@/ui/typography/SFProBody";
 import type { SermonSearchResult as SermonSearchResultData } from "../data/search-sermons";
 import { SERMON_SEARCH_MIN_CHARACTERS, type SermonSearchStatus } from "../logic/sermon-search";
+import type { ScreenPlace } from "@/ui/measure-on-screen";
 import { SermonSearchResult } from "./SermonSearchResult";
 
 export type SermonSearchResultsProps = {
   query: string;
   results: readonly SermonSearchResultData[];
   status: SermonSearchStatus;
-  onOpen: (result: SermonSearchResultData) => void;
+  /** Opens a result's page, zooming from where its thumbnail sits (none, unmeasured). */
+  onOpen: (result: SermonSearchResultData, place: ScreenPlace | null) => void;
+  /** The result whose thumbnail's copy is flying, hidden till it's home. */
+  hiddenId: string | null;
   testID: string;
 };
 
@@ -26,6 +30,7 @@ export function SermonSearchResults({
   results,
   status,
   onOpen,
+  hiddenId,
   testID,
 }: SermonSearchResultsProps) {
   const trimmed = query.trim();
@@ -54,7 +59,8 @@ export function SermonSearchResults({
             result={result}
             query={query}
             last={index === results.length - 1}
-            onPress={() => onOpen(result)}
+            onOpen={(place) => onOpen(result, place)}
+            hidden={hiddenId === result.id}
           />
         ))}
       </View>

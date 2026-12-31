@@ -1,4 +1,4 @@
-import { Keyboard, ScrollView, StyleSheet } from "react-native";
+import { AccessibilityInfo, Keyboard, ScrollView, StyleSheet } from "react-native";
 import { act, render, screen, fireEvent, waitFor, within } from "@tests/helpers/render";
 import { lucideIcons } from "@tests/helpers/host-elements";
 import * as Clipboard from "expo-clipboard";
@@ -29,6 +29,12 @@ jest.mock("@/core/haptics/haptics", () => ({
   successFeedback: jest.fn(),
   warningFeedback: jest.fn(),
   errorFeedback: jest.fn(),
+}));
+
+// Where a thumbnail sits on the screen: measured by the phone, so said here.
+jest.mock("@/ui/measure-on-screen", () => ({
+  measureOnScreen: (_view: unknown, told: (place: object) => void) =>
+    told({ x: 24, y: 300, width: 240, height: 135 }),
 }));
 
 jest.mock("expo-clipboard", () => ({
@@ -69,7 +75,10 @@ beforeEach(() => {
   );
   rememberOnDevice([]);
   jest.mocked(useNavigation).mockReturnValue({
+    // New Plan never says it's up here: its gallery comes on its own, a beat after it opens.
+    addListener: () => () => undefined,
     getParent: () => ({
+      addListener: () => () => undefined,
       getState: () => ({
         index: mockUnder.length,
         routes: [...mockUnder, "(plan-creation)"].map((name) => ({ name })),
@@ -154,6 +163,60 @@ describe("NewPlanScreen", () => {
     expect(screen.getByText("New plan")).toBeVisible();
     expect(screen.getByText("1 of 2")).toBeVisible();
     expect(screen.getByTestId("find-sermon-body")).toBeVisible();
+  });
+
+  it("brings only the cards in view first, the rest of each shelf once the page is in", async () => {
+    await openNewPlan();
+    const id = (n: number) => `new-plan-new-00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+    await screen.findByTestId(id(2));
+    expect(screen.queryByTestId(id(3))).toBeNull();
+    expect(await screen.findByTestId(id(3), undefined, { timeout: 3000 })).toBeOnTheScreen();
+  });
+
+  it("slides up on the gallery's shape at once, its thumbnails coming once it's up", async () => {
+    await openNewPlan();
+    await screen.findByTestId("new-plan-gallery-shape");
+
+    expect(screen.queryByTestId(`new-plan-popular-${POPULAR_ID}`)).toBeNull();
+    expect(await screen.findByTestId(`new-plan-popular-${POPULAR_ID}`)).toBeOnTheScreen();
+  });
+
+  describe("the thumbnail zoom", () => {
+    it("flies a copy of a tapped thumbnail up to its page, its own slot left empty", async () => {
+      await openNewPlan();
+
+      await fireEvent.press(await screen.findByTestId(`new-plan-popular-${POPULAR_ID}`));
+
+      expect(await screen.findByTestId("new-plan-zoom")).toBeOnTheScreen();
+      expect(
+        screen.getByTestId(`new-plan-popular-${POPULAR_ID}-art`, { includeHiddenElements: true }),
+      ).toHaveStyle({ opacity: 0 });
+    });
+
+    it("never flies with Reduce Motion on: the page simply fades in", async () => {
+      jest.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockResolvedValue(true);
+      await openNewPlan();
+      await act(() => Promise.resolve());
+
+      await fireEvent.press(await screen.findByTestId(`new-plan-popular-${POPULAR_ID}`));
+
+      await screen.findByTestId("link-preview-sermon");
+      expect(screen.queryByTestId("new-plan-zoom")).toBeNull();
+    });
+  });
+
+  it("fills the slots in view one after another, left to right", async () => {
+    await openNewPlan();
+
+    const art = (id: string) =>
+      StyleSheet.flatten(
+        screen.getByTestId(`${id}-art`, { includeHiddenElements: true }).props.style as object,
+      ) as { animationDelay?: number };
+    await screen.findByTestId(`new-plan-popular-${POPULAR_ID}`);
+    const first = art(`new-plan-popular-${POPULAR_ID}`).animationDelay ?? -1;
+    const next = art("new-plan-new-00000000-0000-4000-8000-000000000001").animationDelay ?? -1;
+    expect(next).toBeGreaterThan(first);
   });
 
   it("opens on the sermons, the keyboard down and nothing to press but them", async () => {
@@ -561,16 +624,19 @@ describe("NewPlanScreen", () => {
       expect(within(more).getByTestId(`new-plan-more-${LIBRARY[12]!.id}`)).toBeVisible();
     });
 
-    it("shows every sermon in the gallery once", async () => {
+    it("shows every sermon in the gallery once, the whole of it there once the page is in", async () => {
       await openNewPlan();
-
-      await screen.findByTestId("new-plan-popular-section");
-      for (const sermon of [...LIBRARY, POPULAR]) {
-        const cards = ["for-you", "popular", "new", "more"].flatMap((shelf) =>
-          screen.queryAllByTestId(`new-plan-${shelf}-${sermon.id}`),
+      const cardsOf = (id: string) =>
+        ["for-you", "popular", "new", "more"].flatMap((shelf) =>
+          screen.queryAllByTestId(`new-plan-${shelf}-${id}`),
         );
-        expect(cards).toHaveLength(1);
-      }
+
+      await waitFor(
+        () => {
+          for (const sermon of [...LIBRARY, POPULAR]) expect(cardsOf(sermon.id)).toHaveLength(1);
+        },
+        { timeout: 3000 },
+      );
     });
 
     it("offers sermons from the churches of the reader's own plans For you", async () => {

@@ -200,6 +200,15 @@ describe("TabBar", () => {
     expect(screen.getByTestId("tab-bar")).toHaveStyle({ opacity: 0 });
   });
 
+  it("keeps its fade where it rests as the bar rises: only the bar moves, the fade only fades", async () => {
+    await render(<TabBar {...makeProps(0)} />);
+
+    expect(screen.getByTestId("tab-bar")).toHaveStyle({ transform: [{ translateY: 28 }] });
+    expect(screen.getByTestId("tab-bar-tint-place")).toHaveStyle({
+      transform: [{ translateY: -28 }],
+    });
+  });
+
   it("sits its capsule where every floating bar's goes, centred on the floating button", async () => {
     await render(<TabBar {...makeProps(0)} />);
 

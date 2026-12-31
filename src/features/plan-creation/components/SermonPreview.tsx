@@ -1,4 +1,6 @@
-import { StyleSheet, View } from "react-native";
+import type { RefObject } from "react";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, { type AnimatedStyle } from "react-native-reanimated";
 
 import { FEATURE_ARTWORK_RADIUS } from "@/entities/plan";
 import { space } from "@/theme";
@@ -8,19 +10,27 @@ import { SerifTitle } from "@/ui/typography/SerifTitle";
 import type { SermonPreview as Sermon } from "../data/search-sermons";
 import { describeSermonFolio } from "../logic/sermon-folio";
 
-export type SermonPreviewProps = { sermon: Sermon; testID: string };
+export type SermonPreviewProps = {
+  sermon: Sermon;
+  /** Its artwork, for a thumbnail's zoom to measure, and hidden while the zoom's copy stands in for it. */
+  artRef?: RefObject<View | null>;
+  artStyle?: StyleProp<AnimatedStyle<ViewStyle>>;
+  testID: string;
+};
 
 /**
  * The sermon opened, set as Plans sets the plan it leads with — what it's
  * about to become: its artwork across the page, its church and length in
  * tracked capitals, and its title whole, in the serif.
  */
-export function SermonPreview({ sermon, testID }: SermonPreviewProps) {
+export function SermonPreview({ sermon, artRef, artStyle, testID }: SermonPreviewProps) {
   const folio = describeSermonFolio(sermon);
 
   return (
     <View testID={testID} style={styles.sermon}>
-      <VideoThumbnail uri={sermon.thumbnailUrl} style={styles.artwork} />
+      <Animated.View ref={artRef} style={artStyle}>
+        <VideoThumbnail uri={sermon.thumbnailUrl} style={styles.artwork} />
+      </Animated.View>
       <View style={styles.words}>
         {folio !== "" && (
           <MonoLabel variant="labelTracked" tone="textSupporting" testID={`${testID}-folio`}>

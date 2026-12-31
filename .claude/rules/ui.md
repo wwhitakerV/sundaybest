@@ -67,7 +67,9 @@ scroller (`<Screen padded>` around a `ScrollView` is wrong).
   solid below the pill, thinning quickly behind it, gone 16pt above it). It's
   the one fade behind every bar at the foot — the tab bar, the dock, New Plan's
   search — and a page under the tab bar draws none of its own (`useUnderTabBar`):
-  two would stack and look different from the next page. Pass `footer` one `Button`, or a bar's pill (Study's pager);
+  two would stack and look different from the next page. As the tab bar rises
+  back into place its fade stays where it rests and only fades in
+  (`useTabBarRevealParts`' `steady`): a fade sliding up over the page looks loose. Pass `footer` one `Button`, or a bar's pill (Study's pager);
   a verdict goes in `feedback` (`FeedbackPanel`) and takes the dock's place.
 - Content rests clear of both (`useFrameClearance`, from `getFrameEdges`); never
   hand-tune room for a header, footer, or fade, and never hand-roll a fade.
@@ -423,7 +425,22 @@ with Clear), Trending (others' searches, as iOS suggests them:
 `SuggestionRow`), then the gallery: For you, Popular and New as shelves of
 thumbnails swiped across (`SermonShelf`), and every other sermon two across in
 More sermons (`SermonGrid`) — thumbnails alone (`SermonThumbnailCard`), each
-sermon once on the screen, a skeleton in their shape while they come. **One tap opens a sermon's page** (`SermonPage`) — no
+sermon once on the screen, a skeleton in their shape while they come. Plus
+slides up at once: the gallery opens as its exact shape (`GalleryShape`, the
+shelves' titles and breathing cards at their size) and hands over to its
+thumbnails once the page is up (`usePageUp`) — only the cards in view at first
+(each shelf's first two, More's first rows); the rest of each shelf once those
+have filled in (`useAfter`), and More sermons a small batch at a time with room
+between (`useGrowingCount`), so nothing competes with the motion. Never a
+delay before the page moves. The
+thumbnails then fill their grey slots one after another, left to right along
+each shelf and down the grid's first rows (`revealOrder`, `thumbnailReveal`:
+fading in as they settle from a little smaller, `motion.thumbnailReveal`).
+A thumbnail tapped grows into its sermon's page's artwork, and on Back shrinks
+home into its slot (`useThumbnailZoom`, a copy in `ArtworkFlight` flying
+between the two while both hide, `motion.thumbnailZoom`); a search result's
+does the same. A pasted link, a thumbnail off the screen and Reduce Motion
+keep the page's plain fade. **One tap opens a sermon's page** (`SermonPage`) — no
 selecting, outline, panel or Continue; nothing is made before "Create my
 plan". That page is set as the plan it's about to become, as Plans' lead is
 (`SermonPreview`): artwork, church and length in tracked capitals, the title
@@ -458,6 +475,10 @@ read as one search. A search in place filters a render behind the typing
 the list arrives — never lower-cased afresh on every keystroke.
 
 Header icon buttons are white with their hairline edge, never a grey fill.
+They arrive with their page (`headerButtonEntrance`); on a page that slides
+up — the first page of a stack opened on top: New Plan, the Study, Plan
+complete — they wait out of sight until it's up (`usePageUpOf`, at most
+700ms), so their entrance is seen, never spent on the way.
 Two side by side share one pill (`HeaderButtonPill`, iOS's grouped toolbar
 without the glass). A field on the keyboard sits in `KeyboardBar`: 8pt from
 the screen's edges and the keys, rising and falling with the keys on their own

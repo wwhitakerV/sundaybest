@@ -9,8 +9,10 @@ import {
 } from "@/ui/header-entrance/header-entrance";
 
 function Entrance() {
-  const { arrivals, animate } = useHeaderEntrance();
-  return <Text testID="entrance">{`${arrivals} ${animate ? "animate" : "still"}`}</Text>;
+  const { arrivals, animate, waiting } = useHeaderEntrance();
+  return (
+    <Text testID="entrance">{`${arrivals} ${animate ? "animate" : "still"}${waiting ? " waiting" : ""}`}</Text>
+  );
 }
 
 function scopeUnder(arrival: HeaderArrival, arrivedOnMount = false) {
@@ -77,6 +79,31 @@ describe("HeaderEntranceScope", () => {
       await view.rerender(scopeUnder({ routeKey: "home-index", count: 5, animate: true }, true));
 
       expect(screen.getByTestId("entrance")).toHaveTextContent("1 animate");
+    });
+  });
+
+  describe("a page that slides up", () => {
+    const slideUp = (up: boolean) => (
+      <HeaderArrivalContext.Provider value={{ routeKey: undefined, count: 0, animate: false }}>
+        <HeaderEntranceScope routeKey="new-plan" arrivedOnMount slidesUp up={up}>
+          <Entrance />
+        </HeaderEntranceScope>
+      </HeaderArrivalContext.Provider>
+    );
+
+    it("keeps its header buttons waiting, out of sight, while it's still coming up", async () => {
+      await render(slideUp(false));
+
+      expect(screen.getByTestId("entrance")).toHaveTextContent("0 animate waiting");
+    });
+
+    it("brings them in once it's up, so their entrance is seen", async () => {
+      const view = await render(slideUp(false));
+
+      await view.rerender(slideUp(true));
+
+      expect(screen.getByTestId("entrance")).toHaveTextContent("0 animate");
+      expect(screen.getByTestId("entrance")).not.toHaveTextContent("waiting");
     });
   });
 });

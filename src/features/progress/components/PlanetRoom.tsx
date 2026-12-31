@@ -15,7 +15,7 @@ import type { PlanPlanet } from "../hooks/use-plan-planet";
 import { openingPose } from "../logic/opening-pose";
 import { PLANET_WHITENESS } from "../logic/planet-surface";
 import { spreadFor } from "../logic/plate-layout";
-import { measurePlace } from "./measure-place";
+import { measureOnScreen } from "@/ui/measure-on-screen";
 import { PlanObject } from "./PlanObject";
 import { PlanetPress } from "./PlanetPress";
 import type { PlanetFinale } from "./plan-object-props";
@@ -136,7 +136,7 @@ export function PlanetRoom({
       onLayout={(event) => {
         setRoom(Math.floor(event.nativeEvent.layout.height));
         if (!intro && !onPlace) return;
-        measurePlace(box.current, ({ x, y, width, height }) => {
+        measureOnScreen(box.current, ({ x, y, width, height }) => {
           onPlace?.({ x, y, width, height });
           if (!intro) return;
           setAway({ x: screenWidth / 2 - (x + width / 2), y: screenHeight / 2 - (y + height / 2) });

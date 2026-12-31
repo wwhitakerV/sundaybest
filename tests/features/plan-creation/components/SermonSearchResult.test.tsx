@@ -18,7 +18,8 @@ const renderResult = (query: string, last = false) =>
       query={query}
       last={last}
       result={{ id: "s-1", url: "https://example.com/s-1", sermon: toSermonPreview(SERMON) }}
-      onPress={jest.fn()}
+      onOpen={jest.fn()}
+      hidden={false}
     />,
   );
 

@@ -11,6 +11,8 @@ import { FindSermonBar } from "../components/FindSermonBar";
 import { PlanCreationHeader } from "../components/PlanCreationHeader";
 import { SermonPage } from "../components/SermonPage";
 import { useNewPlanFlow } from "../hooks/use-new-plan-flow";
+import { useThumbnailZoom } from "../hooks/use-thumbnail-zoom";
+import { ZoomLayer } from "../components/ZoomLayer";
 import { NEW_PLAN_STEPS } from "../logic/new-plan-steps";
 
 /**
@@ -29,6 +31,8 @@ export function NewPlanScreen() {
   // Which page is drawn follows the fade; which can be touched changes at the tap.
   const finding = renderedStep === 0;
   const opened = flow.stepIndex > 0;
+  // A tapped thumbnail grows into its page's artwork, and on Back shrinks home.
+  const zoom = useThumbnailZoom();
 
   return (
     <ScrollFrame
@@ -38,7 +42,7 @@ export function NewPlanScreen() {
           testID={step.key}
           leading={step.leading}
           step={step.counter}
-          onPress={flow.leading}
+          onPress={() => (opened ? zoom.returnHome(flow.leading) : flow.leading())}
         />
       }
       // The search's bar brings its own tint.
@@ -54,14 +58,23 @@ export function NewPlanScreen() {
         ),
       })}
       overlay={
-        finding && (
-          <Animated.View
-            pointerEvents={opened ? "none" : "box-none"}
-            style={[StyleSheet.absoluteFill, bodyStyle]}
-          >
-            <FindSermonBar flow={flow} typing={keyboard > 0} />
-          </Animated.View>
-        )
+        <>
+          {finding && (
+            <Animated.View
+              pointerEvents={opened ? "none" : "box-none"}
+              style={[StyleSheet.absoluteFill, bodyStyle]}
+            >
+              <FindSermonBar flow={flow} typing={keyboard > 0} />
+            </Animated.View>
+          )}
+          <ZoomLayer
+            layerRef={zoom.layer}
+            flight={zoom.flight}
+            flightStyle={zoom.flightStyle}
+            placeLayer={zoom.placeLayer}
+            placePage={zoom.placePage}
+          />
+        </>
       }
     >
       <View
@@ -71,12 +84,21 @@ export function NewPlanScreen() {
         style={[StyleSheet.absoluteFill, !finding && styles.unseen]}
       >
         <Animated.View testID="find-sermon-body" style={[styles.fill, bodyStyle]}>
-          <FindSermon flow={flow} keyboard={keyboard} />
+          <FindSermon
+            flow={flow}
+            keyboard={keyboard}
+            onOpen={(sermon, place, radius) => {
+              zoom.launch(sermon.id, sermon.sermon.thumbnailUrl, place, radius);
+              flow.openSermon(sermon);
+            }}
+            hiddenId={zoom.hiddenId}
+            still={zoom.still}
+          />
         </Animated.View>
       </View>
       {!finding && shownChecked && (
         <Animated.View testID="link-preview-body" style={[styles.fill, bodyStyle]}>
-          <SermonPage flow={flow} checked={shownChecked} />
+          <SermonPage flow={flow} checked={shownChecked} zoom={zoom} />
         </Animated.View>
       )}
     </ScrollFrame>

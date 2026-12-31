@@ -1,18 +1,21 @@
 import { StyleSheet, View } from "react-native";
 
+import { FEATURE_ARTWORK_RADIUS } from "@/entities/plan";
 import { space } from "@/theme";
+import { Bone } from "@/ui/atoms/Bone";
+import { Skeleton } from "@/ui/molecules/Skeleton";
 import type { SermonSearchResult } from "../data/search-sermons";
-import { SermonThumbnailCard } from "./SermonThumbnailCard";
+import { type GalleryCards, SermonThumbnailCard } from "./SermonThumbnailCard";
 
 export type SermonGridProps = {
   sermons: readonly SermonSearchResult[];
-  onOpen: (sermon: SermonSearchResult) => void;
+  cards: GalleryCards;
   /** Each card's is `${testID}-${id}`. */
   testID: string;
 };
 
 /** Sermon thumbnails two across, down the page: the rest of the gallery, so all of it can be seen. */
-export function SermonGrid({ sermons, onOpen, testID }: SermonGridProps) {
+export function SermonGrid({ sermons, cards, testID }: SermonGridProps) {
   return (
     <View testID={testID} style={styles.grid}>
       {sermons.map((sermon) => (
@@ -20,11 +23,27 @@ export function SermonGrid({ sermons, onOpen, testID }: SermonGridProps) {
           key={sermon.id}
           testID={`${testID}-${sermon.id}`}
           sermon={sermon}
-          onPress={() => onOpen(sermon)}
+          onOpen={(place) => cards.onOpen(sermon, place)}
+          revealAt={cards.order.get(sermon.id) ?? null}
+          still={cards.still}
+          hidden={cards.hiddenId === sermon.id}
           style={styles.cell}
         />
       ))}
     </View>
+  );
+}
+
+/** The grid on its way: `count` cells in its own places, breathing. */
+export function SermonGridSkeleton({ testID, count }: { testID: string; count: number }) {
+  return (
+    <Skeleton testID={testID} style={styles.grid}>
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} style={styles.cell}>
+          <Bone aspectRatio={16 / 9} radius={FEATURE_ARTWORK_RADIUS} />
+        </View>
+      ))}
+    </Skeleton>
   );
 }
 

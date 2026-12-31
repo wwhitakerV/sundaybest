@@ -9,6 +9,12 @@ import type { ApiPlanDetail } from "@/core/api/contracts";
 // Welcome stays mounted under every other screen, and its intro story would
 // keep ticking through the fake timers these flows advance. Reduce Motion
 // holds it still, as it does for people who turn it on.
+// Where Progress's parts sit on the screen: measured by the phone, so said here.
+jest.mock("@/ui/measure-on-screen", () => ({
+  measureOnScreen: (_view: unknown, told: (place: object) => void) =>
+    told({ x: 0, y: 0, width: 390, height: 22 }),
+}));
+
 jest.mock("@/core/accessibility/use-reduce-motion", () => ({
   useReduceMotion: () => true,
   useReduceMotionSetting: () => true,
@@ -198,6 +204,10 @@ describe("navigation", () => {
       const view = await openApp();
 
       await fireEvent.press(screen.getByTestId("tab-progress"));
+      // Your story is drawn over the planet once its room under it is laid out.
+      await fireEvent(await screen.findByTestId("progress-plan-explore-foot"), "layout", {
+        nativeEvent: { layout: { width: 390, height: 22 } },
+      });
       await fireEvent.press(await screen.findByTestId("progress-plan-explore"));
       expect(await screen.findByTestId("what-you-covered")).toBeOnTheScreen();
       expect(view.getPathname()).toBe("/progress");

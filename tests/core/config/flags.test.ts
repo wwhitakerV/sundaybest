@@ -39,7 +39,7 @@ describe("flags", () => {
   it("answers isEnabled for every known flag", () => {
     const answers = FEATURE_FLAGS.map((flag: FeatureFlag) => typeof flags.isEnabled(flag));
 
-    expect(answers).toEqual(["boolean", "boolean", "boolean", "boolean", "boolean"]);
+    expect(answers).toEqual(["boolean", "boolean", "boolean", "boolean"]);
   });
 });
 

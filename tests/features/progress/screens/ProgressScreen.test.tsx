@@ -37,8 +37,8 @@ jest.mock("@/ui/organisms/tab-bar/tab-bar-accessory", () => ({
   useHideTabBar: jest.fn(),
 }));
 // Where the planet's room sits on the screen: measured by the phone, so said here.
-jest.mock("@/features/progress/components/measure-place", () => ({
-  measurePlace: (_view: unknown, told: (place: object) => void) =>
+jest.mock("@/ui/measure-on-screen", () => ({
+  measureOnScreen: (_view: unknown, told: (place: object) => void) =>
     told({ x: 0, y: 0, width: 390, height: 360 }),
 }));
 // The planet is drawn on the GPU: here a plain view, counting how many times one is made.

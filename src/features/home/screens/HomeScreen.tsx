@@ -6,7 +6,7 @@ import { PAGE_INSET, Screen } from "@/ui/organisms/Screen";
 import { ScreenLoadError } from "@/ui/organisms/ScreenLoadError";
 import { FLOATING_NAV_BAR_CLEARANCE } from "@/ui/organisms/floatingNavBar";
 import { HomeSkeleton } from "../components/HomeSkeleton";
-import { ArtworkFlight } from "../components/ArtworkFlight";
+import { ArtworkFlight } from "@/ui/molecules/ArtworkFlight";
 import { DailyGame } from "../components/DailyGame";
 import { FeaturedStudy } from "../components/FeaturedStudy";
 import { HOME_SECTION_GAP } from "../components/home-sections";
@@ -193,6 +193,7 @@ export function HomeScreen() {
             onContinue={view.continueToday}
           />
           <ArtworkFlight
+            testID="home-tab-artwork-flight"
             thumbnailUrl={view.active.study.thumbnailUrl}
             style={studyScroll.flightStyle}
           />

@@ -48,7 +48,7 @@ held back a little (parallax); pulled down past the top, nothing grows or
 fades. The words, and its head (the double rule and labels) with them
 (`getHeadOpacity`), fade as they reach the top; and a white plan bar (`StudyBar`) comes
 in under the status bar as the artwork leaves, the artwork flying up into its
-thumbnail (`ArtworkFlight`). The masthead fades as the double rule rises,
+thumbnail (`ArtworkFlight`, in `src/ui/molecules`, shared with New Plan's thumbnail zoom). The masthead fades as the double rule rises,
 gone the moment the rule touches the wordmark's paint (`getMastheadOpacity`), and the bar's words and button come
 in only once the double rule reaches the top of the screen
 (`getBarWordsOpacity`), whole as the artwork lands. The bar's foot

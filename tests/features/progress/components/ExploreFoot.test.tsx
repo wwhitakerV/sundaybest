@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from "@tests/helpers/render";
 import { ExploreFoot } from "@/features/progress/components/ExploreFoot";
 
 // Where it sits on the screen: measured by the phone, so said here.
-jest.mock("@/features/progress/components/measure-place", () => ({
-  measurePlace: (_view: unknown, told: (place: object) => void) =>
+jest.mock("@/ui/measure-on-screen", () => ({
+  measureOnScreen: (_view: unknown, told: (place: object) => void) =>
     told({ x: 24, y: 600, width: 342, height: 22 }),
 }));
 

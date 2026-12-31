@@ -2,18 +2,28 @@ import { useContext, useEffect, useRef } from "react";
 import { StyleSheet, View, type ScrollView } from "react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
+import { FEATURE_ARTWORK_RADIUS } from "@/entities/plan";
+import { usePageUp } from "@/hooks/use-page-up";
+import type { ScreenPlace } from "@/ui/measure-on-screen";
 import { space } from "@/theme";
 import { FrameScroll } from "@/ui/organisms/ScrollScreen";
 import { getKeyboardDockRoom } from "@/ui/organisms/keyboard-dock-geometry";
 import { SFProTitle } from "@/ui/typography/SFProTitle";
 import type { useNewPlanFlow } from "../hooks/use-new-plan-flow";
+import type { SermonSearchResult } from "../data/search-sermons";
 import { NewPlanLanding } from "./NewPlanLanding";
+import { RESULT_THUMBNAIL_RADIUS } from "./SermonSearchResult";
 import { SermonSearchResults } from "./SermonSearchResults";
 
 export type FindSermonProps = {
   flow: ReturnType<typeof useNewPlanFlow>;
   /** How far the keyboard covers the screen, for the page to end clear of it. */
   keyboard: number;
+  /** Opens a sermon's page, its thumbnail (at `place`, its corners `radius`) zooming into it. */
+  onOpen: (sermon: SermonSearchResult, place: ScreenPlace | null, radius: number) => void;
+  /** The sermon whose thumbnail's copy is flying, hidden till it's home; and Reduce Motion. */
+  hiddenId: string | null;
+  still: boolean;
 };
 
 /**
@@ -21,7 +31,12 @@ export type FindSermonProps = {
  * find. A link leaves the gallery as it is — what it has to say is said at
  * the field. Tapping a sermon opens it.
  */
-export function FindSermon({ flow, keyboard }: FindSermonProps) {
+/** The longest the gallery waits for the page to say it's up: its slide, and a beat. */
+const UP_AT_MOST = 450;
+
+export function FindSermon({ flow, keyboard, onOpen, hiddenId, still }: FindSermonProps) {
+  // Drawn as its shape until New Plan is up, so it slides up the moment Plus is tapped.
+  const drawn = usePageUp({ atMost: UP_AT_MOST });
   const { query } = flow.state;
   const insetBottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const searching = query.trim() !== "" && !flow.isLink;
@@ -44,13 +59,19 @@ export function FindSermon({ flow, keyboard }: FindSermonProps) {
             query={query}
             results={flow.searchResults}
             status={flow.searchStatus}
-            onOpen={flow.openSermon}
+            onOpen={(result, place) => onOpen(result, place, RESULT_THUMBNAIL_RADIUS)}
+            hiddenId={hiddenId}
           />
         ) : (
           <NewPlanLanding
             landing={flow.landing}
             onSearch={flow.changeQuery}
-            onOpen={flow.openSermon}
+            cards={{
+              onOpen: (sermon, place) => onOpen(sermon, place, FEATURE_ARTWORK_RADIUS),
+              still,
+              hiddenId,
+            }}
+            drawn={drawn}
           />
         )}
       </View>

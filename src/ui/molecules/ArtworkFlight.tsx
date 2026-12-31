@@ -5,23 +5,21 @@ import { VideoThumbnail } from "@/ui/atoms/VideoThumbnail";
 
 export type ArtworkFlightProps = {
   thumbnailUrl: string | null;
-  /** Where it is, how big, how round, and whether it's showing — from the scroll. */
+  /** Where it is, how big, how round, and whether it's showing — from what moves it. */
   style?: StyleProp<AnimatedStyle<ViewStyle>>;
+  testID: string;
 };
 
 /**
- * The featured study's artwork in flight: a copy that floats over everything
- * and travels from the artwork up into the plan bar's thumbnail as the bar
- * comes in — while both of those hide. It sits exactly on one or
- * the other at each end, so the hand-off can't be seen. Never takes taps.
+ * Artwork in flight: a copy that floats over everything and travels from
+ * one picture to another while both of those hide — Home's study artwork up
+ * into its plan bar, New Plan's thumbnail into its sermon's page. It sits
+ * exactly on one or the other at each end, so the hand-off can't be seen.
+ * Never takes taps.
  */
-export function ArtworkFlight({ thumbnailUrl, style }: ArtworkFlightProps) {
+export function ArtworkFlight({ thumbnailUrl, style, testID }: ArtworkFlightProps) {
   return (
-    <Animated.View
-      testID="home-tab-artwork-flight"
-      pointerEvents="none"
-      style={[styles.flight, style]}
-    >
+    <Animated.View testID={testID} pointerEvents="none" style={[styles.flight, style]}>
       <VideoThumbnail uri={thumbnailUrl} style={styles.fill} />
     </Animated.View>
   );

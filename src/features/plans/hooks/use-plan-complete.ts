@@ -13,7 +13,7 @@ import { useReflectionAnswerCount } from "@/core/storage/reflection-answer-queri
 import { describePlanFeature, describeTotals, usePlanPlanet } from "@/features/progress";
 import { useConfirmResetPlan } from "./use-confirm-reset-plan";
 import { useLayOverviewUnder } from "./use-lay-overview-under";
-import { usePageUp } from "./use-page-up";
+import { usePageUp } from "@/hooks/use-page-up";
 
 /**
  * Plan complete, laid out as Progress is: the plan's title and church, its

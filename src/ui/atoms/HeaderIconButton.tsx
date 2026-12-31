@@ -64,14 +64,16 @@ export function HeaderIconButton({
 }: HeaderIconButtonProps) {
   const theme = useTheme();
   const side = useHeaderSide();
-  const { arrivals, animate } = useHeaderEntrance();
+  const { arrivals, animate, waiting = false } = useHeaderEntrance();
 
   return (
-    // A new key is a new view: it comes in afresh, with its entrance or without.
+    // A new key is a new view: it comes in afresh, with its entrance or without — and once its
+    // page has slid up, out of sight until then, so the entrance is seen.
     <Animated.View
-      key={arrivals}
+      key={`${String(arrivals)}${waiting ? "-waiting" : ""}`}
       {...(testID !== undefined && { testID: `${testID}-entrance` })}
-      {...(animate && { entering: headerButtonEntrance(side) })}
+      {...(animate && !waiting && { entering: headerButtonEntrance(side) })}
+      style={waiting && styles.waiting}
     >
       <Pressable
         testID={testID}
@@ -119,6 +121,7 @@ export function HeaderIconButton({
 }
 
 const styles = StyleSheet.create({
+  waiting: { opacity: 0 },
   button: {
     width: SIZE,
     height: SIZE,

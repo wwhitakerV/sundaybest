@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { useNavigation } from "expo-router";
 import type * as ExpoRouter from "expo-router";
 
-import { usePageUp } from "@/features/plans/hooks/use-page-up";
+import { usePageUp } from "@/hooks/use-page-up";
 
 jest.mock("expo-router", () => ({
   ...jest.requireActual<typeof ExpoRouter>("expo-router"),
@@ -68,5 +68,18 @@ describe("usePageUp", () => {
     const { result } = await renderHook(() => usePageUp());
     await page.end(false);
     expect(result.current).toBe(true);
+  });
+
+  it("is up anyway once `atMost` has passed, if no transition ever says so", async () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = await renderHook(() => usePageUp({ atMost: 450 }));
+      await act(() => jest.advanceTimersByTime(449));
+      expect(result.current).toBe(false);
+      await act(() => jest.advanceTimersByTime(1));
+      expect(result.current).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

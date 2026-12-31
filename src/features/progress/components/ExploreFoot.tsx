@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { space } from "@/theme";
 import { SFProBody } from "@/ui/typography/SFProBody";
 import type { PlanetPlace } from "../hooks/planet-place";
-import { measurePlace } from "./measure-place";
+import { measureOnScreen } from "@/ui/measure-on-screen";
 
 export type ExploreFootProps = {
   /** Told where it sits on the screen, once laid out: Your story is drawn there, over the planet (`StoryButton`). */
@@ -25,7 +25,7 @@ export function ExploreFoot({ onPlace }: ExploreFootProps) {
       ref={foot}
       testID="progress-plan-explore-foot"
       style={styles.foot}
-      onLayout={() => measurePlace(foot.current, onPlace)}
+      onLayout={() => measureOnScreen(foot.current, onPlace)}
     >
       <SFProBody
         testID="progress-plan-explore-room"

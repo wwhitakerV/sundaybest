@@ -10,7 +10,7 @@ import { ScrollScreen } from "@/ui/organisms/ScrollScreen";
 import { SFProTitle } from "@/ui/typography/SFProTitle";
 import { ExploreFoot } from "../components/ExploreFoot";
 import { FilmOverlay } from "../components/film/FilmOverlay";
-import { measurePlace } from "../components/measure-place";
+import { measureOnScreen } from "@/ui/measure-on-screen";
 import { PlanFeature } from "../components/PlanFeature";
 import { PLAN_SHELF_HEIGHT, PlanShelf } from "../components/PlanShelf";
 import { ProgressPlanet } from "../components/ProgressPlanet";
@@ -52,7 +52,7 @@ export function ProgressScreen() {
     <View
       ref={root}
       style={styles.fill}
-      onLayout={() => measurePlace(root.current, view.placeScreen)}
+      onLayout={() => measureOnScreen(root.current, view.placeScreen)}
     >
       {/* Under the film while it's open: VoiceOver reads only the film. */}
       <View
@@ -91,13 +91,13 @@ export function ProgressScreen() {
                   // The screen measured with it, at the same moment: the planet's place is the one between.
                   onPlanetPlace={(place) => {
                     view.placePlanet(place);
-                    measurePlace(root.current, view.placeScreen);
+                    measureOnScreen(root.current, view.placeScreen);
                   }}
                   foot={
                     <ExploreFoot
                       onPlace={(place) => {
                         view.placeStory(place);
-                        measurePlace(root.current, view.placeScreen);
+                        measureOnScreen(root.current, view.placeScreen);
                       }}
                     />
                   }

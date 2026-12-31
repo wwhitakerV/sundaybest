@@ -28,6 +28,16 @@ const HIDDEN_TRANSLATE_Y = 28;
  * (a page that waits for its dock before it scrolls).
  */
 export function useTabBarReveal(visible: boolean, onUp?: () => void) {
+  return useTabBarRevealParts(visible, onUp).bar;
+}
+
+/**
+ * The reveal in two parts: `bar`, as `useTabBarReveal`; and `steady`, for
+ * what rides inside the bar but must stay where it rests while the bar rises
+ * and bounces (the tab bar's fade) — the bar's movement undone, so it only
+ * fades in with it.
+ */
+export function useTabBarRevealParts(visible: boolean, onUp?: () => void) {
   const progress = useSharedValue(0);
   useAnimatedReaction(
     () => progress.value >= 1,
@@ -42,8 +52,12 @@ export function useTabBarReveal(visible: boolean, onUp?: () => void) {
       : withTiming(0, { duration: HIDE_DURATION_MS });
   }, [visible, progress]);
 
-  return useAnimatedStyle(() => ({
+  const bar = useAnimatedStyle(() => ({
     opacity: Math.min(progress.value, 1),
     transform: [{ translateY: (1 - progress.value) * HIDDEN_TRANSLATE_Y }],
   }));
+  const steady = useAnimatedStyle(() => ({
+    transform: [{ translateY: -(1 - progress.value) * HIDDEN_TRANSLATE_Y }],
+  }));
+  return { bar, steady };
 }

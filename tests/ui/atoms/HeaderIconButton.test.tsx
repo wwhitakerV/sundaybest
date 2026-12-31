@@ -110,6 +110,26 @@ describe("HeaderIconButton", () => {
     expect(hasHeaderEntrance("a-header-icon-button")).toBe(false);
   });
 
+  it("waits out of sight while its page is still sliding up, then comes in", async () => {
+    const button = (waiting: boolean) => (
+      <HeaderEntranceContext.Provider value={{ arrivals: 0, animate: true, waiting }}>
+        <HeaderIconButton
+          testID="a-header-icon-button"
+          icon={X}
+          accessibilityLabel="Close"
+          onPress={() => undefined}
+        />
+      </HeaderEntranceContext.Provider>
+    );
+    const view = await render(button(true));
+    expect(screen.getByTestId("a-header-icon-button-entrance")).toHaveStyle({ opacity: 0 });
+    expect(hasHeaderEntrance("a-header-icon-button")).toBe(false);
+
+    await view.rerender(button(false));
+
+    expect(hasHeaderEntrance("a-header-icon-button")).toBe(true);
+  });
+
   it("comes in afresh each time its screen is arrived at", async () => {
     const button = (arrivals: number) => (
       <HeaderEntranceContext.Provider value={{ arrivals, animate: true }}>

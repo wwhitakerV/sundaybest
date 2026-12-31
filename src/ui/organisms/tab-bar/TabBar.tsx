@@ -32,7 +32,7 @@ import { useTabBarShown } from "./use-tab-bar-shown";
 import { stackRootReset, tabsHolding } from "./stack-root-reset";
 import { useTabBarMinimize } from "./use-tab-bar-minimize";
 import { useTabBarBannerReveal, useTabBarRaise } from "./use-tab-bar-raise";
-import { useTabBarReveal } from "./use-tab-bar-reveal";
+import { useTabBarRevealParts } from "./use-tab-bar-reveal";
 
 export type TabBarProps = BottomTabBarProps & {
   /** Called on every tab and FAB press, before navigation. */
@@ -87,7 +87,8 @@ export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
   const stack = useNavigation();
   const container = useNavigationContainerRef();
   const shown = useTabBarShown(staysUnder);
-  const revealStyle = useTabBarReveal(shown);
+  // The bar rises into place; its fade stays where it rests, only fading in with it.
+  const { bar: revealStyle, steady } = useTabBarRevealParts(shown);
 
   // Minimised beside a screen's button — or, once the gathered tabs are
   // tapped, open again with the button raised above them, until the screen
@@ -162,8 +163,14 @@ export function TabBar({ staysUnder = [], ...props }: TabBarProps) {
       {/* Behind it all, edge to edge: hides what scrolls under the bar —
       nearly solid below the capsule, fading out a little above it (or above
       the raised button). The page under it draws none of its own. */}
-      <Animated.View pointerEvents="none" style={[styles.tint, { height: tintHeight }, tintStyle]}>
-        <BarFade testID="tab-bar-tint" insetBottom={insets.bottom} lift={RAISE_LIFT} />
+      <Animated.View
+        testID="tab-bar-tint-place"
+        pointerEvents="none"
+        style={[styles.tint, { height: tintHeight }, steady]}
+      >
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, tintStyle]}>
+          <BarFade testID="tab-bar-tint" insetBottom={insets.bottom} lift={RAISE_LIFT} />
+        </Animated.View>
       </Animated.View>
       {/* Beneath the tabs, so it slides up out from behind them and back. */}
       {lastBanner != null && (
